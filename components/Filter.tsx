@@ -133,7 +133,7 @@ export default function Filter(
   return (
     <div className="flex items-center justify-center px-4">
       <div className="flex flex-wrap justify-evenly" style={{ maxWidth: "900px" }}>
-        <div className="relative flex flex-col w-max border border-black rounded">
+        <div className="relative flex flex-col border border-black rounded" style={{ maxWidth: "240px" }}>
           <TextField
             variant="outlined"
             placeholder="Search by ingredient..."
@@ -156,15 +156,15 @@ export default function Filter(
               </div>
             ))}
           </div>
-          <div className="h-24 p-2 flex flex-wrap overflow-scroll" style={{ maxWidth: "260px" }}>
+          <div className="h-24 p-2 flex flex-wrap overflow-scroll" style={{ maxWidth: "240px" }}>
             {ingredients.map((i) => (
               <Tooltip key={i} title="Click to delete from list" arrow>
-                <div onClick={() => updateIngredientList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1" style={{ backgroundColor: "#707070" }}>{i}</div>
+                <div onClick={() => updateIngredientList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1 bg-primary">{i}</div>
               </Tooltip>
             ))}
           </div>
         </div>
-        <div className="relative flex flex-col w-max border border-black rounded">
+        <div className="relative flex flex-col border border-black rounded" style={{ maxWidth: "240px" }}>
           <TextField
             variant="outlined"
             placeholder="Select by cuisine..."
@@ -178,7 +178,7 @@ export default function Filter(
                 </InputAdornment>
               ),
             }} />
-          <div className="absolute flex flex-col bg-white w-max rounded overflow-scroll" style={{ display: displayCuisines ? "" : "none", maxHeight: "200px", top: "40px", zIndex: "10" }}>
+          <div className="absolute flex flex-col bg-white rounded overflow-scroll" style={{ display: displayCuisines ? "" : "none", maxHeight: "200px", top: "40px", zIndex: "10" }}>
             {cuisineTypes.map((cuisine) => (
               <div key={cuisine} onClick={() => updateCuisineList(cuisine)} className="p-2 hover:bg-black hover:text-white" style={{ cursor: "pointer" }}>
                 <span>{cuisine}</span>
@@ -188,12 +188,12 @@ export default function Filter(
           <div className="h-24 p-2 flex flex-wrap overflow-scroll" style={{ maxWidth: "260px" }}>
             {cuisines.map((i) => (
               <Tooltip key={i} title="Click to delete from list" arrow>
-                <div onClick={() => updateCuisineList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1" style={{ backgroundColor: "#707070" }}>{i}</div>
+                <div onClick={() => updateCuisineList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1 bg-primary">{i}</div>
               </Tooltip>
             ))}
           </div>
         </div>
-        <div className="relative w-max flex flex-col border border-black rounded">
+        <div className="relative flex flex-col border border-black rounded" style={{ maxWidth: "240px" }}>
           <TextField
             variant="outlined"
             placeholder="Select by dietary preference..."
@@ -217,12 +217,12 @@ export default function Filter(
           <div className="h-24 p-2 flex flex-wrap overflow-scroll" style={{ maxWidth: "260px" }}>
             {diets.map((i) => (
               <Tooltip key={i} title="Click to delete from list" arrow>
-                <div onClick={() => updateDietList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1" style={{ backgroundColor: "#707070" }}>{i}</div>
+                <div onClick={() => updateDietList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1 bg-primary">{i}</div>
               </Tooltip>
             ))}
           </div>
         </div>
-        <div className="relative flex flex-col w-max border border-black rounded m-2">
+        <div className="relative flex flex-col border border-black rounded m-2" style={{ maxWidth: "240px" }}>
           <TextField
             variant="outlined"
             placeholder="Blacklist ingredients..."
@@ -247,12 +247,12 @@ export default function Filter(
           <div className="h-24 p-2 flex flex-wrap overflow-scroll" style={{ maxWidth: "260px" }}>
             {blacklists.map((i) => (
               <Tooltip key={i} title="Click to delete from list" arrow>
-                <div onClick={() => updateBlacklistList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1" style={{ backgroundColor: "#707070" }}>{i}</div>
+                <div onClick={() => updateBlacklistList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1 bg-primary">{i}</div>
               </Tooltip>
             ))}
           </div>
         </div>
-        <div className="relative flex flex-col w-max border border-black rounded m-2">
+        <div className="relative flex flex-col border border-black rounded m-2" style={{ maxWidth: "240px" }}>
           <TextField
             variant="outlined"
             placeholder="Select by meal type..."
@@ -276,7 +276,7 @@ export default function Filter(
           <div className="h-24 p-2 flex flex-wrap overflow-scroll" style={{ maxWidth: "260px" }}>
             {mealTypes.map((i) => (
               <Tooltip key={i} title="Click to delete from list" arrow>
-                <div onClick={() => updateMealTypeList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1" style={{ backgroundColor: "#707070" }}>{i}</div>
+                <div onClick={() => updateMealTypeList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1 bg-primary">{i}</div>
               </Tooltip>
             ))}
           </div>
@@ -286,7 +286,7 @@ export default function Filter(
         <div style={{ width: 150, margin: "10px" }}>
         <span>Protein per serving: {protein[0]}g - {protein[1]}g</span>
           <Slider
-            color="primary"
+            sx={{ color: "#303030" }}
             value={protein}
             onChange={updateProtein}
             min={0}
@@ -296,6 +296,7 @@ export default function Filter(
         <div style={{ width: 150, margin: "10px" }}>
           <span>Carbs per serving: {carbs[0]}g - {carbs[1]}g</span>
           <Slider
+            sx={{ color: "#303030" }}
             value={carbs}
             onChange={updateCarbs}
             min={0}
@@ -306,6 +307,7 @@ export default function Filter(
           <span>Fat per serving: </span>
           <span>{fat[0]}g - {fat[1]}g</span>
           <Slider
+            sx={{ color: "#303030" }}
             value={fat}
             onChange={updateFat}
             min={0}
@@ -315,6 +317,7 @@ export default function Filter(
         <div style={{ width: 150, margin: "10px" }}>
           <span>Sugar per serving: {sugar[0]}g - {sugar[1]}g</span>
           <Slider
+            sx={{ color: "#303030" }}
             value={sugar}
             onChange={updateSugar}
             min={0}
@@ -325,6 +328,7 @@ export default function Filter(
           <span>Cooking time: </span>
           <span>{cookingTime[0]} - {cookingTime[1]} minutes</span>
           <Slider
+            sx={{ color: "#303030" }}
             value={cookingTime}
             onChange={updateCookingTime}
             min={0}
@@ -335,6 +339,7 @@ export default function Filter(
           <span>Price per serving: </span>
           <span>{price[0]} - {price[1]}$</span>
           <Slider
+            sx={{ color: "#303030" }}
             value={price}
             onChange={updatePrice}
             min={0}

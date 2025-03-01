@@ -127,10 +127,58 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const getUserMealPlans = async () => {
+    const user = auth.currentUser;
+    
+    if (user) {
+      try {
+        const userId = user.uid;
+        const userMealPlansRef = collection(db, "userMealPlans");
+        const q = query(userMealPlansRef, where("userId", "==", userId));
+        const querySnapshot = await getDocs(q);
+    
+        let mealPlans = [];
+        querySnapshot.forEach((doc) => {
+          mealPlans.push({ id: doc.id, ...doc.data() });
+        });
+        return mealPlans;
+      } catch (error) {
+        console.error('Error getting meal plans:', error);
+      }
+    } else {
+      console.error('User not authenticated');
+    }
+  };
+
+  const addMealPlanToUser = async (data, mealPlanName, groceryList) => {
+    const user = auth.currentUser;
+    
+    if (user) {
+      try {
+        const userId = user.uid;
+        const docId = `${userId}_${mealPlanName.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+        const recipeRef = doc(db, "userMealPlans", docId);
+  
+        await setDoc(recipeRef, {
+          title: mealPlanName,
+          userId: userId,
+          groceryList: groceryList,
+          ...data,
+        }, { merge: true });
+        console.log('Meal plan added to user!');
+      } catch (error) {
+        console.error('Error adding meal plan:', error);
+      }
+    } else {
+      console.error('User not authenticated');
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{ user, signInWithGoogle, signUpWithEmail, signInWithEmail, logOut, 
-        addRecipeToUser, getUserRecipeById, getUserRecipes, loading }}
+        addRecipeToUser, getUserRecipeById, getUserRecipes, 
+        getUserMealPlans, addMealPlanToUser, loading }}
     >
       {!loading && children}
     </AuthContext.Provider>

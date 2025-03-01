@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from "react";
-import { Accordion, AccordionSummary, AccordionDetails, List, Link, Tooltip } from "@mui/material";
+import { Accordion, AccordionSummary, AccordionDetails, List, Link } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import RecipeRating from "../../components/RecipeRating";
 import Menu from "@/components/Menu";

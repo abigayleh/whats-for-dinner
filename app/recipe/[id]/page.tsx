@@ -1,6 +1,6 @@
 import React from 'react';
 import RecipeRating from '../../../components/RecipeRating';
-import { Checkbox, IconButton } from '@mui/material';
+import { Checkbox } from '@mui/material';
 import Menu from '@/components/Menu';
 
 const API_KEY = '712175d5f1cb4b39a347074704e6f782';

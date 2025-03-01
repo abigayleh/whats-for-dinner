@@ -6,6 +6,8 @@ import Button from '@mui/material/Button';
 import RecipeRating from '../components/RecipeRating';
 import Menu from '@/components/Menu';
 import Filter from '@/components/Filter';
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { Accordion, AccordionSummary, AccordionDetails } from '@mui/material';
 
 const API_KEY = '712175d5f1cb4b39a347074704e6f782';
 
@@ -22,7 +24,6 @@ export default function Home() {
   const [price, setPrice] = useState([0, 100])
 
   const [ingredients, setIngredients] = useState<string[]>([])
-  const [recipes, setRecipes] = useState<string[]>([])
   const [cuisines, setCuisines] = useState<string[]>([])
   const [diets, setDiets] = useState<string[]>([])
   const [blacklists, setBlacklists] = useState<string[]>([])
@@ -50,9 +51,6 @@ export default function Home() {
   const updateIngredients = (newValue: string[]) => {
     setIngredients(newValue);
   };
-  const updateRecipes = (newValue: string[]) => {
-    setRecipes(newValue);
-  };
   const updateCuisines = (newValue: string[]) => {
     setCuisines(newValue);
   };
@@ -69,14 +67,13 @@ export default function Home() {
   async function fetchRecipes() {
     try {
       const res = await fetch(
-        `https://api.spoonacular.com/recipes/complexSearch?number=6&apiKey=${API_KEY}
+        `https://api.spoonacular.com/recipes/complexSearch?number=20&apiKey=${API_KEY}
         &minProtein=${protein[0]}&maxProtein=${protein[1]}
         &minCarbs=${carbs[0]}&maxCarbs=${carbs[1]}
         &minFat=${fat[0]}&maxFat=${fat[1]}
         &minSugar=${sugar[0]}&maxSugar=${sugar[1]}
         &maxCookingTime=${cookingTime[1]}
         &maxPrice=${price[1]}
-        ${recipes.length ? `&includeRecipes=${recipes.join(",")}` : ""}
         ${ingredients.length ? `&includeIngredients=${ingredients.join(",")}` : ""}
         ${cuisines.length ? `&cuisine=${cuisines.join(",")}` : ""}
         ${diets.length ? `&diet=${diets.join(",")}` : ""}
@@ -98,26 +95,33 @@ export default function Home() {
   return (
     <div>
       <Menu />
-      <div className="flex flex-col justify-center items-center">
-        <div className="text-3xl py-4 text-center" style={{ fontWeight: "bold", marginBottom: "20px" }}>Find the flavour that defines you! Feast away! 😋</div>
-        <Filter
-          protein={protein} updateProtein={updateProtein}
-          carbs={carbs} updateCarbs={updateCarbs}
-          fat={fat} updateFat={updateFat}
-          sugar={sugar} updateSugar={updateSugar}
-          cookingTime={cookingTime} updateCookingTime={updateCookingTime}
-          price={price} updatePrice={updatePrice}
-          ingredients={ingredients} updateIngredients={updateIngredients}
-          cuisines={cuisines} updateCuisines={updateCuisines}
-          diets={diets} updateDiets={updateDiets}
-          blacklists={blacklists} updateBlacklists={updateBlacklist}
-          mealTypes={mealTypes} updateMealTypes={updateMealTypes}
-        />
-        <Button style={{ marginTop: "18px" }} onClick={fetchRecipes} variant="contained" color="success">Get more recipes!</Button>
+      <div className="text-primary flex flex-col justify-center items-center">
+        <div className="text-primary text-3xl py-4 text-center" style={{ fontWeight: "bold", marginTop: "20px" }}>Find the flavour that defines you! Feast away! 😋</div>
+        <Accordion className="w-full" style={{ margin: "28px", backgroundColor: "transparent" }}>
+          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+            <div className="flex justify-center items-center w-full text-xl font-bold">Filters</div>
+          </AccordionSummary>
+          <AccordionDetails className="flex flex-col items-center justify-center">
+            <Filter
+              protein={protein} updateProtein={updateProtein}
+              carbs={carbs} updateCarbs={updateCarbs}
+              fat={fat} updateFat={updateFat}
+              sugar={sugar} updateSugar={updateSugar}
+              cookingTime={cookingTime} updateCookingTime={updateCookingTime}
+              price={price} updatePrice={updatePrice}
+              ingredients={ingredients} updateIngredients={updateIngredients}
+              cuisines={cuisines} updateCuisines={updateCuisines}
+              diets={diets} updateDiets={updateDiets}
+              blacklists={blacklists} updateBlacklists={updateBlacklist}
+              mealTypes={mealTypes} updateMealTypes={updateMealTypes}
+            />
+            <Button style={{ marginTop: "18px" }} onClick={fetchRecipes} variant="contained" color="success">Apply filters</Button>
+          </AccordionDetails>
+        </Accordion>
         {loading ? 
-          <div className="p-4 flex flex-col justify-center items-center">
+          <div className="p-4 flex flex-col justify-center items-center" style={{ height: "calc(100vh - 500px)" }}>
              <img src="loading.gif" alt="Loading..." className="w-96 h-auto" />
-             <span className="text-2xl font-bold absolute bottom-16" >Getting your order ready...</span>
+             <span className="text-2xl font-bold" >Getting your order ready...</span>
           </div> : (
           <div className="flex flex-wrap justify-evenly items-end p-4">
             {recipeList.map((recipe: any) => (
@@ -129,6 +133,7 @@ export default function Home() {
                 <RecipeRating recipeId={recipe.id} />
               </div>
             ))}
+            <Button style={{ margin: "18px 0" }} onClick={fetchRecipes} variant="contained" color="success">Get more recipes</Button>
           </div>
         )}
       </div>
