@@ -25,7 +25,7 @@ const ForgotPasswordPage = () => {
       setError('');
       setEmail('');
     } catch (err) {
-      setError('Failed to send reset email. Please try again.');
+      setError(`Error sending email: ${err}`);
     }
   };
 

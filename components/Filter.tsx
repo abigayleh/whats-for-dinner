@@ -6,17 +6,17 @@ import SearchIcon from "@mui/icons-material/Search";
 
 interface FilterProps {
   protein: number[];
-  updateProtein: (event: Event, newValue: number | number[]) => void;
+  updateProtein: (_event: Event, newValue: number | number[]) => void
   carbs: number[];
-  updateCarbs: (event: Event, newValue: number | number[]) => void;
+  updateCarbs: (_event: Event, newValue: number | number[]) => void;
   fat: number[];
-  updateFat: (event: Event, newValue: number | number[]) => void;
+  updateFat: (_event: Event, newValue: number | number[]) => void;
   sugar: number[];
-  updateSugar: (event: Event, newValue: number | number[]) => void;
+  updateSugar: (_event: Event, newValue: number | number[]) => void;
   cookingTime: number[];
-  updateCookingTime: (event: Event, newValue: number | number[]) => void;
+  updateCookingTime: (_event: Event, newValue: number | number[]) => void;
   price: number[];
-  updatePrice: (event: Event, newValue: number | number[]) => void;
+  updatePrice: (_event: Event, newValue: number | number[]) => void;
   ingredients: string[];
   updateIngredients: (newValue: string[]) => void;
   cuisines: string[];
@@ -27,6 +27,10 @@ interface FilterProps {
   updateBlacklists: (newValue: string[]) => void;
   mealTypes: string[];
   updateMealTypes: (newValue: string[]) => void;
+}
+
+interface SearchResult {
+  name: string;
 }
 
 const API_KEY = '712175d5f1cb4b39a347074704e6f782';
@@ -87,13 +91,17 @@ export default function Filter(
     "Snack", "Drink"
   ];  
 
+  const [cuisineQuery, setCuisineQuery] = useState("");
+  const [dietQuery, setDietQuery] = useState("");
+  const [mealQuery, setMealQuery] = useState("");
+
   async function fetchIngredients() {
     try {
       const res = await fetch(
         `https://api.spoonacular.com/food/ingredients/autocomplete?query=${ingredientSearch}&number=4&apiKey=${API_KEY}`
       );
       const data = await res.json();
-      setIngredientResults(data.map((d) => d.name))
+      setIngredientResults(data.map((d: SearchResult) => d.name))
 
     } catch (error) {
       console.error('Error fetching ingredients:', error);
@@ -105,7 +113,7 @@ export default function Filter(
         `https://api.spoonacular.com/food/ingredients/autocomplete?query=${blacklistSearch}&number=4&apiKey=${API_KEY}`
       );
       const data = await res.json();
-      setBlacklistResults(data.map((d) => d.name))
+      setBlacklistResults(data.map((d: SearchResult) => d.name))
 
     } catch (error) {
       console.error('Error fetching ingredients:', error);
@@ -132,8 +140,8 @@ export default function Filter(
 
   return (
     <div className="flex items-center justify-center px-4">
-      <div className="flex flex-wrap justify-evenly" style={{ maxWidth: "900px" }}>
-        <div className="relative flex flex-col border border-black rounded" style={{ maxWidth: "240px" }}>
+      <div className="flex flex-wrap justify-evenly" style={{ maxWidth: "750px" }}>
+        <div className="relative flex flex-col border border-black rounded m-2" style={{ maxWidth: "240px" }}>
           <TextField
             variant="outlined"
             placeholder="Search by ingredient..."
@@ -164,13 +172,14 @@ export default function Filter(
             ))}
           </div>
         </div>
-        <div className="relative flex flex-col border border-black rounded" style={{ maxWidth: "240px" }}>
+        <div className="relative flex flex-col border border-black rounded m-2" style={{ maxWidth: "240px" }}>
           <TextField
             variant="outlined"
             placeholder="Select by cuisine..."
             size="small"
+            value={cuisineQuery}
+            onChange={(e) => setCuisineQuery(e.target.value)}
             onFocus={() => setDisplayCuisines(true)}
-            onBlur={() => setTimeout(() => setDisplayCuisines(false), 200)}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -179,8 +188,8 @@ export default function Filter(
               ),
             }} />
           <div className="absolute flex flex-col bg-white rounded overflow-scroll" style={{ display: displayCuisines ? "" : "none", maxHeight: "200px", top: "40px", zIndex: "10" }}>
-            {cuisineTypes.map((cuisine) => (
-              <div key={cuisine} onClick={() => updateCuisineList(cuisine)} className="p-2 hover:bg-black hover:text-white" style={{ cursor: "pointer" }}>
+            {cuisineTypes.filter((c) => c && c.toLowerCase().includes(cuisineQuery.toLowerCase())).map((cuisine) => (
+              <div key={cuisine} onClick={() => { updateCuisineList(cuisine); setCuisineQuery(''); setDisplayCuisines(false) }} className="p-2 hover:bg-black hover:text-white" style={{ cursor: "pointer" }}>
                 <span>{cuisine}</span>
               </div>
             ))}
@@ -193,13 +202,14 @@ export default function Filter(
             ))}
           </div>
         </div>
-        <div className="relative flex flex-col border border-black rounded" style={{ maxWidth: "240px" }}>
+        <div className="relative flex flex-col border border-black rounded m-2" style={{ maxWidth: "240px" }}>
           <TextField
             variant="outlined"
             placeholder="Select by dietary preference..."
             size="small"
+            value={dietQuery}
+            onChange={(e) => setDietQuery(e.target.value)}
             onFocus={() => setDisplayDiets(true)}
-            onBlur={() => setTimeout(() => setDisplayDiets(false), 200)}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -208,8 +218,8 @@ export default function Filter(
               ),
             }} />
           <div className="absolute flex flex-col bg-white w-full rounded overflow-scroll" style={{ display: displayDiets ? "" : "none",  maxHeight: "200px", top: "40px", zIndex: "10" }}>
-            {dietTypes.map((diet) => (
-              <div key={diet} onClick={() => updateDietList(diet)} className="p-2 hover:bg-black hover:text-white" style={{ cursor: "pointer" }}>
+            {dietTypes.filter((d) => d && d.toLowerCase().includes(dietQuery.toLowerCase())).map((diet) => (
+              <div key={diet} onClick={() => { updateDietList(diet); setDisplayMealTypes(false); setMealQuery('') }} className="p-2 hover:bg-black hover:text-white" style={{ cursor: "pointer" }}>
                 <span>{diet}</span>
               </div>
             ))}
@@ -257,8 +267,9 @@ export default function Filter(
             variant="outlined"
             placeholder="Select by meal type..."
             size="small"
+            value={mealQuery}
+            onChange={(e) => setMealQuery(e.target.value)}
             onFocus={() => setDisplayMealTypes(true)}
-            onBlur={() => setTimeout(() => setDisplayMealTypes(false), 200)}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -267,8 +278,8 @@ export default function Filter(
               ),
             }} />
           <div className="absolute flex flex-col bg-white w-full rounded overflow-scroll" style={{ display: displayMealTypes ? "" : "none", maxHeight: "200px", top: "40px", zIndex: "10" }}>
-            {mealTypesList.map((mealType) => (
-              <div key={mealType} onClick={() => updateMealTypeList(mealType)} className="p-2 hover:bg-black hover:text-white" style={{ cursor: "pointer" }}>
+            {mealTypesList.filter((m) => m && m.toLowerCase().includes(mealQuery.toLowerCase())).map((mealType) => (
+              <div key={mealType} onClick={() => { updateMealTypeList(mealType); setDisplayMealTypes(false); setMealQuery('') }} className="p-2 hover:bg-black hover:text-white" style={{ cursor: "pointer" }}>
                 <span>{mealType}</span>
               </div>
             ))}

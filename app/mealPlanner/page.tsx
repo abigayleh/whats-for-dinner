@@ -8,6 +8,34 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, 
 
 const API_KEY = '712175d5f1cb4b39a347074704e6f782';
 
+interface MealPlan {
+  title: string;
+  groceryList: string;
+  mealPlan: Day[];
+}
+
+interface Day {
+  day: string;
+  meals: Meal[];
+}
+
+interface Meal {
+  id: string;
+  title: string;
+  type: string;
+  img: string;
+}
+
+interface Recipe {
+  extendedIngredients: Ingredient[]
+}
+
+interface Ingredient {
+  name: string;
+  amount: string;
+  unit: string;
+}
+
 export default function MealPlanner() {
   const { getUserRecipes, addMealPlanToUser } = useAuth()
 
@@ -45,19 +73,21 @@ export default function MealPlanner() {
   const handleSave = async () => {
     setSaveMealPlanLoading(true)
     const recipeIds: string[] = []
-    dataResult.mealPlan.forEach((day) => {
-      day.meals.forEach((meal) => {
-        recipeIds.push(meal.id)
+    if (dataResult !== null) {
+      dataResult.mealPlan.forEach((day: Day) => {
+        day.meals.forEach((meal) => {
+          recipeIds.push(meal.id)
+        })
       })
-    })
+    }
     const url = `https://api.spoonacular.com/recipes/informationBulk?ids=${recipeIds.join(",")}&apiKey=${API_KEY}`;
     try {
       const response = await fetch(url);
       if (!response.ok) throw new Error("Failed to fetch recipes");
       
       const recipes = await response.json();
-      const allIngredients = recipes.flatMap(recipe =>
-        recipe.extendedIngredients.map(ingredient => ({
+      const allIngredients = recipes.flatMap((recipe: Recipe) =>
+        recipe.extendedIngredients.map((ingredient: Ingredient) => ({
           name: ingredient.name,
           amount: ingredient.amount,
           unit: ingredient.unit
@@ -340,19 +370,21 @@ export default function MealPlanner() {
           ) : (
             <div>
               <h1 className="text-2xl font-semibold mb-6 text-center">Meal Planner</h1>
-              <Filter
-                protein={protein} updateProtein={updateProtein}
-                carbs={carbs} updateCarbs={updateCarbs}
-                fat={fat} updateFat={updateFat}
-                sugar={sugar} updateSugar={updateSugar}
-                cookingTime={cookingTime} updateCookingTime={updateCookingTime}
-                price={price} updatePrice={updatePrice}
-                ingredients={ingredients} updateIngredients={updateIngredients}
-                cuisines={cuisines} updateCuisines={updateCuisines}
-                diets={diets} updateDiets={updateDiets}
-                blacklists={blacklists} updateBlacklists={updateBlacklist}
-                mealTypes={mealTypes} updateMealTypes={updateMealTypes}
-              />
+              <div className="px-2">
+                <Filter
+                  protein={protein} updateProtein={updateProtein}
+                  carbs={carbs} updateCarbs={updateCarbs}
+                  fat={fat} updateFat={updateFat}
+                  sugar={sugar} updateSugar={updateSugar}
+                  cookingTime={cookingTime} updateCookingTime={updateCookingTime}
+                  price={price} updatePrice={updatePrice}
+                  ingredients={ingredients} updateIngredients={updateIngredients}
+                  cuisines={cuisines} updateCuisines={updateCuisines}
+                  diets={diets} updateDiets={updateDiets}
+                  blacklists={blacklists} updateBlacklists={updateBlacklist}
+                  mealTypes={mealTypes} updateMealTypes={updateMealTypes}
+                />
+              </div>
               <div className="flex flex-col items-center justify-center mb-6" style={{ marginTop: "26px" }}>
                 <span className="font-bold">Number of days:</span>
                 <div>

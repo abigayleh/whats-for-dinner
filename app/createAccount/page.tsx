@@ -7,6 +7,12 @@ import { Tooltip, Rating } from '@mui/material';
 
 const API_KEY = '712175d5f1cb4b39a347074704e6f782';
 
+interface Recipe {
+  id: string;
+  title: string;
+  image: string
+}
+
 const CreateAccountPage = () => {
   const [recipes, setRecipes] = useState([])
   const [visibleRecipes, setVisibleRecipes] = useState([])
@@ -40,6 +46,7 @@ const CreateAccountPage = () => {
       );
       const data = await res.json();
       setRecipes(data.recipes);
+      console.log(recipes)
       setVisibleRecipes(data.recipes.slice(0, 5))
     } catch (error) {
       console.error('Error fetching recipes:', error);
@@ -57,12 +64,12 @@ const CreateAccountPage = () => {
         <div className="p-4 justify-center text-center">
           <div className="flex flex-col text-lg">
             <div className="font-bold text-xl">Welcome to Fork Yeah!🍴 Your personal recipe maker tailored just for you! 🧑‍🍳</div>
-            <div>Here we keep track of every recipe you've liked, and try to give tailored recipes that we hope you'll love 🫶</div>
-            <div>The more recipes you rate, the better we'll be able to suggest recipes we think you'll love!</div>
-            <div>Since we're just getting to know you, let's try rating a few recipes now! Rate as many as you'd like and then go explore more of the feature waiting for you!</div>
+            <div>Here we keep track of every recipe you&rsquo;ve liked, and try to give tailored recipes that we hope you&apos;ll love 🫶</div>
+            <div>The more recipes you rate, the better we&apos;ll be able to suggest recipes we think you&apos;ll love!</div>
+            <div>Since we&apos;re just getting to know you, let&apos;s try rating a few recipes now! Rate as many as you&apos;d like and then go explore more of the feature waiting for you!</div>
           </div>
           <div className="flex flex-wrap justify-evenly items-end" style={{ margin: "12px" }}>
-            {visibleRecipes.map((recipe: any) => (
+            {visibleRecipes.map((recipe: Recipe) => (
               <div className="flex flex-col justify-center items-center" style={{ width: "350px" }} key={recipe.id}>
                 <h2 className="text-center font-bold text-wrap">{recipe.title}</h2>
                 <img className="rounded" src={recipe.image} alt={recipe.title} width="350" />

@@ -7,6 +7,18 @@ import RecipeRating from "../../components/RecipeRating";
 import Menu from "@/components/Menu";
 import { useAuth } from '../AuthContext'
 
+interface Recipe {
+  id: string;
+  title: string;
+  image: string;
+}
+
+interface UserRecipes {
+  favorite: boolean;
+  wantToTry: boolean;
+  recipeId: string;
+}
+
 export default function RecipesPage() {
     const { getUserRecipes } = useAuth()  
     const [savedRecipes, setSavedRecipes] = useState([])
@@ -18,8 +30,8 @@ export default function RecipesPage() {
         try {
           const data = await getUserRecipes();
           console.log(data)
-          const favoriteRecipeId = data.filter((d) => d.favorite).map((d) => d.recipeId)
-          const wantToTryRecipeId = data.filter((d) => d.wantToTry).map((d) => d.recipeId)
+          const favoriteRecipeId = data.filter((d: UserRecipes) => d.favorite).map((d: UserRecipes) => d.recipeId)
+          const wantToTryRecipeId = data.filter((d: UserRecipes) => d.wantToTry).map((d: UserRecipes) => d.recipeId)
 
           const API_KEY = '712175d5f1cb4b39a347074704e6f782';
           let url = `https://api.spoonacular.com/recipes/informationBulk?ids=${favoriteRecipeId.join(",")}&apiKey=${API_KEY}`;
@@ -65,7 +77,7 @@ export default function RecipesPage() {
                 <span className="text-2xl font-bold absolute bottom-16" >Getting your order ready...</span>
               </div> : (
               <div className="flex flex-wrap justify-evenly items-end p-4">
-                {savedRecipes.map((recipe: any) => (
+                {savedRecipes.map((recipe: Recipe) => (
                   <div key={recipe.id} className="p-4 flex flex-col justify-center items-center" style={{ width: "450px" }}>
                     <Link href={`/recipe/${recipe.id}`}>
                       <span style={{ textDecoration: "none !important "}} className="text-black text-center font-bold text-wrap">{recipe.title}</span>
@@ -92,7 +104,7 @@ export default function RecipesPage() {
                   <span className="text-2xl font-bold absolute bottom-16" >Getting your order ready...</span>
                 </div> : (
               <div className="flex flex-wrap justify-evenly items-end p-4">
-                {wantToTry.map((recipe: any) => (
+                {wantToTry.map((recipe: Recipe) => (
                   <div key={recipe.id} className="p-4 flex flex-col justify-center items-center" style={{ width: "450px" }}>
                     <Link href={`/recipe/${recipe.id}`}>
                       <span style={{ textDecoration: "none !important "}} className="text-black text-center font-bold text-wrap">{recipe.title}</span>

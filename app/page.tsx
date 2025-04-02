@@ -11,6 +11,12 @@ import { Accordion, AccordionSummary, AccordionDetails } from '@mui/material';
 
 const API_KEY = '712175d5f1cb4b39a347074704e6f782';
 
+interface Recipe {
+  id: string;
+  title: string;
+  image: string;
+}
+
 export default function Home() {
   const [recipeList, setRecipeList] = useState([])
   const [loading, setLoading] = useState(true)
@@ -29,23 +35,35 @@ export default function Home() {
   const [blacklists, setBlacklists] = useState<string[]>([])
   const [mealTypes, setMealTypes] = useState<string[]>([])
 
-  const updateProtein = (_event: never, newValue: React.SetStateAction<number[]>) => {
-    setProtein(newValue);
+  const updateProtein = (_event: Event, newValue: number | number[]) => {
+    if (Array.isArray(newValue)) {
+      setProtein(newValue);
+    }
+  };  
+  const updateCarbs = (_event: Event, newValue: number | number[]) => {
+    if (Array.isArray(newValue)) {
+      setCarbs(newValue);
+    }
   };
-  const updateCarbs = (_event: never, newValue: React.SetStateAction<number[]>) => {
-    setCarbs(newValue);
+  const updateFat = (_event: Event, newValue: number | number[]) => {
+    if (Array.isArray(newValue)) {
+      setFat(newValue);
+    }
   };
-  const updateFat = (_event: never, newValue: React.SetStateAction<number[]>) => {
-    setFat(newValue);
+  const updateSugar = (_event: Event, newValue: number | number[]) => {
+    if (Array.isArray(newValue)) {
+      setSugar(newValue);
+    }
   };
-  const updateSugar = (_event: never, newValue: React.SetStateAction<number[]>) => {
-    setSugar(newValue);
+  const updateCookingTime = (_event: Event, newValue: number | number[]) => {
+    if (Array.isArray(newValue)) {
+      setCookingTime(newValue);
+    }
   };
-  const updateCookingTime = (_event: never, newValue: React.SetStateAction<number[]>) => {
-    setCookingTime(newValue);
-  };
-  const updatePrice = (_event: never, newValue: React.SetStateAction<number[]>) => {
-    setPrice(newValue);
+  const updatePrice = (_event: Event, newValue: number | number[]) => {
+    if (Array.isArray(newValue)) {
+      setPrice(newValue);
+    }
   };
 
   const updateIngredients = (newValue: string[]) => {
@@ -64,25 +82,48 @@ export default function Home() {
     setMealTypes(newValue);
   };
 
+  const isFilterEmpty = () => {
+    if (protein[0] === 0 && protein[1] === 150 &&
+      carbs[0] === 0 && carbs[1] === 200 &&
+      fat[0] === 0 && fat[1] === 80 &&
+      sugar[0] === 0 && sugar[1] === 50 &&
+      cookingTime[0] === 0 && cookingTime[1] === 180 &&
+      price[0] === 0 && price[1] === 100 &&
+      ingredients.length === 0 &&
+      cuisines.length === 0 &&
+      diets.length === 0 &&
+      blacklists.length === 0 &&
+      mealTypes.length === 0
+    ) { return true }
+    return false;
+  };
+
   async function fetchRecipes() {
     try {
-      const res = await fetch(
-        `https://api.spoonacular.com/recipes/complexSearch?number=20&apiKey=${API_KEY}
-        &minProtein=${protein[0]}&maxProtein=${protein[1]}
-        &minCarbs=${carbs[0]}&maxCarbs=${carbs[1]}
-        &minFat=${fat[0]}&maxFat=${fat[1]}
-        &minSugar=${sugar[0]}&maxSugar=${sugar[1]}
-        &maxCookingTime=${cookingTime[1]}
-        &maxPrice=${price[1]}
-        ${ingredients.length ? `&includeIngredients=${ingredients.join(",")}` : ""}
-        ${cuisines.length ? `&cuisine=${cuisines.join(",")}` : ""}
-        ${diets.length ? `&diet=${diets.join(",")}` : ""}
-        ${blacklists.length ? `&excludeIngredients=${blacklists.join(",")}` : ""}
-        ${mealTypes.length ? `&type=${mealTypes.join(",")}` : ""}`.replace(/\s+/g, "")
-      );
-      const data = await res.json();
-      setRecipeList(data.results);
-      setLoading(false);
+      if (isFilterEmpty()) {
+        const res = await fetch(`https://api.spoonacular.com/recipes/random?number=20&apiKey=${API_KEY}`);
+        const data = await res.json();
+        setRecipeList(data.recipes);
+        setLoading(false);
+      } else {
+        const res = await fetch(
+          `https://api.spoonacular.com/recipes/complexSearch?number=20&apiKey=${API_KEY}
+          &minProtein=${protein[0]}&maxProtein=${protein[1]}
+          &minCarbs=${carbs[0]}&maxCarbs=${carbs[1]}
+          &minFat=${fat[0]}&maxFat=${fat[1]}
+          &minSugar=${sugar[0]}&maxSugar=${sugar[1]}
+          &maxCookingTime=${cookingTime[1]}
+          &maxPrice=${price[1]}
+          ${ingredients.length ? `&includeIngredients=${ingredients.join(",")}` : ""}
+          ${cuisines.length ? `&cuisine=${cuisines.join(",")}` : ""}
+          ${diets.length ? `&diet=${diets.join(",")}` : ""}
+          ${blacklists.length ? `&excludeIngredients=${blacklists.join(",")}` : ""}
+          ${mealTypes.length ? `&type=${mealTypes.join(",")}` : ""}`.replace(/\s+/g, "")
+        );
+        const data = await res.json();
+        setRecipeList(data.results);
+        setLoading(false);
+      }
     } catch (error) {
       console.error('Error fetching recipes:', error);
     }
@@ -124,7 +165,7 @@ export default function Home() {
              <span className="text-2xl font-bold" >Getting your order ready...</span>
           </div> : (
           <div className="flex flex-wrap justify-evenly items-end p-4">
-            {recipeList.map((recipe: any) => (
+            {recipeList.map((recipe: Recipe) => (
               <div key={recipe.id} className="p-4 flex flex-col justify-center items-center" style={{ width: "450px" }}>
                 <Link href={`/recipe/${recipe.id}`} >
                   <h2 className="text-center font-bold text-wrap">{recipe.title}</h2>
@@ -133,7 +174,9 @@ export default function Home() {
                 <RecipeRating recipeId={recipe.id} />
               </div>
             ))}
-            <Button style={{ margin: "18px 0" }} onClick={fetchRecipes} variant="contained" color="success">Get more recipes</Button>
+            <div className="w-full flex justify-center">
+              <Button style={{ margin: "18px 0" }} onClick={fetchRecipes} variant="contained" color="success">Get more recipes</Button>
+            </div>
           </div>
         )}
       </div>

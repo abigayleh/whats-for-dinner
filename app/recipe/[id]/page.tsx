@@ -16,6 +16,11 @@ async function getRecipe(id: string) {
   return res.json();
 }
 
+interface Ingredient {
+  id: string;
+  original: string;
+}
+
 export default async function RecipePage({ params }: { params: { id: string } }) {
   const recipe = await getRecipe(params.id);
  
@@ -24,7 +29,7 @@ export default async function RecipePage({ params }: { params: { id: string } })
       <Menu />
       <h1 className="text-xl font-bold text-center py-4">{recipe.title}</h1>
       <div className="flex flex-col justify-center items-center" style={{ marginBottom: "50px" }}>
-        <div className="flex">
+        <div className="flex items-center">
           <div className="flex flex-col" style={{ marginLeft: "32px", marginTop: "32px" }}>
             <img className="rounded" src={recipe.image} alt={recipe.title} width="550" />
             <RecipeRating recipeId={recipe.id} />
@@ -32,7 +37,7 @@ export default async function RecipePage({ params }: { params: { id: string } })
           <div className="flex flex-col" style={{ margin: "32px" }}>
             <h2 className="font-bold text-lg">Ingredients:</h2>
             <ul>
-              {recipe.extendedIngredients.map((ingredient: any) => (
+              {recipe.extendedIngredients.map((ingredient: Ingredient) => (
                 <li key={ingredient.id}>
                   <Checkbox color="primary" />
                   {ingredient.original}
@@ -49,8 +54,8 @@ export default async function RecipePage({ params }: { params: { id: string } })
           <ul className="list-disc pl-5">
             {recipe.instructions
               .split(".")
-              .filter(sentence => sentence.trim() !== "")
-              .map((sentence, index) => (
+              .filter((sentence: string) => sentence.trim() !== "")
+              .map((sentence: string, index: number) => (
                 <li key={index}>{sentence.trim()}.</li>
               ))}
           </ul>

@@ -2,26 +2,25 @@
 'use client'; // This directive is required if you're using client-side features like hooks
 
 import Menu from '@/components/Menu';
-import { Button, Link } from '@mui/material';
-import React, { useState } from 'react';
+import React from 'react';
 import { useAuth } from "../AuthContext"
 import { useRouter } from 'next/navigation';
 
 const LoginPage = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const { signInWithGoogle, signInWithEmail } = useAuth();
+  // const [email, setEmail] = useState('');
+  // const [password, setPassword] = useState('');
+  const { signInWithGoogle } = useAuth();
   const router = useRouter();
 
-  const handleEmailLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await signInWithEmail(email, password);
-      router.push('/'); // Redirect on success
-    } catch (error) {
-      console.error('Login failed:', error);
-    }
-  };
+  // const handleEmailLogin = async (e: React.FormEvent) => {
+  //   e.preventDefault();
+  //   try {
+  //     await signInWithEmail(email, password);
+  //     router.push('/'); // Redirect on success
+  //   } catch (error) {
+  //     console.error('Login failed:', error);
+  //   }
+  // };
 
   const handleGoogleLogin = async () => {
     try {
@@ -36,7 +35,7 @@ const LoginPage = () => {
     <div>
       <Menu />
       <div style={{ marginTop: "30px" }} className="flex flex-col justify-center items-center">
-        <form onSubmit={handleEmailLogin}>
+        <form>
           {/* <div style={{ marginBottom: '10px' }}>
             <label htmlFor="email">Email</label>
             <input

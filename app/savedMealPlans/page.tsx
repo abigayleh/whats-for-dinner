@@ -6,6 +6,24 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import Menu from "@/components/Menu";
 import { useAuth } from '../AuthContext'
 
+interface MealPlan {
+  title: string;
+  groceryList: string;
+  mealPlan: Day[];
+}
+
+interface Day {
+  day: string;
+  meals: Meal[];
+}
+
+interface Meal {
+  id: string;
+  title: string;
+  type: string;
+  img: string;
+}
+
 export default function SavedMealPlans() {
     const { getUserMealPlans } = useAuth()  
     const [mealPlans, setMealPlans] = useState([])
@@ -35,7 +53,7 @@ export default function SavedMealPlans() {
             <span className="text-2xl font-bold absolute bottom-16" >Getting your order ready...</span>
           </div> : (
           <div className="flex flex-wrap justify-evenly items-end p-4">
-            {mealPlans.map((mealPlan: any) => (
+            {mealPlans.map((mealPlan: MealPlan) => (
             <Accordion className="w-full" key={mealPlan.title} style={{ margin: "28px", borderRadius: "20px" }}>
               <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                 <div className="flex justify-center items-center w-full text-xl font-bold">{mealPlan.title}</div>
@@ -43,11 +61,11 @@ export default function SavedMealPlans() {
               <AccordionDetails>
                 <div className="w-full flex justify-evenly">
                   <div className="flex flex-col justify-center items-center">
-                    {mealPlan.mealPlan.map((day, index) => (
+                    {mealPlan.mealPlan.map((day: Day, index: number) => (
                       <div key={index} className="flex flex-col items-center">
                         <div className="font-bold underline text-2xl">{day.day}</div>
                         <div className="flex justify-center">
-                          {day.meals.map((meal) => (
+                          {day.meals.map((meal: Meal) => (
                             <div key={meal.id} className="flex flex-col m-3" style={{ width: "275px" }}>
                               <span className="font-bold text-center">{meal.type}:</span>
                               <Link href={`/recipe/${meal.id}`}>
@@ -67,7 +85,7 @@ export default function SavedMealPlans() {
                     <div className="text-base flex flex-col">
                       {mealPlan.groceryList
                         .split("\n")
-                        .filter(line => /^\d+\./.test(line))
+                        .filter((line: string) => /^\d+\./.test(line))
                         .map((ingredient: string, index: number) => (
                           <div className="flex items-center" key={index}>
                             <Checkbox />
