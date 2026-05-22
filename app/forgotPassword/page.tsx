@@ -2,14 +2,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useAuth } from '../AuthContext';
 import styles from '../auth/styles.module.scss';
 
 const ForgotPasswordPage = () => {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const { resetPassword } = useAuth();
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,19 +20,31 @@ const ForgotPasswordPage = () => {
     }
 
     try {
-      await resetPassword(email.trim());
-      setMessage('A password reset link has been sent to your email address.');
+      const response = await fetch('/api/passwordUpdate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+      });
+
+      const rawBody = await response.text();
+      let data: { error?: string } = {};
+      try {
+        data = rawBody ? JSON.parse(rawBody) : {};
+      } catch {
+        data = {};
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          data?.error ||
+          'Could not send reset email right now. Please try again in a moment.'
+        );
+      }
+
+      setMessage('If an account exists for that email, a reset link has been sent.');
       setEmail('');
     } catch (err) {
-      const resetError = err as { code?: string; message?: string };
-      if (resetError?.code === 'auth/user-not-found') {
-        setError('No account found for that email address.');
-        return;
-      }
-      if (resetError?.code === 'auth/invalid-email') {
-        setError('Please enter a valid email address.');
-        return;
-      }
+      const resetError = err as { message?: string };
       setError(resetError?.message || 'Could not send reset email. Please try again.');
     }
   };
