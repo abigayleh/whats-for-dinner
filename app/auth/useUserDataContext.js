@@ -4,6 +4,15 @@ import { useEffect, useState } from 'react';
 import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
 import { auth, db } from '../firebaseConfig';
 
+// Generate a UUID v4
+const generateUUID = () => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  // Fallback for environments without crypto.randomUUID
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+};
+
 export function useUserDataContext(user) {
   const [currentUserProfile, setCurrentUserProfile] = useState(null);
   const [familyUserIds, setFamilyUserIds] = useState([]);
@@ -286,78 +295,48 @@ export function useUserDataContext(user) {
       throw new Error('You need a family ID before inviting members.');
     }
 
-    const usersRef = collection(db, 'users');
-    const q = query(usersRef, where('email', '==', normalizedEmail));
-    const querySnapshot = await getDocs(q);
+    // Generate invitation token
+    const invitationToken = generateUUID();
 
-    if (querySnapshot.empty) {
-      throw new Error('No user found with that email.');
-    }
-
-    const targetUserDoc = querySnapshot.docs[0];
-    const targetUserData = targetUserDoc.data() || {};
-    if (targetUserDoc.id === currentUser.uid) {
-      throw new Error('You are already in this family.');
-    }
-
-    const previousFamilyId = typeof targetUserData.familyId === 'string' ? targetUserData.familyId.trim() : '';
-    if (previousFamilyId && previousFamilyId === profile.familyId) {
-      throw new Error('That user is already in your family.');
-    }
-
-    let transferringMembers = [];
-    if (previousFamilyId) {
-      const previousFamilyRef = doc(db, 'families', previousFamilyId);
-      const previousFamilySnap = await getDoc(previousFamilyRef);
-      const previousFamilyData = previousFamilySnap.exists() ? previousFamilySnap.data() : {};
-      transferringMembers = Array.isArray(previousFamilyData.users) ? previousFamilyData.users : [];
-    }
-
-    if (transferringMembers.length === 0) {
-      transferringMembers = [{
-        userId: targetUserDoc.id,
-        name: typeof targetUserData.name === 'string' ? targetUserData.name : '',
-        email: normalizedEmail,
-      }];
-    }
-
-    const transferringUserIds = Array.from(new Set(
-      transferringMembers
-        .map((member) => member?.userId)
-        .filter((id) => typeof id === 'string' && id.trim().length > 0)
-    ));
-
-    await Promise.all(
-      transferringUserIds.map((memberUserId) =>
-        setDoc(doc(db, 'users', memberUserId), { familyId: profile.familyId }, { merge: true })
-      )
-    );
-
-    const currentFamilyRef = doc(db, 'families', profile.familyId);
-    const currentFamilySnap = await getDoc(currentFamilyRef);
-    const currentFamilyData = currentFamilySnap.exists() ? currentFamilySnap.data() : {};
-    const existingMembers = Array.isArray(currentFamilyData.users) ? currentFamilyData.users : [];
-    const nextMembers = [
-      ...existingMembers.filter((member) => !transferringUserIds.includes(member?.userId)),
-      ...transferringMembers,
-    ];
-
-    await setDoc(currentFamilyRef, {
+    // Create invitation in Firestore
+    const invitationsRef = collection(db, 'invitations');
+    const invitationRef = doc(invitationsRef);
+    
+    await setDoc(invitationRef, {
+      email: normalizedEmail,
       familyId: profile.familyId,
-      users: nextMembers,
-    }, { merge: true });
+      invitationToken,
+      name: profile.name || 'A family member',
+      createdAt: new Date(),
+      status: 'pending',
+    });
 
-    if (previousFamilyId) {
-      await deleteDoc(doc(db, 'families', previousFamilyId));
+    // Send invitation email
+    try {
+      const response = await fetch('/api/sendFamilyInvitation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: normalizedEmail,
+          inviterName: profile.name || 'A family member',
+          invitationToken,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to send invitation email');
+      }
+    } catch (emailError) {
+      console.error('Error sending invitation email:', emailError);
+      throw new Error('Invitation created but email could not be sent. Please share the link manually.');
     }
 
-    if (typeof window !== 'undefined') {
-      sessionStorage.removeItem(`savedRecipesCache:${currentUser.uid}`);
-    }
-
-    await refreshGlobalUserContext(currentUser);
-
-    return { invitedEmail: normalizedEmail, familyId: profile.familyId, targetUserId: targetUserDoc.id };
+    return { 
+      invitedEmail: normalizedEmail, 
+      familyId: profile.familyId,
+      invitationToken,
+    };
   };
 
   const removeFamilyMember = async (memberUserId) => {
