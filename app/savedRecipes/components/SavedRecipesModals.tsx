@@ -3,7 +3,8 @@
 import Image from 'next/image';
 import { Modal } from '@mui/material';
 import type { SavedRecipesModalsProps } from './types';
-import styles from '../../styles.module.scss';
+import styles from './styles.module.scss';
+import appStyles from '../../styles.module.scss';
 
 export default function SavedRecipesModals({ viewModel }: SavedRecipesModalsProps) {
   return (
@@ -25,7 +26,7 @@ export default function SavedRecipesModals({ viewModel }: SavedRecipesModalsProp
                   <Image src={viewModel.editImageUrl} alt="Recipe preview" width={300} height={300} unoptimized />
                 </div>
               ) : (
-                <div className={styles.placeholderImage}>No image</div>
+                <div className={appStyles.placeholderImage}>No image</div>
               )}
             </div>
 

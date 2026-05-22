@@ -1,9 +1,9 @@
 "use client"
 
 import React from 'react';
-import BrowseRecipesToolbar from './components/BrowseRecipesToolbar';
-import BrowseRecipesFilterModal from './components/BrowseRecipesFilterModal';
-import BrowseRecipesContent from './components/BrowseRecipesContent';
+import BrowseRecipesToolbar from '../components/BrowseRecipesToolbar';
+import BrowseRecipesFilterModal from '../components/BrowseRecipesFilterModal';
+import BrowseRecipesContent from '../components/BrowseRecipesContent';
 import { useBrowseRecipes } from './hooks/useBrowseRecipes';
 import styles from './styles.module.scss';
 

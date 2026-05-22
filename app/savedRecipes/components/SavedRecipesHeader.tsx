@@ -6,16 +6,17 @@ import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import StarOutlineIcon from '@mui/icons-material/StarOutline';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import type { SavedRecipesHeaderProps } from './types';
-import styles from '../../styles.module.scss';
+import styles from '../styles.module.scss';
+import appStyles from '../../styles.module.scss';
 
 export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProps) {
   const { folderSearch, folderSort, visibleFolders, activeSection } = viewModel;
 
   return (
     <>
-      <header className={styles.pageHeader}>
-        <h1 className={styles.pageTitle}>Saved Recipes</h1>
-        <p className={styles.pageSubtitle}>Your recipe space, simplified.</p>
+      <header className={appStyles.pageHeader}>
+        <h1 className={appStyles.pageTitle}>Saved Recipes</h1>
+        <p className={appStyles.pageSubtitle}>Your recipe space, simplified.</p>
       </header>
 
       <div className={styles.folderControlsRow}>

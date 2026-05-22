@@ -5,15 +5,13 @@ import cors from "cors";
 const app = express();
 app.use(cors());
 
-const API_KEY = '712175d5f1cb4b39a347074704e6f782';
-
 app.get("/api/ingredients", async (req, res) => {
   try {
     const { query } = req.query;
     const response = await axios.get(
       `https://api.spoonacular.com/food/ingredients/autocomplete`,
       {
-        params: { query: query, number: 4, apiKey: API_KEY },
+        params: { query: query, number: 4, apiKey: process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY },
       }
     );
     res.json(response.data);

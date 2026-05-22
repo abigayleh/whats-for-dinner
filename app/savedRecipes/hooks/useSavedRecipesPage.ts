@@ -15,8 +15,6 @@ import type {
 import type { FolderSortOption, SavedRecipesHookResult } from './types';
 import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
 
-const API_KEY = '712175d5f1cb4b39a347074704e6f782';
-
 export function useSavedRecipesPage(): SavedRecipesHookResult {
   const {
     user,
@@ -175,7 +173,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
           new Set([...favoriteRecipeId, ...wantToTryRecipeId, ...folderSpoonacularIds])
         );
 
-        const spoonacularMap = await getSpoonacularRecipesByIds<Recipe>(allSpoonacularIds, API_KEY);
+        const spoonacularMap = await getSpoonacularRecipesByIds<Recipe>(allSpoonacularIds, process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY || '');
 
         let fetchedFavoriteRecipes: Recipe[] = [];
         let fetchedWantToTryRecipes: Recipe[] = [];

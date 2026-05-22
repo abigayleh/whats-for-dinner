@@ -9,7 +9,8 @@ import RecipeRating from '../../../components/RecipeRating/RecipeRating';
 import RecipeTiles from '../../components/RecipeTiles';
 import type { CustomRecipe, Recipe } from '../types';
 import type { SavedRecipesSectionProps } from './types';
-import styles from '../../styles.module.scss';
+import styles from '../styles.module.scss';
+import appStyles from '../../styles.module.scss';
 
 export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionProps) {
   const {
@@ -24,25 +25,25 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
   } = viewModel;
 
   return (
-    <section className={styles.sectionContent}>
-      <div key={String(activeSection)} className={styles.sectionSwitchContent}>
+    <section className={appStyles.sectionContent}>
+      <div key={String(activeSection)} className={appStyles.sectionSwitchContent}>
         {loading ? (
-          <div className={styles.loading}>
+          <div className={appStyles.loading}>
             <Image src="/loading.gif" alt="Loading..." width={360} height={220} unoptimized />
             <span className="text-2xl font-bold">Getting your order ready...</span>
           </div>
         ) : activeSection === 'myRecipes' ? (
           <>
-            <h2 className={styles.sectionTitle}>My Recipes</h2>
-            <div className={styles.cardsGrid}>
+            <h2 className={appStyles.sectionTitle}>My Recipes</h2>
+            <div className={appStyles.cardsGrid}>
               {myRecipes.map((recipe: CustomRecipe) => (
-                <div key={recipe.recipeId || recipe.id} className={styles.recipeCard}>
+                <div key={recipe.recipeId || recipe.id} className={appStyles.recipeCard}>
                   <Link href={`/myRecipe/${recipe.recipeId || recipe.id}`}>
                     <span>{recipe.name}</span>
                     {recipe.imageUrl ? (
                       <Image src={recipe.imageUrl} alt={recipe.name} width={450} height={320} />
                     ) : (
-                      <div className={styles.placeholderImage}>No image</div>
+                      <div className={appStyles.placeholderImage}>No image</div>
                     )}
                   </Link>
                   <div className={styles.myRecipeActions}>
@@ -78,7 +79,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
           </>
         ) : activeSection === 'favorites' ? (
           <>
-            <h2 className={styles.sectionTitle}>Favorites</h2>
+            <h2 className={appStyles.sectionTitle}>Favorites</h2>
             <RecipeTiles
               items={savedRecipes.map((recipe: Recipe) => ({
                 id: recipe.id,
@@ -102,7 +103,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
           </>
         ) : activeSection === 'wantToTry' ? (
           <>
-            <h2 className={styles.sectionTitle}>Want to Try</h2>
+            <h2 className={appStyles.sectionTitle}>Want to Try</h2>
             <RecipeTiles
               items={wantToTry.map((recipe: Recipe) => ({
                 id: recipe.id,
@@ -127,7 +128,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
         ) : activeFolder ? (
           <>
             <div className={styles.folderSummaryRow}>
-              <h2 className={styles.sectionTitle}>{activeFolder.name}</h2>
+              <h2 className={appStyles.sectionTitle}>{activeFolder.name}</h2>
               <div className={styles.folderActions}>
                 <button
                   type="button"
@@ -147,13 +148,13 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
             </div>
 
             {activeFolder.resolvedRecipes.length === 0 ? (
-              <div className={styles.emptyState}>No recipes in this folder.</div>
+              <div className={appStyles.emptyState}>No recipes in this folder.</div>
             ) : (
-              <div className={styles.cardsGrid}>
+              <div className={appStyles.cardsGrid}>
                 {activeFolder.resolvedRecipes.map((recipe) => (
                   <div
                     key={`${activeFolder.id || activeFolder.name}-${recipe.recipeId}-${recipe.isMyRecipe ? 'mine' : 'ext'}`}
-                    className={styles.recipeCard}
+                    className={appStyles.recipeCard}
                   >
                     <div className={styles.folderRecipeActions}>
                       <Tooltip title="Remove from folder" arrow>
@@ -175,7 +176,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                       {recipe.image ? (
                         <Image src={recipe.image} alt={recipe.title} width={450} height={320} unoptimized={recipe.isMyRecipe} />
                       ) : (
-                        <div className={styles.placeholderImage}>No image</div>
+                        <div className={appStyles.placeholderImage}>No image</div>
                       )}
                     </Link>
                   </div>
@@ -184,7 +185,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
             )}
           </>
         ) : (
-          <div className={styles.emptyState}>Select a section to view recipes.</div>
+          <div className={appStyles.emptyState}>Select a section to view recipes.</div>
         )}
       </div>
     </section>

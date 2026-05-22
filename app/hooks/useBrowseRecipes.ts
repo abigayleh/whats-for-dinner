@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BrowseRecipesCacheData, Recipe } from '../types';
 import type { UseBrowseRecipesResult } from './types';
-
-const API_KEY = '712175d5f1cb4b39a347074704e6f782';
 const BROWSE_RECIPES_CACHE_KEY = 'browseRecipes:default';
 const BROWSE_RECIPES_CACHE_TTL_MS = 5 * 60 * 1000;
 const MIN_API_REQUEST_INTERVAL_MS = 2000;
@@ -125,7 +123,7 @@ export function useBrowseRecipes(): UseBrowseRecipesResult {
 
         if (!append && !forceRefresh && !inFlightDefaultRecipesRequest) {
           inFlightDefaultRecipesRequest = throttleApiRequest()
-            .then(() => fetch(`https://api.spoonacular.com/recipes/random?number=20&apiKey=${API_KEY}`))
+            .then(() => fetch(`https://api.spoonacular.com/recipes/random?number=20&apiKey=${process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY}`))
             .then((res) => res.json())
             .finally(() => {
               inFlightDefaultRecipesRequest = null;
@@ -134,7 +132,7 @@ export function useBrowseRecipes(): UseBrowseRecipesResult {
 
         const data = append || forceRefresh
           ? await throttleApiRequest()
-            .then(() => fetch(`https://api.spoonacular.com/recipes/random?number=20&apiKey=${API_KEY}`))
+            .then(() => fetch(`https://api.spoonacular.com/recipes/random?number=20&apiKey=${process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY}`))
             .then((res) => res.json())
           : await inFlightDefaultRecipesRequest;
         const nextRecipes = Array.isArray(data?.recipes)
@@ -160,7 +158,7 @@ export function useBrowseRecipes(): UseBrowseRecipesResult {
         const offset = append ? recipeCountRef.current : 0;
         await throttleApiRequest();
         const res = await fetch(
-          `https://api.spoonacular.com/recipes/complexSearch?number=20&apiKey=${API_KEY}
+          `https://api.spoonacular.com/recipes/complexSearch?number=20&apiKey=${process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY}
           &offset=${offset}
           ${appliedSearchQuery ? `&query=${encodeURIComponent(appliedSearchQuery)}` : ''}
           &minProtein=${protein[0]}&maxProtein=${protein[1]}

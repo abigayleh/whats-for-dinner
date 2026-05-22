@@ -1,9 +1,9 @@
 "use client";
 
 import { Modal } from '@mui/material';
-import Filter from '../../components/Filter';
-import type { BrowseRecipesFilterModalProps } from './types';
-import styles from '../styles.module.scss';
+import Filter from './Filter';
+import type { BrowseRecipesFilterModalProps } from '../app/components/types';
+import styles from '../app/styles.module.scss';
 
 export default function BrowseRecipesFilterModal({ open, onClose, filterProps }: BrowseRecipesFilterModalProps) {
   return (

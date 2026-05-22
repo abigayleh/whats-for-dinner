@@ -4,6 +4,14 @@ import type { ActiveMealCell, FolderPickerGroup, Meal, PickerRecipeOption, Picke
 import type { UseRecipePickerProps, UserFolder, UserRecipeRecord } from './types';
 import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
 
+type MealPlanPayload = {
+  id?: string;
+  recipeId?: string;
+  isMyRecipe?: boolean;
+  date?: string;
+  type?: string;
+};
+
 export function useRecipePicker({
   apiKey,
   currentUserId,
@@ -51,13 +59,13 @@ export function useRecipePicker({
       }
 
       const mealPlansPayload = await mealPlansResponse.json();
-      const mealPlans = Array.isArray(mealPlansPayload?.plans) ? mealPlansPayload.plans : [];
+      const mealPlans = (Array.isArray(mealPlansPayload?.plans) ? mealPlansPayload.plans : []) as MealPlanPayload[];
 
       const spoonacularIds = Array.from(new Set(
         mealPlans
-          .filter((plan) => !plan?.isMyRecipe)
-          .map((plan) => String(plan?.recipeId || '').trim())
-          .filter((id) => id.length > 0)
+            .filter((plan: MealPlanPayload) => !plan?.isMyRecipe)
+            .map((plan: MealPlanPayload) => String(plan?.recipeId || '').trim())
+            .filter((id: string) => id.length > 0)
       ));
 
       const customRecipeData = (await getMyRecipes()) as CustomRecipe[] | unknown;
@@ -76,7 +84,7 @@ export function useRecipePicker({
       );
 
       const nextCalendarMeals: Record<string, Meal> = {};
-      mealPlans.forEach((plan) => {
+      mealPlans.forEach((plan: MealPlanPayload) => {
         const recipeId = String(plan?.recipeId || '').trim();
         const date = String(plan?.date || '').trim();
         const rawType = String(plan?.type || '').trim().toLowerCase();
@@ -184,45 +192,46 @@ export function useRecipePicker({
         }))
         .filter((recipe) => Boolean(recipe.id) && Boolean(recipe.title));
 
-      const mapSpoonacularIdsToOptions = (ids: string[]): PickerRecipeOption[] => (
-        ids
-          .map((id) => {
-            const recipe = spoonacularMap.get(String(id));
-            if (!recipe) return null;
-            return {
-              id: String(recipe.id),
-              title: recipe.title,
-              image: recipe.image || '/loading.gif',
-              isMyRecipe: false,
-            };
-          })
-          .filter((recipe): recipe is PickerRecipeOption => recipe !== null)
-      );
+      const mapSpoonacularIdsToOptions = (ids: string[]): PickerRecipeOption[] => {
+        const options: PickerRecipeOption[] = [];
+        ids.forEach((id) => {
+          const recipe = spoonacularMap.get(String(id));
+          if (!recipe) return;
+          options.push({
+            id: String(recipe.id),
+            title: recipe.title,
+            image: recipe.image || '/loading.gif',
+            isMyRecipe: false,
+          });
+        });
+        return options;
+      };
 
       const mappedFolders: FolderPickerGroup[] = safeFolders.map((folder) => {
-        const folderRecipes = (Array.isArray(folder.recipes) ? folder.recipes : [])
-          .map((recipeRef) => {
-            if (recipeRef.isMyRecipe) {
-              const customRecipe = customRecipeMap.get(String(recipeRef.recipeId));
-              if (!customRecipe) return null;
-              return {
-                id: String(customRecipe.recipeId || customRecipe.id || ''),
-                title: customRecipe.name,
-                image: customRecipe.imageUrl || '/loading.gif',
-                isMyRecipe: true,
-              };
-            }
+        const folderRecipes: PickerRecipeOption[] = [];
+        (Array.isArray(folder.recipes) ? folder.recipes : []).forEach((recipeRef) => {
+          if (recipeRef.isMyRecipe) {
+            const customRecipe = customRecipeMap.get(String(recipeRef.recipeId));
+            if (!customRecipe) return;
+            folderRecipes.push({
+              id: String(customRecipe.recipeId || customRecipe.id || ''),
+              title: customRecipe.name,
+              image: customRecipe.imageUrl || '/loading.gif',
+              isMyRecipe: true,
+            });
+            return;
+          }
 
-            const spoonacularRecipe = spoonacularMap.get(String(recipeRef.recipeId));
-            if (!spoonacularRecipe) return null;
-            return {
-              id: String(spoonacularRecipe.id),
-              title: spoonacularRecipe.title,
-              image: spoonacularRecipe.image || '/loading.gif',
-              isMyRecipe: false,
-            };
-          })
-          .filter((recipe): recipe is PickerRecipeOption => recipe !== null);
+          const spoonacularRecipe = spoonacularMap.get(String(recipeRef.recipeId));
+          if (!spoonacularRecipe) return;
+
+          folderRecipes.push({
+            id: String(spoonacularRecipe.id),
+            title: spoonacularRecipe.title,
+            image: spoonacularRecipe.image || '/loading.gif',
+            isMyRecipe: false,
+          });
+        });
 
         return {
           id: String(folder.id || folder.name),

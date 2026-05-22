@@ -23,10 +23,7 @@ export default function RecipeRating({ recipeId, userRating = 0, cookTime = 0, i
       sessionStorage.removeItem(`savedRecipesCache:${user.uid}`);
     }
   };
-  const handleRating = (ratingValue: number) => {
-    addRecipeToUser(recipeId, "rating", ratingValue)
-    setRating(ratingValue)
-  }
+
   const handleLike = () => {
     addRecipeToUser(recipeId, "favorite")
     setLiked(!liked)
@@ -77,14 +74,6 @@ export default function RecipeRating({ recipeId, userRating = 0, cookTime = 0, i
     } finally {
       setSavingFolderId(null);
     }
-  };
-
-  const ratingLabels: { [index: number]: string } = {
-    1: "Meh...",
-    2: "Had Better",
-    3: "Not Bad!",
-    4: "Yum!",
-    5: "Food Euphoria!",
   };
 
   useEffect(() => {

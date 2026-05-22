@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { Checkbox } from '@mui/material';
+import { Checkbox, IconButton } from '@mui/material';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import styles from './styles.module.scss';
 
 type GroceryListItem = {
@@ -156,15 +157,15 @@ export default function GroceryListDetailPage() {
                   disabled={saving}
                 />
 
-                <button
-                  type="button"
+                <IconButton
                   className={styles.deleteButton}
                   onClick={() => handleDeleteItem(index)}
                   disabled={saving}
                   aria-label={`Delete ${item.name}`}
+                  size="small"
                 >
-                  🗑
-                </button>
+                  <DeleteOutlineIcon fontSize="small" />
+                </IconButton>
               </li>
             ))}
           </ul>

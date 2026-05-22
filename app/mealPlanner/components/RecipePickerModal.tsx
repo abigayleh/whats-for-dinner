@@ -80,7 +80,7 @@ export default function RecipePickerModal({
         />
       </DialogContent>
       <DialogActions className={styles.mainDialogActions}>
-        <Button onClick={onClose} className={styles.secondaryActionBtn}>Close</Button>
+        <Button onClick={onClose} className={styles.closeActionBtn}>Close</Button>
       </DialogActions>
 
       <Dialog

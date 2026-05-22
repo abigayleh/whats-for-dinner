@@ -2,8 +2,8 @@
 
 import FilterListRoundedIcon from '@mui/icons-material/FilterListRounded';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
-import type { BrowseRecipesToolbarProps } from './types';
-import styles from '../styles.module.scss';
+import type { BrowseRecipesToolbarProps } from '../app/components/types';
+import styles from '../app/styles.module.scss';
 
 export default function BrowseRecipesToolbar({
   searchInput,

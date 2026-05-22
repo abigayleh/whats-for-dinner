@@ -6,8 +6,6 @@ import SearchIcon from "@mui/icons-material/Search";
 import type { FilterProps, SearchResult } from './types';
 import styles from './styles.module.scss';
 
-const API_KEY = '712175d5f1cb4b39a347074704e6f782';
-
 export default function Filter(
   { protein, updateProtein, carbs, updateCarbs, fat, updateFat, sugar, updateSugar, cookingTime, updateCookingTime, price, updatePrice,
     ingredients, updateIngredients, cuisines, updateCuisines, 
@@ -59,7 +57,7 @@ export default function Filter(
   async function fetchIngredients(query: string, setResults: (values: string[]) => void) {
     try {
       const res = await fetch(
-        `https://api.spoonacular.com/food/ingredients/autocomplete?query=${query}&number=4&apiKey=${API_KEY}`
+        `https://api.spoonacular.com/food/ingredients/autocomplete?query=${query}&number=4&apiKey=${process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY}`
       );
       const data = await res.json();
       setResults(data.map((d: SearchResult) => d.name))

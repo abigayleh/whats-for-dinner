@@ -20,15 +20,10 @@ const firebaseConfig = {
 const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const db = getFirestore(firebaseApp);
 
-type RouteContext = {
-  params: {
-    id: string;
-  };
-};
-
-export async function GET(_request: Request, { params }: RouteContext) {
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const id = String(params?.id || '').trim();
+    const { id: rawId } = await params;
+    const id = String(rawId || '').trim();
 
     if (!id) {
       return NextResponse.json({ error: 'Missing grocery list id.' }, { status: 400 });
@@ -48,9 +43,10 @@ export async function GET(_request: Request, { params }: RouteContext) {
   }
 }
 
-export async function PATCH(request: Request, { params }: RouteContext) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const id = String(params?.id || '').trim();
+    const { id: rawId } = await params;
+    const id = String(rawId || '').trim();
 
     if (!id) {
       return NextResponse.json({ error: 'Missing grocery list id.' }, { status: 400 });
@@ -60,12 +56,12 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const rawItems = Array.isArray(body?.items) ? body.items : [];
 
     const normalizedItems = rawItems
-      .map((item) => {
+      .map((item: { name?: unknown; checked?: unknown }) => {
         const name = String(item?.name || '').trim();
         const checked = Boolean(item?.checked);
         return { name, checked };
       })
-      .filter((item) => item.name.length > 0);
+      .filter((item: { name: string; checked: boolean }) => item.name.length > 0);
 
     if (normalizedItems.length === 0) {
       return NextResponse.json({ error: 'Invalid grocery list items payload.' }, { status: 400 });

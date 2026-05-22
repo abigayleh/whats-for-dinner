@@ -9,8 +9,6 @@ import { useMealCalendar } from './hooks/useMealCalendar';
 import { useRecipePicker } from './hooks/useRecipePicker';
 import { useAuth } from '../AuthContext';
 
-const API_KEY = '712175d5f1cb4b39a347074704e6f782';
-
 export default function MealPlanner() {
   const {
     user,
@@ -51,7 +49,7 @@ export default function MealPlanner() {
     cancelRecipeSelectionForCell,
     handleDeleteMealPlanForCell,
   } = useRecipePicker({
-    apiKey: API_KEY,
+    apiKey: process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY || '',
     currentUserId: user?.uid,
     getFamilyUserIdsForCurrentUser,
     getUserRecipes,

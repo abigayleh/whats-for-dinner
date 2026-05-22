@@ -17,7 +17,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -83,21 +83,14 @@
 }
 
 .listName {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 20px;
   font-weight: 800;
   color: #22302a;
 }
 
-.itemsList {
-  margin: 0;
-  padding-left: 20px;
+.footerActions {
+  margin-top: 16px;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  li {
-    color: #2f4139;
-    line-height: 1.4;
-  }
+  justify-content: center;
 }

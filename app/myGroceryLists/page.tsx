@@ -68,7 +68,6 @@ export default function MyGroceryListsPage() {
       <section className={styles.panel}>
         <div className={styles.headerRow}>
           <h1 className={styles.title}>My Grocery Lists</h1>
-          <Link href="/addGroceryList" className={styles.addButton}>Add Grocery List</Link>
         </div>
 
         {loading ? (
@@ -82,17 +81,16 @@ export default function MyGroceryListsPage() {
             {lists.map((list) => (
               <Link key={list.id} href={`/myGroceryLists/${list.id}`} className={styles.listCardLink}>
                 <article className={styles.listCard}>
-                <h2 className={styles.listName}>{list.name}</h2>
-                <ul className={styles.itemsList}>
-                  {(Array.isArray(list.items) ? list.items : []).map((item, index) => (
-                    <li key={`${list.id}-${item.name}-${index}`}>{item.name}</li>
-                  ))}
-                </ul>
+                  <h2 className={styles.listName}>{list.name}</h2>
                 </article>
               </Link>
             ))}
           </div>
         )}
+
+        <div className={styles.footerActions}>
+          <Link href="/addGroceryList" className={styles.addButton}>Add Grocery List</Link>
+        </div>
       </section>
     </div>
   );

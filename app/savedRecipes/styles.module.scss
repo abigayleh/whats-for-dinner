@@ -1,0 +1,280 @@
+// SavedRecipes page specific styles - Folder management and controls
+
+.folderControlsRow {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-start;
+  align-items: center;
+  width: min(1160px, calc(100% - 24px));
+  margin: 16px auto;
+  padding: 0;
+}
+
+.folderSearchInput {
+  flex: 1;
+  max-width: 280px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: #22302a;
+  font-weight: 600;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease;
+
+  &:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(54, 152, 99, 0.15);
+  }
+
+  &::placeholder {
+    color: #999;
+  }
+}
+
+.folderSortSelect {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: #22302a;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s ease;
+
+  &:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(54, 152, 99, 0.15);
+  }
+}
+
+.sectionSwitchRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  width: min(1160px, calc(100% - 24px));
+  margin: 20px auto;
+  padding: 0;
+}
+
+.sectionSwitchButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: #22302a;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+
+  &:hover {
+    border-color: var(--brand);
+    background: #f8fff7;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.sectionSwitchButtonActive {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+}
+
+.coreSectionButton {
+  background: #fff;
+}
+
+.userFolderButton {
+  border-style: dashed;
+}
+
+.createFolderTopButton {
+  border-color: var(--brand);
+  color: var(--brand-strong);
+  font-weight: 700;
+}
+
+.tabIcon {
+  flex-shrink: 0;
+}
+
+.folderTabsGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.folderTabsLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: #999;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-right: 4px;
+}
+
+.folderSummaryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.folderActions {
+  display: flex;
+  gap: 8px;
+}
+
+.folderEditButton {
+  padding: 8px 12px;
+  border: 1px solid var(--brand);
+  background: var(--brand);
+  color: #fff;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 13px;
+
+  &:hover:not(:disabled) {
+    background: var(--brand-strong);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.folderDeleteButton {
+  padding: 8px 12px;
+  border: 1px solid #f87171;
+  background: #fecaca;
+  color: #991b1b;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 13px;
+
+  &:hover:not(:disabled) {
+    background: #f87171;
+    color: #fff;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.folderRecipeActions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+}
+
+// ===== Recipe Action Styles =====
+
+.myRecipeActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.myRecipePrimaryActions {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+}
+
+.editButton {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--brand);
+  background: var(--brand);
+  color: #fff;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 13px;
+
+  &:hover:not(:disabled) {
+    background: var(--brand-strong);
+    border-color: var(--brand-strong);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.deleteButton {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid #f87171;
+  background: #fecaca;
+  color: #991b1b;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 13px;
+
+  &:hover:not(:disabled) {
+    background: #f87171;
+    color: #fff;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.addRecipeRow {
+  display: flex;
+  justify-content: center;
+  margin: 32px 0;
+}
+
+.addRecipeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  background: var(--brand);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: var(--brand-strong);
+  }
+}

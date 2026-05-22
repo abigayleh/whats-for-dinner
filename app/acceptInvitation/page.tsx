@@ -180,7 +180,7 @@ export default function AcceptInvitationPage() {
         <div className={styles.card}>
           <h1 className={styles.title}>Welcome! 🎉</h1>
           <p className={styles.subtitle}>
-            You've successfully joined <strong>{invitationState.inviterName}</strong>'s family!
+            You&apos;ve successfully joined <strong>{invitationState.inviterName}</strong>&apos;s family!
           </p>
           <p style={{ textAlign: 'center', marginTop: '24px', color: '#555' }}>
             You can now share recipes, meal plans, and grocery lists together.
@@ -204,7 +204,7 @@ export default function AcceptInvitationPage() {
       <div className={styles.card}>
         <h1 className={styles.title}>Create Your Account</h1>
         <p className={styles.subtitle}>
-          You've been invited by <strong>{invitationState.inviterName}</strong> to join What's for Dinner!
+          You&apos;ve been invited by <strong>{invitationState.inviterName}</strong> to join What&apos;s for Dinner!
         </p>
 
         {error && <p className={styles.statusError}>{error}</p>}

@@ -69,9 +69,9 @@ export async function POST(request: Request) {
 
     const rawItems = Array.isArray(body?.items) ? body.items : [];
     const normalizedItems = rawItems
-      .map((item) => String(item || '').trim())
-      .filter((item) => item.length > 0)
-      .map((item) => ({ name: item, checked: false }));
+      .map((item: unknown) => String(item || '').trim())
+      .filter((item: string) => item.length > 0)
+      .map((item: string) => ({ name: item, checked: false }));
 
     if (!userId || !name || normalizedItems.length === 0) {
       return NextResponse.json({ error: 'Invalid grocery list payload.' }, { status: 400 });

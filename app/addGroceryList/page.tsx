@@ -4,14 +4,20 @@ import Link from 'next/link';
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
+import { IconButton } from '@mui/material';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { useAuth } from '../AuthContext';
 import type { GroceryListFormData } from './types';
+import { useMealPlanGenerator } from './hooks/useMealPlanGenerator';
+import MealPlanGenerateModal from './components/MealPlanGenerateModal';
 import styles from './styles.module.scss';
 
 export default function AddGroceryListPage() {
   const [isSaving, setIsSaving] = useState(false);
+  const [checkedItems, setCheckedItems] = useState<boolean[]>([]);
+
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, getFamilyUserIdsForCurrentUser, getMyRecipes } = useAuth();
 
   const { register, handleSubmit, watch, setValue } = useForm<GroceryListFormData>({
     defaultValues: {
@@ -24,15 +30,43 @@ export default function AddGroceryListPage() {
   const items = watch('items');
   const itemInput = watch('itemInput');
 
+  const setItems = (nextItems: string[]) => {
+    setValue('items', nextItems);
+  };
+
+  const syncCheckedItems = (nextItems: string[]) => {
+    setCheckedItems((prev) => nextItems.map((_item, index) => prev[index] ?? false));
+  };
+
+  const mealPlanGenerator = useMealPlanGenerator({
+    userId: user?.uid,
+    items,
+    setItems,
+    syncCheckedItems,
+    getFamilyUserIdsForCurrentUser,
+    getMyRecipes,
+  });
+
   const handleAddItem = () => {
     const nextItem = itemInput.trim();
     if (!nextItem) return;
     setValue('items', [...items, nextItem]);
+    setCheckedItems((prev) => [...prev, false]);
     setValue('itemInput', '');
   };
 
   const handleDeleteItem = (itemIndex: number) => {
     setValue('items', items.filter((_item, index) => index !== itemIndex));
+    setCheckedItems((prev) => prev.filter((_checked, index) => index !== itemIndex));
+  };
+
+  const handleToggleItemChecked = (itemIndex: number) => {
+    setCheckedItems((prev) => prev.map((isChecked, index) => (index === itemIndex ? !isChecked : isChecked)));
+  };
+
+  const handleEditItem = (itemIndex: number, nextValue: string) => {
+    const nextItems = items.map((item, index) => (index === itemIndex ? nextValue : item));
+    setValue('items', nextItems);
   };
 
   const onSubmit = async (data: GroceryListFormData) => {
@@ -84,19 +118,40 @@ export default function AddGroceryListPage() {
             <div className={styles.itemsInputRow}>
               <input type="text" placeholder="Add an item" {...register('itemInput')} />
               <button type="button" className={styles.addItemButton} onClick={handleAddItem}>Add</button>
+              <button
+                type="button"
+                className={styles.generateFromMealPlanButton}
+                onClick={mealPlanGenerator.openGenerateModal}
+              >
+                Generate From Meal Plan
+              </button>
             </div>
             <ul className={styles.itemsList}>
               {items.map((item, index) => (
                 <li key={`${item}-${index}`} className={styles.itemRow}>
-                  <span>{item}</span>
-                  <button
-                    type="button"
-                    className={styles.deleteItemButton}
+                  <label className={styles.checkItemLabel}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(checkedItems[index])}
+                      onChange={() => handleToggleItemChecked(index)}
+                    />
+                    <input
+                      type="text"
+                      value={item}
+                      className={`${styles.itemTextInput} ${checkedItems[index] ? styles.itemTextInputChecked : ''}`}
+                      onChange={(event) => handleEditItem(index, event.target.value)}
+                      placeholder="Grocery item"
+                      aria-label={`Edit ${item || 'grocery item'}`}
+                    />
+                  </label>
+                  <IconButton
+                    className={styles.deleteItemIconButton}
                     onClick={() => handleDeleteItem(index)}
                     aria-label={`Delete ${item}`}
+                    size="small"
                   >
-                    Delete
-                  </button>
+                    <DeleteOutlineIcon fontSize="small" />
+                  </IconButton>
                 </li>
               ))}
             </ul>
@@ -107,6 +162,7 @@ export default function AddGroceryListPage() {
           </button>
         </form>
       </div>
+      <MealPlanGenerateModal generator={mealPlanGenerator} />
     </div>
   );
 }

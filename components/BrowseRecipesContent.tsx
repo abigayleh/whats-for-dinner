@@ -2,9 +2,9 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import RecipeRating from '../../components/RecipeRating/RecipeRating';
-import type { BrowseRecipesContentProps } from './types';
-import styles from '../styles.module.scss';
+import RecipeRating from './RecipeRating/RecipeRating';
+import type { BrowseRecipesContentProps } from '../app/components/types';
+import styles from '../app/styles.module.scss';
 
 export default function BrowseRecipesContent({
   loading,
