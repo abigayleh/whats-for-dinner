@@ -1,0 +1,193 @@
+.recipePickerTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.pickerTabBtn {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: #ffffff;
+  color: #27453a;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pickerTabBtnActive {
+  background: #1f4f49;
+  color: #ffffff;
+  border-color: #1f4f49;
+}
+
+.recipePickerLoading,
+.recipePickerEmpty {
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4d6258;
+  font-weight: 700;
+}
+
+.recipePickerGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.recipePickerCard {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f8fcf8;
+  padding: 8px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  img {
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    display: block;
+  }
+
+  span {
+    color: #22302a;
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+}
+
+.folderPickerWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.folderPickerSection {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  background: #f5faf6;
+}
+
+.folderPickerTitle {
+  font-size: 16px;
+  font-weight: 800;
+  color: #284239;
+  margin-bottom: 8px;
+}
+
+.mainDialogPaper {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.mainDialogTitle {
+  color: var(--brand-strong);
+  font-weight: 800;
+  font-size: clamp(22px, 2.4vw, 30px);
+  letter-spacing: -0.01em;
+  padding: 20px 24px 14px;
+}
+
+.mainDialogContent {
+  background: var(--surface-alt);
+}
+
+.mainDialogActions {
+  padding: 12px 20px 16px;
+}
+
+.servingsDialogPaper {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 18px 32px rgba(31, 36, 33, 0.18);
+}
+
+.servingsDialogTitle {
+  color: var(--brand-strong);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  padding-bottom: 6px;
+}
+
+.servingsDialogContent {
+  padding-top: 4px;
+}
+
+.servingsDialogActions {
+  padding: 8px 20px 18px;
+}
+
+.primaryActionBtn,
+.secondaryActionBtn {
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.primaryActionBtn {
+  background: var(--brand);
+  color: #fff;
+  border: 1px solid var(--brand);
+
+  &:hover {
+    background: var(--brand-strong);
+    border-color: var(--brand-strong);
+  }
+}
+
+.secondaryActionBtn {
+  color: #22302a;
+  border: 1px solid var(--line);
+  background: #fff;
+
+  &:hover {
+    border-color: var(--brand);
+    background: #f8fff7;
+  }
+}
+
+.servingsInput {
+  :global(.MuiInputLabel-root) {
+    color: #54645c;
+    font-weight: 600;
+  }
+
+  :global(.MuiOutlinedInput-root) {
+    border-radius: 10px;
+    background: #fff;
+    font-weight: 700;
+    color: #22302a;
+
+    fieldset {
+      border-color: var(--line);
+    }
+
+    &:hover fieldset {
+      border-color: var(--brand);
+    }
+
+    &.Mui-focused fieldset {
+      border-color: var(--brand);
+      border-width: 2px;
+    }
+  }
+
+  :global(.MuiFormHelperText-root) {
+    color: #5e6a63;
+    font-weight: 600;
+    margin-left: 2px;
+  }
+}

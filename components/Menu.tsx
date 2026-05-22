@@ -1,47 +1,47 @@
 "use client"
 
 import Link from 'next/link';
-import AppBar from '@mui/material/AppBar';
-import Toolbar from '@mui/material/Toolbar';
-import Button from '@mui/material/Button';
 import { useAuth } from '../app/AuthContext'
-
+import styles from './styles.module.scss';
+ 
 export default function Menu() {
   const { user, logOut } = useAuth()
   return (
-    <div>
-      <AppBar position="static" style={{ overflow: "hidden" }}>
-        <Toolbar style={{ backgroundColor: "#303030", color: "white", fontWeight: "bold", position: "relative" }}>
-          <div style={{ width: "100%", zIndex: "10" }}>
-            <span style={{ width: "max-content", borderRadius: "8px", fontSize: "28px", fontWeight: "bold" }}>Fork Yeah!</span>
-          </div>
-          <Link href="/">
-            <Button style={{ borderRadius: "8px", fontSize: "14px", fontWeight: "bold" }} color="inherit">Home</Button>
-          </Link>
+    <div className={styles.menuRoot}>
+      <header className={styles.menuBar}>
+        <div className={styles.brandBlock}>
+          <span className={styles.brandTitle}>What&apos;s for dinner?</span>
+          <span className={styles.brandSubtitle}>The family meal planner</span>
+        </div>
+        <nav className={styles.navLinks}>
+          <Link href="/" className={styles.linkButton}>Browse Recipes</Link>
           {user ? (
-          <Link href="/mealPlanner">
-            <Button style={{ width: "max-content", borderRadius: "8px", fontSize: "14px", fontWeight: "bold" }} color="inherit">Meal Planner </Button>
-          </Link>
-          ) : (<></>)}
-          {user ? (
-          <Link href="/savedMealPlans">
-            <Button style={{ width: "max-content", borderRadius: "8px", fontSize: "14px", fontWeight: "bold" }} color="inherit">My Meal Plans </Button>
-          </Link>
-          ) : (<></>)}
-          {user ? (
-          <Link href="/savedRecipes">
-            <Button style={{ width: "max-content", borderRadius: "8px", fontSize: "14px", fontWeight: "bold" }} color="inherit">My Recipes </Button>
-          </Link>
-          ) : (<></>)}
-          {user ? (
-            <Button style={{ borderRadius: "8px", fontSize: "14px", fontWeight: "bold" }} color="inherit" onClick={logOut}>Logout</Button>
+            <Link href="/savedRecipes" className={styles.linkButton}>Saved Recipes</Link>
           ) : (
-            <Link href="/login">
-              <Button color="inherit">Login</Button>
-            </Link>
+            <span className={styles.disabledLinkButton} aria-disabled="true">Saved Recipes</span>
           )}
-        </Toolbar>
-      </AppBar>
+          {user ? (
+            <Link href="/mealPlanner" className={styles.linkButton}>Meal Planner</Link>
+          ) : (
+            <span className={styles.disabledLinkButton} aria-disabled="true">Meal Planner</span>
+          )}
+          {user ? (
+            <Link href="/myGroceryLists" className={styles.linkButton}>My Grocery Lists</Link>
+          ) : (
+            <span className={styles.disabledLinkButton} aria-disabled="true">My Grocery Lists</span>
+          )}
+          {user ? (
+            <Link href="/myFamily" className={styles.linkButton}>My Family</Link>
+          ) : (
+            <span className={styles.disabledLinkButton} aria-disabled="true">My Family</span>
+          )}
+          {user ? (
+            <button className={styles.linkButton} onClick={logOut}>Logout</button>
+          ) : (
+            <Link href="/login" className={styles.linkButton}>Login</Link>
+          )}
+        </nav>
+      </header>
     </div>
   );
 }

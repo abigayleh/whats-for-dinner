@@ -1,0 +1,20 @@
+.page {
+  width: min(1720px, calc(100% - 24px));
+  margin: 20px auto 32px;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 16px;
+}
+
+.title {
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 800;
+  text-align: center;
+  color: var(--brand-strong);
+  margin-bottom: 14px;
+}

@@ -1,0 +1,136 @@
+.page {
+  min-height: calc(100vh - 90px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.card {
+  width: min(460px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 22px;
+}
+
+.title {
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--brand-strong);
+  margin-bottom: 6px;
+}
+
+.subtitle {
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 14px;
+
+  label {
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  input {
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+  }
+}
+
+.primaryBtn {
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+  padding: 11px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+  background: linear-gradient(145deg, var(--brand), var(--brand-strong));
+}
+
+.secondaryBtn {
+  width: 100%;
+  margin-top: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 10px;
+  background: #fff;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.statusError {
+  color: #b91c1c;
+  margin-bottom: 10px;
+}
+
+.statusSuccess {
+  color: #166534;
+  margin-bottom: 10px;
+}
+
+.familySection {
+  margin: 14px 0 16px;
+}
+
+.familyList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.familyItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.familyMemberInfo {
+  min-width: 0;
+}
+
+.familyMemberName {
+  margin: 0;
+  font-weight: 700;
+  color: #22302a;
+}
+
+.familyMemberEmail {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.youBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand-strong);
+  background: #eefcf3;
+  border: 1px solid #ccefd9;
+}
+
+.removeMemberBtn {
+  color: #a11d2d !important;
+}

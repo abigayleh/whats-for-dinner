@@ -1,0 +1,241 @@
+.linkButton {
+  width: max-content;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  white-space: nowrap;
+  margin: 0;
+  color: #f8fafc;
+  padding: 8px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.18);
+    transform: translateY(-1px);
+  }
+}
+
+.disabledLinkButton {
+  width: max-content;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  margin: 0;
+  color: rgba(248, 250, 252, 0.45);
+  padding: 8px 12px;
+  border-radius: 999px;
+  cursor: not-allowed;
+  user-select: none;
+}
+
+.menuRoot {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.menuBar {
+  background: linear-gradient(90deg, #115e59 0%, #0f766e 55%, #15803d 100%);
+  color: #f8fafc;
+  padding: 12px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brandBlock {
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+}
+
+.brandTitle {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.brandSubtitle {
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.navLinks {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.filterContainer {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.filterShell {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filterHeaderRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.filterTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #1f3a2f;
+}
+
+.filterSubtitle {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #4b6356;
+}
+
+.resetButton {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: #1f3a2f;
+  font-weight: 700;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.buttonContainer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.groupTitle {
+  margin-bottom: 8px;
+  font-weight: 800;
+  color: #22302a;
+}
+
+.optionChip {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: #22302a;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.optionChipActive {
+  border-color: #1f6a40;
+  background: #1f6a40;
+  color: #fff;
+}
+
+.optionChipDanger {
+  border-color: #be123c;
+  background: #fff1f2;
+  color: #9f1239;
+}
+
+.borderContainer {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin: 0;
+    padding: 12px;
+    flex: 1;
+    min-height: 220px;
+    min-width: 220px;
+    overflow: auto;
+    background: var(--surface);
+    box-shadow: 0 6px 16px rgba(31, 36, 33, 0.08);
+}
+
+.searchResultList {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-top: 6px;
+  max-height: 160px;
+  overflow: auto;
+}
+
+.searchResultItem {
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.searchResultItem:hover {
+  background: #1f2421;
+  color: #fff;
+}
+
+.searchFilterContainer {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.sliderContainer {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.sliderCard {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sliderLabel {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1f3a2f;
+}
+
+.sliderValue {
+  font-size: 13px;
+  color: #4b6356;
+  margin-top: 2px;
+}
+
+@media (max-width: 720px) {
+  .menuBar {
+    padding: 12px 14px;
+  }
+
+  .brandTitle {
+    font-size: 20px;
+  }
+
+  .linkButton {
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+}

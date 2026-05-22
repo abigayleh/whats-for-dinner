@@ -1,130 +1,110 @@
 'use client';
 
-import Menu from '@/components/Menu';
-import React, { useState, useEffect } from 'react';
-import { useAuth } from "../AuthContext"
-import { Tooltip, Rating } from '@mui/material';
-
-const API_KEY = '712175d5f1cb4b39a347074704e6f782';
-
-interface Recipe {
-  id: string;
-  title: string;
-  image: string
-}
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '../AuthContext';
+import { Resend } from 'resend';
+import styles from '../auth/styles.module.scss';
 
 const CreateAccountPage = () => {
-  const [recipes, setRecipes] = useState([])
-  const [visibleRecipes, setVisibleRecipes] = useState([])
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [rating, setRating] = useState<number | null>(null);
-  const [hover, setHover] = useState<number>(-1);
-  const { user, signUpWithEmail } = useAuth()
-
-  const ratingLabels: { [index: number]: string } = {
-    1: "Meh...",
-    2: "Had Better",
-    3: "Not Bad!",
-    4: "Yum!",
-    5: "Food Euphoria!",
-  };
-
-  const createAccount = async () => {
-    try {
-      await signUpWithEmail(email, password).then(() => {
-      })
-    } catch (error) {
-      console.error("Error creating account:", error);
-    }
-  };
-
-  async function fetchRecipes() {
-    try {
-      const res = await fetch(
-        `https://api.spoonacular.com/recipes/random?number=20&apiKey=${API_KEY}`
-      );
-      const data = await res.json();
-      setRecipes(data.recipes);
-      console.log(recipes)
-      setVisibleRecipes(data.recipes.slice(0, 5))
-    } catch (error) {
-      console.error('Error fetching recipes:', error);
-    }
-  }
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const { user, createUserProfile } = useAuth();
+  const router = useRouter();
 
   useEffect(() => {
-    fetchRecipes();
-  }, [])
+    if (!user) {
+      router.replace('/signup');
+    }
+  }, [user, router]);
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+
+    if (!name.trim()) {
+      setError('Please enter your name.');
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+      await createUserProfile(name);
+      router.push('/');
+    } catch (profileError) {
+      const err = profileError as { message?: string };
+      setError(err?.message || 'Could not save your profile. Please try again.');
+    } finally {
+      setIsSaving(false);
+      sendOnboardingEmail();
+    }
+  };
+
+const resend = new Resend('re_iEs4gHY6_Ee4Tvk9XXqF1z7qtVkBBFkbz');
+const sendOnboardingEmail = async () => {
+  await resend.emails.send({
+    from: 'onboarding@resend.dev',
+    to: user.email || '',
+    subject: "Welcome to What's for Dinner!",
+    html: `
+      <h1 style="color:#2c3e50;">Welcome to What's for Dinner! 🍽️</h1>
+
+      <p>Hi there,</p>
+
+      <p>
+      Thank you for joining <strong>What's for Dinner!</strong>
+      </p>
+
+      <p>
+      This app was created from a genuine love of cooking, sharing meals,
+      and spending time around the table with family and friends.
+      </p>
+
+      <p>We hope this app helps you:</p>
+
+      <ul>
+        <li>Plan delicious meals together</li>
+        <li>Discover and organize favorite recipes</li>
+        <li>Share recipes with the people you love</li>
+        <li>Create more meaningful family dinners</li>
+      </ul>
+
+      <p>
+      Enjoy cooking, eating, and sharing meals together ❤️
+      </p>
+
+      <p>
+      — The What's for Dinner Team
+      </p>
+    `,
+  });
+};
 
   return (
-    <div>
-      <Menu />
-      {user ? (
-        <div className="p-4 justify-center text-center">
-          <div className="flex flex-col text-lg">
-            <div className="font-bold text-xl">Welcome to Fork Yeah!🍴 Your personal recipe maker tailored just for you! 🧑‍🍳</div>
-            <div>Here we keep track of every recipe you&rsquo;ve liked, and try to give tailored recipes that we hope you&apos;ll love 🫶</div>
-            <div>The more recipes you rate, the better we&apos;ll be able to suggest recipes we think you&apos;ll love!</div>
-            <div>Since we&apos;re just getting to know you, let&apos;s try rating a few recipes now! Rate as many as you&apos;d like and then go explore more of the feature waiting for you!</div>
+    <div className={styles.page}>
+      <div className={styles.card}>
+        <h1 className={styles.title}>Welcome to Fork Yeah</h1>
+        <p className={styles.subtitle}>Tell us your name to finish setting up your account.</p>
+        {error && <p className={styles.statusError}>{error}</p>}
+
+        <form onSubmit={handleSubmit}>
+          <div className={styles.field}>
+            <label htmlFor="name">Name</label>
+            <input
+              id="name"
+              type="text"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Your name"
+              required
+            />
           </div>
-          <div className="flex flex-wrap justify-evenly items-end" style={{ margin: "12px" }}>
-            {visibleRecipes.map((recipe: Recipe) => (
-              <div className="flex flex-col justify-center items-center" style={{ width: "350px" }} key={recipe.id}>
-                <h2 className="text-center font-bold text-wrap">{recipe.title}</h2>
-                <img className="rounded" src={recipe.image} alt={recipe.title} width="350" />
-                <Tooltip className="py-2" title={ratingLabels[hover !== -1 ? hover : rating || 0] || ""} arrow>
-                  <Rating
-                    value={rating}
-                    onChange={(_, newValue) => setRating(newValue)}
-                    onChangeActive={(_, newHover) => setHover(newHover)}
-                  />
-                </Tooltip>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div className="flex justify-center">
-          <form onSubmit={createAccount}>
-            <div style={{ marginBottom: '10px' }}>
-              <label htmlFor="email">Email</label>
-              <input
-                type="email"
-                id="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                style={{ width: '100%', padding: '8px', marginTop: '5px' }}
-              />
-            </div>
-            <div style={{ marginBottom: '20px' }}>
-              <label htmlFor="password">Password</label>
-              <input
-                type="password"
-                id="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                style={{ width: '100%', padding: '8px', marginTop: '5px' }}
-              />
-            </div>
-            <button
-              type="submit"
-              style={{
-                padding: '10px 20px',
-                backgroundColor: '#007bff',
-                color: 'white',
-                border: 'none',
-                cursor: 'pointer',
-                width: '100%',
-              }}
-            >
-              Create Account
-            </button>
-          </form>
-        </div>
-      )}
+          <button type="submit" className={styles.primaryBtn} disabled={isSaving}>
+            {isSaving ? 'Saving...' : 'Continue'}
+          </button>
+        </form>
+      </div>
     </div>
   );
 };

@@ -1,37 +1,10 @@
 "use client"
 
 import React, { useState, useEffect } from 'react';
-import { TextField, InputAdornment, Slider, Tooltip } from "@mui/material";
+import { TextField, InputAdornment, Slider } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
-
-interface FilterProps {
-  protein: number[];
-  updateProtein: (_event: Event, newValue: number | number[]) => void
-  carbs: number[];
-  updateCarbs: (_event: Event, newValue: number | number[]) => void;
-  fat: number[];
-  updateFat: (_event: Event, newValue: number | number[]) => void;
-  sugar: number[];
-  updateSugar: (_event: Event, newValue: number | number[]) => void;
-  cookingTime: number[];
-  updateCookingTime: (_event: Event, newValue: number | number[]) => void;
-  price: number[];
-  updatePrice: (_event: Event, newValue: number | number[]) => void;
-  ingredients: string[];
-  updateIngredients: (newValue: string[]) => void;
-  cuisines: string[];
-  updateCuisines: (newValue: string[]) => void;
-  diets: string[];
-  updateDiets: (newValue: string[]) => void;
-  blacklists: string[];
-  updateBlacklists: (newValue: string[]) => void;
-  mealTypes: string[];
-  updateMealTypes: (newValue: string[]) => void;
-}
-
-interface SearchResult {
-  name: string;
-}
+import type { FilterProps, SearchResult } from './types';
+import styles from './styles.module.scss';
 
 const API_KEY = '712175d5f1cb4b39a347074704e6f782';
 
@@ -42,33 +15,27 @@ export default function Filter(
 ) {
 
   const [ingredientSearch, setIngredientSearch] = useState("")
-  const [ingredientResults, setIngredientResults] = useState([])
-  const [displayIngredients, setDisplayIngredients] = useState(false)
+  const [ingredientResults, setIngredientResults] = useState<string[]>([])
   const updateIngredientList = (ingredient: string) => {
-    updateIngredients([...ingredients, ingredient])
     updateIngredients(ingredients.includes(ingredient) ? ingredients.filter((item) => item !== ingredient) : [...ingredients, ingredient]);
     setIngredientSearch("")
   }
-  
-  const [displayCuisines, setDisplayCuisines] = useState(false);
+
   const updateCuisineList = (cuisine: string) => {
     updateCuisines(cuisines.includes(cuisine) ? cuisines.filter((item) => item !== cuisine) : [...cuisines, cuisine]);
   };
-  
-  const [displayDiets, setDisplayDiets] = useState(false);
+
   const updateDietList = (diet: string) => {
     updateDiets(diets.includes(diet) ? diets.filter((item) => item !== diet) : [...diets, diet]);
   };
-  
+
   const [blacklistSearch, setBlacklistSearch] = useState("");
-  const [blacklistResults, setBlacklistResults] = useState([]);
-  const [displayBlacklist, setDisplayBlacklist] = useState(false);
+  const [blacklistResults, setBlacklistResults] = useState<string[]>([]);
   const updateBlacklistList = (blacklist: string) => {
     updateBlacklists(blacklists.includes(blacklist) ? blacklists.filter((item) => item !== blacklist) : [...blacklists, blacklist]);
     setBlacklistSearch("");
   };
-  
-  const [displayMealTypes, setDisplayMealTypes] = useState(false);
+
   const updateMealTypeList = (mealType: string) => {
     updateMealTypes(mealTypes.includes(mealType) ? mealTypes.filter((item) => item !== mealType) : [...mealTypes, mealType]);
   };
@@ -81,9 +48,7 @@ export default function Filter(
     "Nordic", "Southern", "Spanish", "Thai", "Vietnamese"
   ];
   const dietTypes = [
-    "Gluten Free", "Ketogenic", "Vegetarian", "Lacto-Vegetarian", 
-    "Ovo-Vegetarian", "Vegan", "Pescatarian", "Paleo", "Primal", 
-    "Low FODMAP", "Whole30"
+    "Gluten Free", "Ketogenic", "Vegetarian", "Vegan", "Pescatarian", "Paleo"
   ];
   const mealTypesList = [
     "Main Course", "Side Dish", "Dessert", "Appetizer", "Salad", "Bread",
@@ -91,41 +56,43 @@ export default function Filter(
     "Snack", "Drink"
   ];  
 
-  const [cuisineQuery, setCuisineQuery] = useState("");
-  const [dietQuery, setDietQuery] = useState("");
-  const [mealQuery, setMealQuery] = useState("");
-
-  async function fetchIngredients() {
+  async function fetchIngredients(query: string, setResults: (values: string[]) => void) {
     try {
       const res = await fetch(
-        `https://api.spoonacular.com/food/ingredients/autocomplete?query=${ingredientSearch}&number=4&apiKey=${API_KEY}`
+        `https://api.spoonacular.com/food/ingredients/autocomplete?query=${query}&number=4&apiKey=${API_KEY}`
       );
       const data = await res.json();
-      setIngredientResults(data.map((d: SearchResult) => d.name))
+      setResults(data.map((d: SearchResult) => d.name))
 
     } catch (error) {
       console.error('Error fetching ingredients:', error);
     }
   }
-  async function fetchBlacklist() {
-    try {
-      const res = await fetch(
-        `https://api.spoonacular.com/food/ingredients/autocomplete?query=${blacklistSearch}&number=4&apiKey=${API_KEY}`
-      );
-      const data = await res.json();
-      setBlacklistResults(data.map((d: SearchResult) => d.name))
 
-    } catch (error) {
-      console.error('Error fetching ingredients:', error);
-    }
-  }
+  const resetAllFilters = () => {
+    updateProtein(new Event("reset"), [0, 150]);
+    updateCarbs(new Event("reset"), [0, 200]);
+    updateFat(new Event("reset"), [0, 80]);
+    updateSugar(new Event("reset"), [0, 50]);
+    updateCookingTime(new Event("reset"), [0, 180]);
+    updatePrice(new Event("reset"), [0, 100]);
+    updateIngredients([]);
+    updateCuisines([]);
+    updateDiets([]);
+    updateBlacklists([]);
+    updateMealTypes([]);
+    setIngredientSearch("");
+    setIngredientResults([]);
+    setBlacklistSearch("");
+    setBlacklistResults([]);
+  };
 
   useEffect(() => {
     if (ingredientSearch.length < 2) {
       setIngredientResults([]);
       return;
     }
-    const timeoutId = setTimeout(fetchIngredients, 500);
+    const timeoutId = setTimeout(() => fetchIngredients(ingredientSearch, setIngredientResults), 500);
     return () => clearTimeout(timeoutId);
   }, [ingredientSearch]);
 
@@ -134,168 +101,169 @@ export default function Filter(
       setBlacklistResults([]);
       return;
     }
-    const timeoutId = setTimeout(fetchBlacklist, 500);
+    const timeoutId = setTimeout(() => fetchIngredients(blacklistSearch, setBlacklistResults), 500);
     return () => clearTimeout(timeoutId);
   }, [blacklistSearch]);
 
   return (
-    <div className="flex items-center justify-center px-4">
-      <div className="flex flex-wrap justify-evenly" style={{ maxWidth: "750px" }}>
-        <div className="relative flex flex-col border border-black rounded m-2" style={{ maxWidth: "240px" }}>
-          <TextField
-            variant="outlined"
-            placeholder="Search by ingredient..."
-            size="small"
-            value={ingredientSearch}
-            onChange={(e) => setIngredientSearch(e.target.value)}
-            onFocus={() => setDisplayIngredients(true)}
-            onBlur={() => setTimeout(() => setDisplayIngredients(false), 200)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-            }} />
-          <div className="absolute flex flex-col bg-white w-full rounded" style={{ display: displayIngredients ? "" : "none", top: "40px", zIndex: "10" }}>
-            {ingredientResults.map((ingredient) => (
-              <div key={ingredient} onClick={() => updateIngredientList(ingredient)} className="p-2 hover:bg-black hover:text-white" style={{ cursor: "pointer" }}>
-                <span>{ingredient}</span>
-              </div>
-            ))}
-          </div>
-          <div className="h-24 p-2 flex flex-wrap overflow-scroll" style={{ maxWidth: "240px" }}>
-            {ingredients.map((i) => (
-              <Tooltip key={i} title="Click to delete from list" arrow>
-                <div onClick={() => updateIngredientList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1 bg-primary">{i}</div>
-              </Tooltip>
+    <div className={styles.filterShell}>
+      <div className={styles.filterHeaderRow}>
+        <div>
+          <h3 className={styles.filterTitle}>Tune Your Filters</h3>
+          <p className={styles.filterSubtitle}>Pick categories, include/exclude ingredients, and set nutrition ranges.</p>
+        </div>
+        <button type="button" className={styles.resetButton} onClick={resetAllFilters}>Reset All</button>
+      </div>
+
+      <div className={styles.filterContainer}>
+        <div className={styles.borderContainer}>
+          <span className={styles.groupTitle}>Cuisine</span>
+          <div className={styles.buttonContainer}>
+            {cuisineTypes.map((cuisine) => (
+              <button
+                key={cuisine}
+                type="button"
+                onClick={() => updateCuisineList(cuisine)}
+                className={`${styles.optionChip} ${cuisines.includes(cuisine) ? styles.optionChipActive : ""}`}
+              >
+                {cuisine}
+              </button>
             ))}
           </div>
         </div>
-        <div className="relative flex flex-col border border-black rounded m-2" style={{ maxWidth: "240px" }}>
-          <TextField
-            variant="outlined"
-            placeholder="Select by cuisine..."
-            size="small"
-            value={cuisineQuery}
-            onChange={(e) => setCuisineQuery(e.target.value)}
-            onFocus={() => setDisplayCuisines(true)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-            }} />
-          <div className="absolute flex flex-col bg-white rounded overflow-scroll" style={{ display: displayCuisines ? "" : "none", maxHeight: "200px", top: "40px", zIndex: "10" }}>
-            {cuisineTypes.filter((c) => c && c.toLowerCase().includes(cuisineQuery.toLowerCase())).map((cuisine) => (
-              <div key={cuisine} onClick={() => { updateCuisineList(cuisine); setCuisineQuery(''); setDisplayCuisines(false) }} className="p-2 hover:bg-black hover:text-white" style={{ cursor: "pointer" }}>
-                <span>{cuisine}</span>
-              </div>
-            ))}
-          </div>
-          <div className="h-24 p-2 flex flex-wrap overflow-scroll" style={{ maxWidth: "260px" }}>
-            {cuisines.map((i) => (
-              <Tooltip key={i} title="Click to delete from list" arrow>
-                <div onClick={() => updateCuisineList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1 bg-primary">{i}</div>
-              </Tooltip>
+
+        <div className={styles.borderContainer}>
+          <span className={styles.groupTitle}>Diet</span>
+          <div className={styles.buttonContainer}>
+            {dietTypes.map((diet) => (
+              <button
+                key={diet}
+                type="button"
+                onClick={() => updateDietList(diet)}
+                className={`${styles.optionChip} ${diets.includes(diet) ? styles.optionChipActive : ""}`}
+              >
+                {diet}
+              </button>
             ))}
           </div>
         </div>
-        <div className="relative flex flex-col border border-black rounded m-2" style={{ maxWidth: "240px" }}>
-          <TextField
-            variant="outlined"
-            placeholder="Select by dietary preference..."
-            size="small"
-            value={dietQuery}
-            onChange={(e) => setDietQuery(e.target.value)}
-            onFocus={() => setDisplayDiets(true)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-            }} />
-          <div className="absolute flex flex-col bg-white w-full rounded overflow-scroll" style={{ display: displayDiets ? "" : "none",  maxHeight: "200px", top: "40px", zIndex: "10" }}>
-            {dietTypes.filter((d) => d && d.toLowerCase().includes(dietQuery.toLowerCase())).map((diet) => (
-              <div key={diet} onClick={() => { updateDietList(diet); setDisplayMealTypes(false); setMealQuery('') }} className="p-2 hover:bg-black hover:text-white" style={{ cursor: "pointer" }}>
-                <span>{diet}</span>
-              </div>
-            ))}
-          </div>
-          <div className="h-24 p-2 flex flex-wrap overflow-scroll" style={{ maxWidth: "260px" }}>
-            {diets.map((i) => (
-              <Tooltip key={i} title="Click to delete from list" arrow>
-                <div onClick={() => updateDietList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1 bg-primary">{i}</div>
-              </Tooltip>
-            ))}
-          </div>
-        </div>
-        <div className="relative flex flex-col border border-black rounded m-2" style={{ maxWidth: "240px" }}>
-          <TextField
-            variant="outlined"
-            placeholder="Blacklist ingredients..."
-            size="small"
-            onChange={(e) => setBlacklistSearch(e.target.value)}
-            onFocus={() => setDisplayBlacklist(true)}
-            onBlur={() => setTimeout(() => setDisplayBlacklist(false), 200)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-            }} />
-          <div className="absolute flex flex-col bg-white w-full rounded" style={{ display: displayBlacklist ? "" : "none", top: "40px", zIndex: "10" }}>
-            {blacklistResults.map((blacklist) => (
-              <div key={blacklist} onClick={() => updateBlacklistList(blacklist)} className="p-2 hover:bg-black hover:text-white" style={{ cursor: "pointer" }}>
-                <span>{blacklist}</span>
-              </div>
-            ))}
-          </div>
-          <div className="h-24 p-2 flex flex-wrap overflow-scroll" style={{ maxWidth: "260px" }}>
-            {blacklists.map((i) => (
-              <Tooltip key={i} title="Click to delete from list" arrow>
-                <div onClick={() => updateBlacklistList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1 bg-primary">{i}</div>
-              </Tooltip>
-            ))}
-          </div>
-        </div>
-        <div className="relative flex flex-col border border-black rounded m-2" style={{ maxWidth: "240px" }}>
-          <TextField
-            variant="outlined"
-            placeholder="Select by meal type..."
-            size="small"
-            value={mealQuery}
-            onChange={(e) => setMealQuery(e.target.value)}
-            onFocus={() => setDisplayMealTypes(true)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-            }} />
-          <div className="absolute flex flex-col bg-white w-full rounded overflow-scroll" style={{ display: displayMealTypes ? "" : "none", maxHeight: "200px", top: "40px", zIndex: "10" }}>
-            {mealTypesList.filter((m) => m && m.toLowerCase().includes(mealQuery.toLowerCase())).map((mealType) => (
-              <div key={mealType} onClick={() => { updateMealTypeList(mealType); setDisplayMealTypes(false); setMealQuery('') }} className="p-2 hover:bg-black hover:text-white" style={{ cursor: "pointer" }}>
-                <span>{mealType}</span>
-              </div>
-            ))}
-          </div>
-          <div className="h-24 p-2 flex flex-wrap overflow-scroll" style={{ maxWidth: "260px" }}>
-            {mealTypes.map((i) => (
-              <Tooltip key={i} title="Click to delete from list" arrow>
-                <div onClick={() => updateMealTypeList(i)} className="rounded-full border-2 border-transparent hover:border-red-500 w-max h-max p-1 px-2 text-white cursor-pointer m-1 bg-primary">{i}</div>
-              </Tooltip>
+
+        <div className={styles.borderContainer}>
+          <span className={styles.groupTitle}>Meal Type</span>
+          <div className={styles.buttonContainer}>
+            {mealTypesList.map((meal) => (
+              <button
+                key={meal}
+                type="button"
+                onClick={() => updateMealTypeList(meal)}
+                className={`${styles.optionChip} ${mealTypes.includes(meal) ? styles.optionChipActive : ""}`}
+              >
+                {meal}
+              </button>
             ))}
           </div>
         </div>
       </div>
-      <div className="w-fit flex justify-evenly flex-wrap text-center" style={{ maxWidth: "600px" }}>
-        <div style={{ width: 150, margin: "10px" }}>
-        <span>Protein per serving: {protein[0]}g - {protein[1]}g</span>
+
+        <div className={styles.searchFilterContainer}>
+        <div className={styles.borderContainer}>
+          <span className={styles.groupTitle}>Ingredients To Include</span>
+          <TextField
+            variant="outlined"
+            placeholder="Search ingredients..."
+            size="small"
+            fullWidth
+            value={ingredientSearch}
+            onChange={(e) => setIngredientSearch(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon />
+                </InputAdornment>
+              ),
+            }}
+          />
+          {ingredientResults.length > 0 && ingredientSearch.length > 1 && (
+            <div className={styles.searchResultList}>
+              {ingredientResults.map((ingredient) => (
+                <div
+                  key={ingredient}
+                  onClick={() => {
+                    updateIngredientList(ingredient);
+                    setIngredientSearch("");
+                  }}
+                  className={styles.searchResultItem}
+                >
+                  {ingredient}
+                </div>
+              ))}
+            </div>
+          )}
+          <div className={styles.buttonContainer}>
+            {ingredients.map((i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => updateIngredientList(i)}
+                className={`${styles.optionChip} ${styles.optionChipActive}`}
+              >
+                {i} ✕
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className={styles.borderContainer}>
+          <span className={styles.groupTitle}>Exclude Ingredients</span>
+          <TextField
+            variant="outlined"
+            placeholder="Search ingredients..."
+            size="small"
+            fullWidth
+            value={blacklistSearch}
+            onChange={(e) => setBlacklistSearch(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon />
+                </InputAdornment>
+              ),
+            }}
+          />
+          {blacklistResults.length > 0 && blacklistSearch.length > 1 && (
+            <div className={styles.searchResultList}>
+              {blacklistResults.map((item) => (
+                <div
+                  key={item}
+                  onClick={() => {
+                    updateBlacklistList(item);
+                    setBlacklistSearch("");
+                  }}
+                  className={styles.searchResultItem}
+                >
+                  {item}
+                </div>
+              ))}
+            </div>
+          )}
+          <div className={styles.buttonContainer}>
+            {blacklists.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => updateBlacklistList(item)}
+                className={`${styles.optionChip} ${styles.optionChipDanger}`}
+              >
+                {item} ✕
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className={styles.sliderContainer}>
+        <div className={styles.sliderCard}>
+          <span className={styles.sliderLabel}>Protein per serving</span>
+          <span className={styles.sliderValue}>{protein[0]}g - {protein[1]}g</span>
           <Slider
             sx={{ color: "#303030" }}
             value={protein}
@@ -304,8 +272,9 @@ export default function Filter(
             max={150}
             step={1} />
         </div>
-        <div style={{ width: 150, margin: "10px" }}>
-          <span>Carbs per serving: {carbs[0]}g - {carbs[1]}g</span>
+        <div className={styles.sliderCard}>
+          <span className={styles.sliderLabel}>Carbs per serving</span>
+          <span className={styles.sliderValue}>{carbs[0]}g - {carbs[1]}g</span>
           <Slider
             sx={{ color: "#303030" }}
             value={carbs}
@@ -314,9 +283,9 @@ export default function Filter(
             max={200}
             step={1} />
         </div>
-        <div className="flex flex-col" style={{ width: 150, margin: "10px" }}>
-          <span>Fat per serving: </span>
-          <span>{fat[0]}g - {fat[1]}g</span>
+        <div className={styles.sliderCard}>
+          <span className={styles.sliderLabel}>Fat per serving</span>
+          <span className={styles.sliderValue}>{fat[0]}g - {fat[1]}g</span>
           <Slider
             sx={{ color: "#303030" }}
             value={fat}
@@ -325,8 +294,9 @@ export default function Filter(
             max={80}
             step={1} />
         </div>
-        <div style={{ width: 150, margin: "10px" }}>
-          <span>Sugar per serving: {sugar[0]}g - {sugar[1]}g</span>
+        <div className={styles.sliderCard}>
+          <span className={styles.sliderLabel}>Sugar per serving</span>
+          <span className={styles.sliderValue}>{sugar[0]}g - {sugar[1]}g</span>
           <Slider
             sx={{ color: "#303030" }}
             value={sugar}
@@ -335,9 +305,9 @@ export default function Filter(
             max={50}
             step={1} />
         </div>
-        <div className="flex flex-col" style={{ width: 150, margin: "10px" }}>
-          <span>Cooking time: </span>
-          <span>{cookingTime[0]} - {cookingTime[1]} minutes</span>
+        <div className={styles.sliderCard}>
+          <span className={styles.sliderLabel}>Cooking time</span>
+          <span className={styles.sliderValue}>{cookingTime[0]} - {cookingTime[1]} minutes</span>
           <Slider
             sx={{ color: "#303030" }}
             value={cookingTime}
@@ -346,9 +316,9 @@ export default function Filter(
             max={180}
             step={1} />
         </div>
-        <div className="flex flex-col" style={{ width: 150, margin: "10px" }}>
-          <span>Price per serving: </span>
-          <span>{price[0]} - {price[1]}$</span>
+        <div className={styles.sliderCard}>
+          <span className={styles.sliderLabel}>Price per serving</span>
+          <span className={styles.sliderValue}>${price[0]} - ${price[1]}</span>
           <Slider
             sx={{ color: "#303030" }}
             value={price}

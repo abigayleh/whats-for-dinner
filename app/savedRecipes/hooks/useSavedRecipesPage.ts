@@ -1,0 +1,766 @@
+"use client";
+
+import { useEffect, useState } from 'react';
+import { useAuth } from '../../AuthContext';
+import type {
+  CustomRecipe,
+  EditableIngredient,
+  FolderWithResolvedRecipes,
+  Recipe,
+  ResolvedFolderRecipe,
+  SavedRecipesCacheData,
+  UserFolder,
+  UserRecipes,
+} from '../types';
+import type { FolderSortOption, SavedRecipesHookResult } from './types';
+import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
+
+const API_KEY = '712175d5f1cb4b39a347074704e6f782';
+
+export function useSavedRecipesPage(): SavedRecipesHookResult {
+  const {
+    user,
+    getUserRecipes,
+    getMyRecipes,
+    getUserFolders,
+    createUserFolder,
+    updateUserFolderName,
+    deleteUserFolder,
+    addRecipeToFolder,
+    removeRecipeFromFolder,
+    updateMyRecipe,
+    deleteMyRecipe,
+  } = useAuth();
+
+  const [savedRecipes, setSavedRecipes] = useState<Recipe[]>([]);
+  const [wantToTry, setWantToTry] = useState<Recipe[]>([]);
+  const [myRecipes, setMyRecipes] = useState<CustomRecipe[]>([]);
+  const [folders, setFolders] = useState<FolderWithResolvedRecipes[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [deletingRecipeId, setDeletingRecipeId] = useState<string | null>(null);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [recipePendingDelete, setRecipePendingDelete] = useState<CustomRecipe | null>(null);
+  const [isFolderEditOpen, setIsFolderEditOpen] = useState(false);
+  const [isFolderDeleteOpen, setIsFolderDeleteOpen] = useState(false);
+  const [folderPendingAction, setFolderPendingAction] = useState<FolderWithResolvedRecipes | null>(null);
+  const [folderNameInput, setFolderNameInput] = useState('');
+  const [isSavingFolderEdit, setIsSavingFolderEdit] = useState(false);
+  const [isDeletingFolder, setIsDeletingFolder] = useState(false);
+  const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
+  const [isCreatingFolder, setIsCreatingFolder] = useState(false);
+  const [isRecipeFolderModalOpen, setIsRecipeFolderModalOpen] = useState(false);
+  const [folderTargetRecipeId, setFolderTargetRecipeId] = useState('');
+  const [savingRecipeFolderId, setSavingRecipeFolderId] = useState<string | null>(null);
+  const [removingFolderRecipeKey, setRemovingFolderRecipeKey] = useState<string | null>(null);
+  const [expandedPanel, setExpandedPanel] = useState<string | false>('');
+  const [folderSearch, setFolderSearch] = useState('');
+  const [folderSort, setFolderSort] = useState<FolderSortOption>('newest');
+
+  const [editRecipeId, setEditRecipeId] = useState('');
+  const [editTitle, setEditTitle] = useState('');
+  const [editImageUrl, setEditImageUrl] = useState('');
+  const [editIngredients, setEditIngredients] = useState<EditableIngredient[]>([]);
+  const [editSteps, setEditSteps] = useState<string[]>([]);
+  const [ingredientNameInput, setIngredientNameInput] = useState('');
+  const [ingredientQuantityInput, setIngredientQuantityInput] = useState('');
+  const [ingredientMeasurementInput, setIngredientMeasurementInput] = useState('cups');
+  const [stepInput, setStepInput] = useState('');
+
+  const normalizedFolderSearch = folderSearch.trim().toLowerCase();
+  const visibleFolders = [...folders]
+    .filter((folder) => {
+      if (!normalizedFolderSearch) return true;
+      return folder.name.toLowerCase().includes(normalizedFolderSearch);
+    })
+    .sort((a, b) => {
+      if (folderSort === 'a-z') {
+        return a.name.localeCompare(b.name);
+      }
+      if (folderSort === 'mostRecipes') {
+        return b.resolvedRecipes.length - a.resolvedRecipes.length;
+      }
+      return 0;
+    });
+
+  const activeSection = expandedPanel || 'myRecipes';
+  const activeFolder =
+    typeof activeSection === 'string' && activeSection.startsWith('folder:')
+      ? folders.find((folder) => `folder:${folder.id || folder.name}` === activeSection) || null
+      : null;
+
+  const getAccordionCacheKey = () => {
+    if (!user?.uid) return null;
+    return `savedRecipesAccordion:${user.uid}`;
+  };
+
+  const readCache = (): SavedRecipesCacheData | null => {
+    // Cache disabled for Saved Recipes page
+    return null;
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const writeCache = (cacheData?: SavedRecipesCacheData) => {
+    // Cache disabled for Saved Recipes page
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const accordionCacheKey = getAccordionCacheKey();
+    if (!accordionCacheKey) return;
+
+    const cachedPanel = sessionStorage.getItem(accordionCacheKey);
+    if (cachedPanel) {
+      setExpandedPanel(cachedPanel);
+    } else {
+      setExpandedPanel('myRecipes');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
+
+  const setExpandedPanelWithCache = (nextExpanded: string | false) => {
+    setExpandedPanel(nextExpanded);
+
+    if (typeof window === 'undefined') return;
+    const accordionCacheKey = getAccordionCacheKey();
+    if (!accordionCacheKey) return;
+
+    if (nextExpanded) {
+      sessionStorage.setItem(accordionCacheKey, nextExpanded);
+    } else {
+      sessionStorage.removeItem(accordionCacheKey);
+    }
+  };
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const cachedData = readCache();
+        if (cachedData) {
+          setSavedRecipes(cachedData.savedRecipes);
+          setWantToTry(cachedData.wantToTry);
+          setMyRecipes(cachedData.myRecipes);
+          setFolders(cachedData.folders);
+          setLoading(false);
+          return;
+        }
+
+        const [userRecipeData, customRecipeData, folderData] = await Promise.all([
+          getUserRecipes(),
+          getMyRecipes(),
+          getUserFolders(),
+        ]);
+
+        const safeUserRecipeData = Array.isArray(userRecipeData) ? userRecipeData : [];
+        const safeCustomRecipeData = Array.isArray(customRecipeData) ? customRecipeData : [];
+        const safeFolderData = Array.isArray(folderData) ? (folderData as UserFolder[]) : [];
+        setMyRecipes(safeCustomRecipeData as CustomRecipe[]);
+
+        const favoriteRecipeId = safeUserRecipeData
+          .filter((d: UserRecipes) => d.favorite)
+          .map((d: UserRecipes) => d.recipeId);
+        const wantToTryRecipeId = safeUserRecipeData
+          .filter((d: UserRecipes) => d.wantToTry)
+          .map((d: UserRecipes) => d.recipeId);
+
+        const folderSpoonacularIds = safeFolderData
+          .flatMap((folder) => (Array.isArray(folder.recipes) ? folder.recipes : []))
+          .filter((recipeRef) => !recipeRef.isMyRecipe)
+          .map((recipeRef) => recipeRef.recipeId)
+          .filter(Boolean);
+
+        const allSpoonacularIds = Array.from(
+          new Set([...favoriteRecipeId, ...wantToTryRecipeId, ...folderSpoonacularIds])
+        );
+
+        const spoonacularMap = await getSpoonacularRecipesByIds<Recipe>(allSpoonacularIds, API_KEY);
+
+        let fetchedFavoriteRecipes: Recipe[] = [];
+        let fetchedWantToTryRecipes: Recipe[] = [];
+        let resolvedFolders: FolderWithResolvedRecipes[] = [];
+
+        fetchedFavoriteRecipes = Array.from(
+          new Set(favoriteRecipeId.map((id) => String(id)).filter(Boolean))
+        )
+          .map((id) => spoonacularMap.get(id))
+          .filter((recipe): recipe is Recipe => Boolean(recipe));
+
+        fetchedWantToTryRecipes = Array.from(
+          new Set(wantToTryRecipeId.map((id) => String(id)).filter(Boolean))
+        )
+          .map((id) => spoonacularMap.get(id))
+          .filter((recipe): recipe is Recipe => Boolean(recipe));
+
+        setSavedRecipes(fetchedFavoriteRecipes);
+        setWantToTry(fetchedWantToTryRecipes);
+
+        if (safeFolderData.length > 0) {
+          const myRecipeMap = new Map<string, CustomRecipe>();
+          (safeCustomRecipeData as CustomRecipe[]).forEach((recipe) => {
+            if (recipe.recipeId) myRecipeMap.set(recipe.recipeId, recipe);
+            if (recipe.id) myRecipeMap.set(recipe.id, recipe);
+          });
+
+          resolvedFolders = safeFolderData.map((folder) => {
+            const folderRecipeRefs = Array.isArray(folder.recipes) ? folder.recipes : [];
+            const resolvedRecipes: ResolvedFolderRecipe[] = folderRecipeRefs
+              .map((recipeRef) => {
+                if (recipeRef.isMyRecipe) {
+                  const myRecipe = myRecipeMap.get(recipeRef.recipeId);
+                  if (!myRecipe) return null;
+                  return {
+                    recipeId: recipeRef.recipeId,
+                    title: myRecipe.name,
+                    image: myRecipe.imageUrl || '',
+                    isMyRecipe: true,
+                  };
+                }
+
+                const spoonRecipe = spoonacularMap.get(String(recipeRef.recipeId));
+                if (!spoonRecipe) return null;
+                return {
+                  recipeId: String(spoonRecipe.id),
+                  title: spoonRecipe.title,
+                  image: spoonRecipe.image,
+                  isMyRecipe: false,
+                };
+              })
+              .filter((recipe): recipe is ResolvedFolderRecipe => recipe !== null);
+
+            return {
+              id: folder.id,
+              name: folder.name,
+              userId: folder.userId,
+              recipes: folderRecipeRefs,
+              resolvedRecipes,
+            };
+          });
+        }
+
+        setFolders(resolvedFolders);
+
+        writeCache({
+          myRecipes: safeCustomRecipeData as CustomRecipe[],
+          savedRecipes: fetchedFavoriteRecipes,
+          wantToTry: fetchedWantToTryRecipes,
+          folders: resolvedFolders,
+        });
+
+        setLoading(false);
+      } catch (error) {
+        console.error('Error fetching recipe data:', error);
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const openEditModal = (recipe: CustomRecipe) => {
+    const currentRecipeId = recipe.recipeId || recipe.id || '';
+    setEditRecipeId(currentRecipeId);
+    setEditTitle(recipe.name || '');
+    setEditImageUrl(recipe.imageUrl || '');
+    setEditIngredients(
+      Array.isArray(recipe.ingredients)
+        ? recipe.ingredients.map((ingredient) => ({
+            name: ingredient.name,
+            quantity: Number(ingredient.quantity) || 0,
+            measurement: ingredient.measurement || 'cups',
+          }))
+        : []
+    );
+    setEditSteps(Array.isArray(recipe.steps) ? [...recipe.steps] : []);
+    setIngredientNameInput('');
+    setIngredientQuantityInput('');
+    setIngredientMeasurementInput('cups');
+    setStepInput('');
+    setIsEditOpen(true);
+  };
+
+  const closeEditModal = () => {
+    if (isSavingEdit) return;
+    setIsEditOpen(false);
+  };
+
+  const handleEditImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setEditImageUrl((reader.result as string) || '');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const addEditIngredient = () => {
+    const parsedQuantity = Number(ingredientQuantityInput);
+    if (!ingredientNameInput.trim() || Number.isNaN(parsedQuantity)) {
+      alert('Please fill in ingredient name and quantity');
+      return;
+    }
+
+    setEditIngredients((prev) => [
+      ...prev,
+      {
+        name: ingredientNameInput.trim(),
+        quantity: parsedQuantity,
+        measurement: ingredientMeasurementInput,
+      },
+    ]);
+    setIngredientNameInput('');
+    setIngredientQuantityInput('');
+    setIngredientMeasurementInput('cups');
+  };
+
+  const removeEditIngredient = (index: number) => {
+    setEditIngredients((prev) => prev.filter((_ingredient, i) => i !== index));
+  };
+
+  const addEditStep = () => {
+    if (!stepInput.trim()) return;
+    setEditSteps((prev) => [...prev, stepInput.trim()]);
+    setStepInput('');
+  };
+
+  const removeEditStep = (index: number) => {
+    setEditSteps((prev) => prev.filter((_step, i) => i !== index));
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editRecipeId) return;
+
+    setIsSavingEdit(true);
+    try {
+      const payload = {
+        name: editTitle.trim(),
+        imageUrl: editImageUrl,
+        ingredients: editIngredients,
+        steps: editSteps,
+      };
+
+      await updateMyRecipe(editRecipeId, payload);
+
+      setMyRecipes((prev) => {
+        const nextRecipes = prev.map((recipe) => {
+          const currentRecipeId = recipe.recipeId || recipe.id;
+          if (currentRecipeId !== editRecipeId) return recipe;
+          return {
+            ...recipe,
+            ...payload,
+          };
+        });
+
+        writeCache({
+          myRecipes: nextRecipes,
+          savedRecipes,
+          wantToTry,
+          folders: folders.map((folder) => ({
+            ...folder,
+            resolvedRecipes: folder.resolvedRecipes.map((folderRecipe) =>
+              folderRecipe.isMyRecipe && folderRecipe.recipeId === editRecipeId
+                ? {
+                    ...folderRecipe,
+                    title: payload.name,
+                    image: payload.imageUrl,
+                  }
+                : folderRecipe
+            ),
+          })),
+        });
+
+        setFolders((prevFolders) =>
+          prevFolders.map((folder) => ({
+            ...folder,
+            resolvedRecipes: folder.resolvedRecipes.map((folderRecipe) =>
+              folderRecipe.isMyRecipe && folderRecipe.recipeId === editRecipeId
+                ? {
+                    ...folderRecipe,
+                    title: payload.name,
+                    image: payload.imageUrl,
+                  }
+                : folderRecipe
+            ),
+          }))
+        );
+
+        return nextRecipes;
+      });
+
+      setIsEditOpen(false);
+    } catch (error) {
+      console.error('Error updating recipe:', error);
+      alert('Could not update recipe. Please try again.');
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
+  const openDeleteModal = (recipe: CustomRecipe) => {
+    setRecipePendingDelete(recipe);
+    setIsDeleteOpen(true);
+  };
+
+  const closeDeleteModal = () => {
+    if (deletingRecipeId) return;
+    setIsDeleteOpen(false);
+    setRecipePendingDelete(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    const currentRecipeId = recipePendingDelete?.recipeId || recipePendingDelete?.id;
+    if (!currentRecipeId) return;
+
+    setDeletingRecipeId(currentRecipeId);
+    try {
+      await deleteMyRecipe(currentRecipeId);
+      setMyRecipes((prev) => {
+        const nextRecipes = prev.filter((item) => (item.recipeId || item.id) !== currentRecipeId);
+        writeCache({
+          myRecipes: nextRecipes,
+          savedRecipes,
+          wantToTry,
+          folders: folders.map((folder) => ({
+            ...folder,
+            resolvedRecipes: folder.resolvedRecipes.filter(
+              (folderRecipe) => !(folderRecipe.isMyRecipe && folderRecipe.recipeId === currentRecipeId)
+            ),
+          })),
+        });
+
+        setFolders((prevFolders) =>
+          prevFolders.map((folder) => ({
+            ...folder,
+            resolvedRecipes: folder.resolvedRecipes.filter(
+              (folderRecipe) => !(folderRecipe.isMyRecipe && folderRecipe.recipeId === currentRecipeId)
+            ),
+          }))
+        );
+
+        return nextRecipes;
+      });
+      setIsDeleteOpen(false);
+      setRecipePendingDelete(null);
+    } catch (error) {
+      console.error('Error deleting recipe:', error);
+      alert('Could not delete recipe. Please try again.');
+    } finally {
+      setDeletingRecipeId(null);
+    }
+  };
+
+  const openFolderEditModal = (folder: FolderWithResolvedRecipes) => {
+    setFolderPendingAction(folder);
+    setFolderNameInput(folder.name);
+    setIsFolderEditOpen(true);
+  };
+
+  const closeFolderEditModal = () => {
+    if (isSavingFolderEdit) return;
+    setIsFolderEditOpen(false);
+    setFolderPendingAction(null);
+    setFolderNameInput('');
+  };
+
+  const handleConfirmFolderEdit = async () => {
+    if (!folderPendingAction?.id) return;
+
+    const nextName = folderNameInput.trim();
+    if (!nextName || nextName === folderPendingAction.name) {
+      closeFolderEditModal();
+      return;
+    }
+
+    setIsSavingFolderEdit(true);
+    try {
+      await updateUserFolderName(folderPendingAction.id, nextName);
+      setFolders((prev) => {
+        const nextFolders = prev.map((item) =>
+          item.id === folderPendingAction.id ? { ...item, name: nextName } : item
+        );
+        writeCache({
+          myRecipes,
+          savedRecipes,
+          wantToTry,
+          folders: nextFolders,
+        });
+        return nextFolders;
+      });
+      setIsFolderEditOpen(false);
+      setFolderPendingAction(null);
+      setFolderNameInput('');
+    } catch (error) {
+      console.error('Error renaming folder:', error);
+      alert('Could not rename folder. Please try again.');
+    } finally {
+      setIsSavingFolderEdit(false);
+    }
+  };
+
+  const openFolderDeleteModal = (folder: FolderWithResolvedRecipes) => {
+    setFolderPendingAction(folder);
+    setIsFolderDeleteOpen(true);
+  };
+
+  const closeFolderDeleteModal = () => {
+    if (isDeletingFolder) return;
+    setIsFolderDeleteOpen(false);
+    setFolderPendingAction(null);
+  };
+
+  const handleConfirmFolderDelete = async () => {
+    if (!folderPendingAction?.id) return;
+
+    setIsDeletingFolder(true);
+    try {
+      await deleteUserFolder(folderPendingAction.id);
+      setFolders((prev) => {
+        const nextFolders = prev.filter((item) => item.id !== folderPendingAction.id);
+        writeCache({
+          myRecipes,
+          savedRecipes,
+          wantToTry,
+          folders: nextFolders,
+        });
+        return nextFolders;
+      });
+      setIsFolderDeleteOpen(false);
+      setFolderPendingAction(null);
+    } catch (error) {
+      console.error('Error deleting folder:', error);
+      alert('Could not delete folder. Please try again.');
+    } finally {
+      setIsDeletingFolder(false);
+    }
+  };
+
+  const closeCreateFolderModal = () => {
+    if (isCreatingFolder) return;
+    setIsCreateFolderOpen(false);
+    setNewFolderName('');
+  };
+
+  const handleCreateFolder = async () => {
+    const name = newFolderName.trim();
+    if (!name) return;
+
+    setIsCreatingFolder(true);
+    try {
+      const createdFolder = await createUserFolder(name);
+      const nextFolder: FolderWithResolvedRecipes = {
+        id: createdFolder.id,
+        name: createdFolder.name,
+        userId: createdFolder.userId,
+        recipes: [],
+        resolvedRecipes: [],
+      };
+
+      setFolders((prev) => {
+        const nextFolders = [...prev, nextFolder];
+        writeCache({
+          myRecipes,
+          savedRecipes,
+          wantToTry,
+          folders: nextFolders,
+        });
+        return nextFolders;
+      });
+
+      setIsCreateFolderOpen(false);
+      setNewFolderName('');
+    } catch (error) {
+      console.error('Error creating folder:', error);
+      alert('Could not create folder. Please try again.');
+    } finally {
+      setIsCreatingFolder(false);
+    }
+  };
+
+  const openRecipeFolderModal = (recipeId: string) => {
+    setFolderTargetRecipeId(recipeId);
+    setIsRecipeFolderModalOpen(true);
+  };
+
+  const closeRecipeFolderModal = () => {
+    if (savingRecipeFolderId) return;
+    setIsRecipeFolderModalOpen(false);
+    setFolderTargetRecipeId('');
+  };
+
+  const handleSaveMyRecipeToFolder = async (folderId?: string) => {
+    if (!folderId || !folderTargetRecipeId) return;
+
+    setSavingRecipeFolderId(folderId);
+    try {
+      const result = await addRecipeToFolder(folderId, { recipeId: folderTargetRecipeId, isMyRecipe: true });
+
+      if (result?.alreadyExists) {
+        alert('Recipe is already in this folder.');
+        return;
+      }
+
+      const recipeToAdd = myRecipes.find(
+        (recipe) => recipe.recipeId === folderTargetRecipeId || recipe.id === folderTargetRecipeId
+      );
+
+      if (recipeToAdd) {
+        setFolders((prev) => {
+          const nextFolders = prev.map((folder) => {
+            if (folder.id !== folderId) return folder;
+            return {
+              ...folder,
+              recipes: [...folder.recipes, { recipeId: folderTargetRecipeId, isMyRecipe: true }],
+              resolvedRecipes: [
+                ...folder.resolvedRecipes,
+                {
+                  recipeId: folderTargetRecipeId,
+                  title: recipeToAdd.name,
+                  image: recipeToAdd.imageUrl || '',
+                  isMyRecipe: true,
+                },
+              ],
+            };
+          });
+
+          writeCache({
+            myRecipes,
+            savedRecipes,
+            wantToTry,
+            folders: nextFolders,
+          });
+
+          return nextFolders;
+        });
+      }
+
+      setIsRecipeFolderModalOpen(false);
+      setFolderTargetRecipeId('');
+    } catch (error) {
+      console.error('Error saving recipe to folder:', error);
+      alert('Could not save recipe to folder. Please try again.');
+    } finally {
+      setSavingRecipeFolderId(null);
+    }
+  };
+
+  const handleRemoveFolderRecipe = async (folder: FolderWithResolvedRecipes, recipe: ResolvedFolderRecipe) => {
+    if (!folder.id) return;
+
+    const itemKey = `${folder.id}:${recipe.recipeId}:${recipe.isMyRecipe ? 'mine' : 'ext'}`;
+    setRemovingFolderRecipeKey(itemKey);
+    try {
+      await removeRecipeFromFolder(folder.id, { recipeId: recipe.recipeId, isMyRecipe: recipe.isMyRecipe });
+
+      setFolders((prev) => {
+        const nextFolders = prev.map((item) => {
+          if (item.id !== folder.id) return item;
+
+          return {
+            ...item,
+            recipes: item.recipes.filter(
+              (folderRecipeRef) =>
+                !(folderRecipeRef.recipeId === recipe.recipeId && folderRecipeRef.isMyRecipe === recipe.isMyRecipe)
+            ),
+            resolvedRecipes: item.resolvedRecipes.filter(
+              (folderRecipe) =>
+                !(folderRecipe.recipeId === recipe.recipeId && folderRecipe.isMyRecipe === recipe.isMyRecipe)
+            ),
+          };
+        });
+
+        writeCache({
+          myRecipes,
+          savedRecipes,
+          wantToTry,
+          folders: nextFolders,
+        });
+
+        return nextFolders;
+      });
+    } catch (error) {
+      console.error('Error removing recipe from folder:', error);
+      alert('Could not remove recipe from folder. Please try again.');
+    } finally {
+      setRemovingFolderRecipeKey(null);
+    }
+  };
+
+  return {
+    savedRecipes,
+    wantToTry,
+    myRecipes,
+    folders,
+    loading,
+    isEditOpen,
+    isSavingEdit,
+    deletingRecipeId,
+    isDeleteOpen,
+    recipePendingDelete,
+    isFolderEditOpen,
+    isFolderDeleteOpen,
+    folderPendingAction,
+    folderNameInput,
+    isSavingFolderEdit,
+    isDeletingFolder,
+    isCreateFolderOpen,
+    newFolderName,
+    isCreatingFolder,
+    isRecipeFolderModalOpen,
+    folderTargetRecipeId,
+    savingRecipeFolderId,
+    removingFolderRecipeKey,
+    expandedPanel,
+    folderSearch,
+    folderSort,
+    editRecipeId,
+    editTitle,
+    editImageUrl,
+    editIngredients,
+    editSteps,
+    ingredientNameInput,
+    ingredientQuantityInput,
+    ingredientMeasurementInput,
+    stepInput,
+    visibleFolders,
+    activeSection,
+    activeFolder,
+    setFolderSearch,
+    setFolderSort,
+    setExpandedPanelWithCache,
+    setIsCreateFolderOpen,
+    openEditModal,
+    closeEditModal,
+    handleEditImageChange,
+    setEditTitle,
+    setIngredientNameInput,
+    setIngredientQuantityInput,
+    setIngredientMeasurementInput,
+    setStepInput,
+    addEditIngredient,
+    removeEditIngredient,
+    addEditStep,
+    removeEditStep,
+    handleSaveEdit,
+    openDeleteModal,
+    closeDeleteModal,
+    handleConfirmDelete,
+    openFolderEditModal,
+    closeFolderEditModal,
+    setFolderNameInput,
+    handleConfirmFolderEdit,
+    openFolderDeleteModal,
+    closeFolderDeleteModal,
+    handleConfirmFolderDelete,
+    closeCreateFolderModal,
+    setNewFolderName,
+    handleCreateFolder,
+    openRecipeFolderModal,
+    closeRecipeFolderModal,
+    handleSaveMyRecipeToFolder,
+    handleRemoveFolderRecipe,
+  };
+}

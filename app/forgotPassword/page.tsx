@@ -1,43 +1,53 @@
 // /app/forgot-password/page.tsx
 'use client';
 
-import Menu from '@/components/Menu';
 import React, { useState } from 'react';
+import { useAuth } from '../AuthContext';
+import styles from '../auth/styles.module.scss';
 
 const ForgotPasswordPage = () => {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const { resetPassword } = useAuth();
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    setMessage('');
 
-    // Simple validation
     if (!email) {
       setError('Please enter your email address.');
       return;
     }
 
-    // Simulate password reset logic (e.g., API call to send reset email)
     try {
-      // Simulating success response from an API
+      await resetPassword(email.trim());
       setMessage('A password reset link has been sent to your email address.');
-      setError('');
       setEmail('');
     } catch (err) {
-      setError(`Error sending email: ${err}`);
+      const resetError = err as { code?: string; message?: string };
+      if (resetError?.code === 'auth/user-not-found') {
+        setError('No account found for that email address.');
+        return;
+      }
+      if (resetError?.code === 'auth/invalid-email') {
+        setError('Please enter a valid email address.');
+        return;
+      }
+      setError(resetError?.message || 'Could not send reset email. Please try again.');
     }
   };
 
   return (
-    <div>
-      <Menu />
-      <div style={{ maxWidth: 400, margin: '0 auto', padding: '20px' }}>
-        <h2>Forgot Password</h2>
-        {error && <p style={{ color: 'red' }}>{error}</p>}
-        {message && <p style={{ color: 'green' }}>{message}</p>}
+    <div className={styles.page}>
+      <div className={styles.card}>
+        <h2 className={styles.title}>Forgot Password</h2>
+        <p className={styles.subtitle}>We&apos;ll send you a reset link.</p>
+        {error && <p className={styles.statusError}>{error}</p>}
+        {message && <p className={styles.statusSuccess}>{message}</p>}
         <form onSubmit={handleResetPassword}>
-          <div style={{ marginBottom: '10px' }}>
+          <div className={styles.field}>
             <label htmlFor="email">Email</label>
             <input
               type="email"
@@ -45,20 +55,9 @@ const ForgotPasswordPage = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              style={{ width: '100%', padding: '8px', marginTop: '5px' }}
             />
           </div>
-          <button
-            type="submit"
-            style={{
-              padding: '10px 20px',
-              backgroundColor: '#007bff',
-              color: 'white',
-              border: 'none',
-              cursor: 'pointer',
-              width: '100%',
-            }}
-          >
+          <button type="submit" className={styles.primaryBtn}>
             Send Reset Link
           </button>
         </form>

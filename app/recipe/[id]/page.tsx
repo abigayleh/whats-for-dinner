@@ -1,64 +1,110 @@
-import React from 'react';
-import RecipeRating from '../../../components/RecipeRating';
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
+import RecipeRating from '../../../components/RecipeRating/RecipeRating';
 import { Checkbox } from '@mui/material';
-import Menu from '@/components/Menu';
+import BackButton from '../../../components/BackButton/BackButton';
+import type { Ingredient, Recipe } from './types';
+import styles from './styles.module.scss';
 
 const API_KEY = '712175d5f1cb4b39a347074704e6f782';
 
-async function getRecipe(id: string) {
-  const res = await fetch(
-    `https://api.spoonacular.com/recipes/${id}/information?apiKey=${API_KEY}`
-  );
+export default function RecipePage({ params }: { params: { id: string } }) {
+  const [recipe, setRecipe] = useState<Recipe | null>(null);
+  const [currentServings, setCurrentServings] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  if (!res.ok) {
-    throw new Error('Failed to fetch recipe');
-  }
-  return res.json();
-}
+  useEffect(() => {
+    const fetchRecipe = async () => {
+      try {
+        const res = await fetch(
+          `https://api.spoonacular.com/recipes/${params.id}/information?apiKey=${API_KEY}`
+        );
+        if (!res.ok) throw new Error('Failed to fetch recipe');
+        const data = await res.json();
+        setRecipe(data);
+        setCurrentServings(data.servings || 1);
+        setLoading(false);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unknown error');
+        setLoading(false);
+      }
+    };
 
-interface Ingredient {
-  id: string;
-  original: string;
-}
+    fetchRecipe();
+  }, [params.id]);
 
-export default async function RecipePage({ params }: { params: { id: string } }) {
-  const recipe = await getRecipe(params.id);
- 
+  const adjustServings = (delta: number) => {
+    setCurrentServings((prev) => Math.max(1, prev + delta));
+  };
+
+  const getAdjustedAmount = (ingredient: Ingredient): string => {
+    if (!recipe || !ingredient.amount) return ingredient.original;
+    
+    const ratio = currentServings / (recipe.servings || 1);
+    const adjustedAmount = ingredient.amount * ratio;
+    
+    // Round to a reasonable decimal place
+    const rounded = Math.round(adjustedAmount * 100) / 100;
+    return `${rounded} ${ingredient.unit || ''} ${ingredient.original.split(' ').slice(2).join(' ')}`.trim();
+  };
+
+  if (loading) return <div className={styles.page}>Loading...</div>;
+  if (error || !recipe) return <div className={styles.page}>Error: {error}</div>;
+
   return (
-    <div>
-      <Menu />
-      <h1 className="text-xl font-bold text-center py-4">{recipe.title}</h1>
-      <div className="flex flex-col justify-center items-center" style={{ marginBottom: "50px" }}>
-        <div className="flex items-center">
-          <div className="flex flex-col" style={{ marginLeft: "32px", marginTop: "32px" }}>
-            <img className="rounded" src={recipe.image} alt={recipe.title} width="550" />
-            <RecipeRating recipeId={recipe.id} />
+    <div className={styles.page}>
+      <div className={styles.headerRow}>
+        <div className={styles.headerBack}>
+          <BackButton fallbackHref="/" />
+        </div>
+        <h1 className={styles.title}>{recipe.title}</h1>
+      </div>
+      <div>
+        <div className={styles.hero}>
+          <div className={styles.imageCard}>
+            <Image src={recipe.image} alt={recipe.title} width={550} height={380} />
+            <RecipeRating recipeId={recipe.id} userRating={recipe.spoonacularScore} cookTime={recipe.readyInMinutes} />
           </div>
-          <div className="flex flex-col" style={{ margin: "32px" }}>
-            <h2 className="font-bold text-lg">Ingredients:</h2>
+          <div className={styles.ingredientsCard}>
+            <div className={styles.servingsRow}>
+              <h2 className={styles.sectionTitle}>Number of servings</h2>
+              <div className={styles.servingsControl}>
+                <button 
+                  className={styles.servingsBtn} 
+                  onClick={() => adjustServings(-1)}
+                  aria-label="Decrease servings"
+                >
+                  −
+                </button>
+                <span className={styles.servingsValue}>{currentServings}</span>
+                <button 
+                  className={styles.servingsBtn}
+                  onClick={() => adjustServings(1)}
+                  aria-label="Increase servings"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            <h2 className={styles.sectionTitle}>Ingredients</h2>
             <ul>
               {recipe.extendedIngredients.map((ingredient: Ingredient) => (
                 <li key={ingredient.id}>
                   <Checkbox color="primary" />
-                  {ingredient.original}
-                  {/* <IconButton color="inherit">
-                    <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="grey"><path d="M204-318q-22-38-33-78t-11-82q0-134 93-228t227-94h7l-64-64 56-56 160 160-160 160-56-56 64-64h-7q-100 0-170 70.5T240-478q0 26 6 51t18 49l-60 60ZM481-40 321-200l160-160 56 56-64 64h7q100 0 170-70.5T720-482q0-26-6-51t-18-49l60-60q22 38 33 78t11 82q0 134-93 228t-227 94h-7l64 64-56 56Z"/></svg>
-                  </IconButton> */}
+                  {getAdjustedAmount(ingredient)}
                 </li>
               ))}
             </ul>
           </div>
         </div>
-        <div style={{ maxWidth: "800px" }}>
-          <h2 className="font-bold text-lg">Steps:</h2>
-          <ul className="list-disc pl-5">
-            {recipe.instructions
-              .split(".")
-              .filter((sentence: string) => sentence.trim() !== "")
-              .map((sentence: string, index: number) => (
-                <li key={index}>{sentence.trim()}.</li>
-              ))}
-          </ul>
+        <div className={styles.stepsCard}>
+          <h2 className={styles.sectionTitle}>Steps</h2>
+          <div
+            dangerouslySetInnerHTML={{ __html: recipe.instructions }}
+          />
         </div>
       </div>
     </div>

@@ -1,0 +1,103 @@
+.page {
+  width: min(1720px, calc(100% - 24px));
+  margin: 20px auto 32px;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 16px;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.title {
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 800;
+  color: var(--brand-strong);
+  margin: 0;
+}
+
+.addButton {
+  border: 1px solid var(--brand);
+  background: var(--brand);
+  color: #fff;
+  border-radius: 10px;
+  font-weight: 700;
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.addButton:hover {
+  background: var(--brand-strong);
+  border-color: var(--brand-strong);
+}
+
+.statusText {
+  text-align: center;
+  color: #4d6258;
+  font-weight: 700;
+  margin: 18px 0 6px;
+}
+
+.errorText {
+  text-align: center;
+  color: #9f1239;
+  font-weight: 700;
+  margin: 18px 0 6px;
+}
+
+.listGrid {
+  margin-top: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.listCardLink {
+  text-decoration: none;
+  color: inherit;
+}
+
+.listCard {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-alt);
+  padding: 12px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.listCardLink:hover .listCard {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px rgba(31, 36, 33, 0.08);
+}
+
+.listName {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 800;
+  color: #22302a;
+}
+
+.itemsList {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  li {
+    color: #2f4139;
+    line-height: 1.4;
+  }
+}

@@ -1,0 +1,108 @@
+.container {
+  display: flex;
+  width: 100%;
+  padding: 0 6px;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.group {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+
+  :global(.MuiIconButton-root) {
+    padding: 5px;
+    align-self: flex-end;
+  }
+
+  :global(svg) {
+    font-size: 22px;
+  }
+}
+
+.cookTime {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  white-space: nowrap;
+
+  :global(svg) {
+    font-size: 20px;
+  }
+
+  span {
+    margin-top: 0;
+    margin-bottom: 2px;
+    font-size: 14px;
+    line-height: 1;
+    color: #555;
+  }
+}
+
+.folderModalContent {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, calc(100% - 24px));
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  box-shadow: 0 24px 42px rgba(31, 36, 33, 0.2);
+  padding: 16px;
+}
+
+.folderModalTitle {
+  font-size: 22px;
+  font-weight: 800;
+  color: #22302a;
+  margin: 0 0 10px;
+}
+
+.folderModalText {
+  color: #425348;
+  font-weight: 600;
+}
+
+.folderList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.folderSelectButton {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: #22302a;
+  text-align: left;
+  font-weight: 700;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.folderSelectButton:disabled,
+.folderCancelButton:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.folderModalActions {
+  margin-top: 12px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.folderCancelButton {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: #22302a;
+  font-weight: 700;
+  padding: 8px 14px;
+  cursor: pointer;
+}

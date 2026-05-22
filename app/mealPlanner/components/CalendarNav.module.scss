@@ -1,0 +1,44 @@
+.calendarNavRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.weekRange {
+  font-weight: 800;
+  color: #2f4a40;
+}
+
+.calendarNavButtons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nextWeekBtn {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: #ecfdf5;
+  color: #1f4f49;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+@media (max-width: 720px) {
+  .calendarNavRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .calendarNavButtons {
+    width: 100%;
+  }
+}
