@@ -65,30 +65,33 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
         </button>
 
         <div className={styles.folderTabsGroup}>
-          {visibleFolders.length > 0 && <span className={styles.folderTabsLabel}>My Folders</span>}
+          <div className={styles.folderTabsItems}>
+            {visibleFolders.length > 0 && <span className={styles.folderTabsLabel}>My Folders</span>}
 
-          {visibleFolders.map((folder) => {
-            const folderPanelKey = `folder:${folder.id || folder.name}`;
-            return (
-              <button
-                key={folderPanelKey}
-                type="button"
-                className={`${styles.sectionSwitchButton} ${styles.userFolderButton} ${activeSection === folderPanelKey ? styles.sectionSwitchButtonActive : ''}`}
-                onClick={() => viewModel.setExpandedPanelWithCache(folderPanelKey)}
-              >
-                <FolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
-                {folder.name}
-              </button>
-            );
-          })}
+            {visibleFolders.map((folder) => {
+              const folderPanelKey = `folder:${folder.id || folder.name}`;
+              return (
+                <button
+                  key={folderPanelKey}
+                  type="button"
+                  className={`${styles.sectionSwitchButton} ${styles.userFolderButton} ${activeSection === folderPanelKey ? styles.sectionSwitchButtonActive : ''}`}
+                  onClick={() => viewModel.setExpandedPanelWithCache(folderPanelKey)}
+                >
+                  <FolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
+                  {folder.name}
+                </button>
+              );
+            })}
+          </div>
 
           <button
             type="button"
             className={`${styles.sectionSwitchButton} ${styles.createFolderTopButton}`}
             onClick={() => viewModel.setIsCreateFolderOpen(true)}
+            aria-label="Create folder"
           >
             <CreateNewFolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
-            Create Folder
+            <span className={styles.createFolderText}>Create Folder</span>
           </button>
         </div>
       </nav>

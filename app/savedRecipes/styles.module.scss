@@ -2,6 +2,7 @@
 
 .folderControlsRow {
   display: flex;
+  flex-wrap: nowrap;
   gap: 12px;
   justify-content: flex-start;
   align-items: center;
@@ -12,7 +13,8 @@
 
 .folderSearchInput {
   flex: 1;
-  max-width: 280px;
+  min-width: 0;
+  max-width: none;
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -34,6 +36,7 @@
 }
 
 .folderSortSelect {
+  flex: 0 0 auto;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -97,14 +100,31 @@
   background: #fff;
 }
 
+.coreSectionButton.sectionSwitchButtonActive {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+}
+
 .userFolderButton {
   border-style: dashed;
 }
 
+.userFolderButton.sectionSwitchButtonActive {
+  background: #e6f6f2;
+  color: var(--brand-strong);
+  border-color: var(--brand);
+}
+
 .createFolderTopButton {
+  flex: 0 0 auto;
   border-color: var(--brand);
   color: var(--brand-strong);
   font-weight: 700;
+}
+
+.createFolderText {
+  display: inline;
 }
 
 .tabIcon {
@@ -113,10 +133,20 @@
 
 .folderTabsGroup {
   display: flex;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  margin-left: auto;
+}
+
+.folderTabsItems {
+  display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  margin-left: auto;
+  min-width: 0;
 }
 
 .folderTabsLabel {
@@ -196,9 +226,36 @@
 .myRecipeActions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   margin-top: 12px;
+}
+
+.myRecipeActionButton {
+  border: 1px solid var(--line);
+  background: #fff;
+
+  :global(svg) {
+    color: #425348;
+  }
+
+  &:hover {
+    background: #f8fff7;
+    border-color: var(--brand);
+  }
+}
+
+.myRecipeDeleteButton {
+  border-color: #fca5a5;
+
+  :global(svg) {
+    color: #b91c1c;
+  }
+
+  &:hover {
+    background: #fef2f2;
+    border-color: #ef4444;
+  }
 }
 
 .myRecipePrimaryActions {
@@ -276,5 +333,63 @@
 
   &:hover {
     background: var(--brand-strong);
+  }
+}
+
+@media (max-width: 900px) {
+  .folderControlsRow {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .folderSearchInput {
+    width: auto;
+  }
+
+  .folderSortSelect {
+    width: auto;
+  }
+
+  .sectionSwitchRow {
+    margin: 16px auto;
+  }
+
+  .folderTabsGroup {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .createFolderText {
+    display: none;
+  }
+
+  .createFolderTopButton {
+    min-width: 42px;
+    justify-content: center;
+    padding: 10px;
+  }
+
+  .folderSummaryRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .folderActions {
+    width: 100%;
+  }
+
+  .folderEditButton,
+  .folderDeleteButton {
+    flex: 1;
+  }
+
+  .myRecipeActions {
+    justify-content: flex-end;
+  }
+
+  .addRecipeButton {
+    width: 100%;
   }
 }

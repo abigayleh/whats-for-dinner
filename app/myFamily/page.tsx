@@ -150,7 +150,7 @@ export default function MyFamilyPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.card}>
+      <div className={`${styles.card} ${styles.familyCard}`}>
         <h1 className={styles.title}>My Family</h1>
         <p style={{ marginTop: '6px', marginBottom: '12px', color: '#425348', fontWeight: 600 }}>
           Added family members will see the same saved recipes and meal plans as you.

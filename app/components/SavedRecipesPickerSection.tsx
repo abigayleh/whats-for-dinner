@@ -5,7 +5,8 @@ import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import StarOutlineIcon from '@mui/icons-material/StarOutline';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import RecipeTiles from './RecipeTiles';
-import styles from '../styles.module.scss';
+import appStyles from '../styles.module.scss';
+import styles from '../savedRecipes/styles.module.scss';
 
 export type PickerRecipe = {
   id: string;
@@ -34,6 +35,7 @@ type SavedRecipesPickerSectionProps = {
   onFolderSearchChange: (value: string) => void;
   onFolderSortChange: (value: FolderSortOption) => void;
   onSelectRecipe: (recipe: PickerRecipe) => void;
+  compact?: boolean;
 };
 
 export default function SavedRecipesPickerSection({
@@ -49,6 +51,7 @@ export default function SavedRecipesPickerSection({
   onFolderSearchChange,
   onFolderSortChange,
   onSelectRecipe,
+  compact = false,
 }: SavedRecipesPickerSectionProps) {
   const normalizedSearch = folderSearch.trim().toLowerCase();
 
@@ -86,9 +89,17 @@ export default function SavedRecipesPickerSection({
           ? 'Want to Try'
           : activeFolder?.name || 'Saved Recipes';
 
+      const compactSectionStyle = compact ? { marginTop: 0 } : undefined;
+      const compactControlRowStyle = compact ? { width: '100%', margin: '0 0 12px' } : undefined;
+      const compactSwitchRowStyle = compact ? { width: '100%', margin: '0 0 12px' } : undefined;
+      const compactFolderTabsGroupStyle = compact
+        ? { width: '100%', marginLeft: 0, justifyContent: 'flex-start' as const }
+        : undefined;
+      const compactTitleStyle = compact ? { margin: '0 0 12px' } : undefined;
+
   return (
-    <section className={styles.sectionContent}>
-      <div className={styles.folderControlsRow}>
+    <section className={appStyles.sectionContent} style={compactSectionStyle}>
+          <div className={styles.folderControlsRow} style={compactControlRowStyle}>
         <input
           type="text"
           value={folderSearch}
@@ -107,7 +118,7 @@ export default function SavedRecipesPickerSection({
         </select>
       </div>
 
-      <nav className={styles.sectionSwitchRow} aria-label="Recipe sections">
+      <nav className={styles.sectionSwitchRow} style={compactSwitchRowStyle} aria-label="Recipe sections">
         <button
           type="button"
           className={`${styles.sectionSwitchButton} ${styles.coreSectionButton} ${activeSection === 'myRecipes' ? styles.sectionSwitchButtonActive : ''}`}
@@ -133,31 +144,33 @@ export default function SavedRecipesPickerSection({
           Want to Try
         </button>
 
-        <div className={styles.folderTabsGroup}>
-          {visibleFolders.length > 0 && <span className={styles.folderTabsLabel}>My Folders</span>}
-          {visibleFolders.map((folder) => {
-            const folderPanelKey = `folder:${folder.id || folder.name}`;
-            return (
-              <button
-                key={folderPanelKey}
-                type="button"
-                className={`${styles.sectionSwitchButton} ${styles.userFolderButton} ${activeSection === folderPanelKey ? styles.sectionSwitchButtonActive : ''}`}
-                onClick={() => onActiveSectionChange(folderPanelKey)}
-              >
-                <FolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
-                {folder.name}
-              </button>
-            );
-          })}
+        <div className={styles.folderTabsGroup} style={compactFolderTabsGroupStyle}>
+          <div className={styles.folderTabsItems}>
+            {visibleFolders.length > 0 && <span className={styles.folderTabsLabel}>My Folders</span>}
+            {visibleFolders.map((folder) => {
+              const folderPanelKey = `folder:${folder.id || folder.name}`;
+              return (
+                <button
+                  key={folderPanelKey}
+                  type="button"
+                  className={`${styles.sectionSwitchButton} ${styles.userFolderButton} ${activeSection === folderPanelKey ? styles.sectionSwitchButtonActive : ''}`}
+                  onClick={() => onActiveSectionChange(folderPanelKey)}
+                >
+                  <FolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
+                  {folder.name}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </nav>
 
-      <div key={activeSection} className={styles.sectionSwitchContent}>
+      <div key={activeSection} className={appStyles.sectionSwitchContent}>
         {loading ? (
-          <div className={styles.loading}>Loading recipes...</div>
+          <div className={appStyles.loading}>Loading recipes...</div>
         ) : (
           <>
-            <h2 className={styles.sectionTitle}>{activeTitle}</h2>
+            <h2 className={appStyles.sectionTitle} style={compactTitleStyle}>{activeTitle}</h2>
             <RecipeTiles
               items={activeRecipes}
               emptyText={activeSection.startsWith('folder:') ? 'No recipes in this folder.' : 'No recipes available in this section.'}

@@ -77,10 +77,11 @@ export default function RecipePickerModal({
           onFolderSearchChange={setFolderSearch}
           onFolderSortChange={setFolderSort}
           onSelectRecipe={onSelectRecipe}
+          compact
         />
       </DialogContent>
       <DialogActions className={styles.mainDialogActions}>
-        <Button onClick={onClose} className={styles.closeActionBtn}>Close</Button>
+        <Button onClick={onClose} variant="outlined" className={styles.closeActionBtn}>Close</Button>
       </DialogActions>
 
       <Dialog

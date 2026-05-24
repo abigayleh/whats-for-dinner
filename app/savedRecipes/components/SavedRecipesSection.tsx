@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { IconButton, Tooltip } from '@mui/material';
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import RecipeRating from '../../../components/RecipeRating/RecipeRating';
 import RecipeTiles from '../../components/RecipeTiles';
 import type { CustomRecipe, Recipe } from '../types';
@@ -47,22 +48,36 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                     )}
                   </Link>
                   <div className={styles.myRecipeActions}>
-                    <div className={styles.myRecipePrimaryActions}>
-                      <button type="button" className={styles.editButton} onClick={() => viewModel.openEditModal(recipe)}>
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.deleteButton}
-                        onClick={() => viewModel.openDeleteModal(recipe)}
-                        disabled={deletingRecipeId === (recipe.recipeId || recipe.id)}
-                      >
-                        {deletingRecipeId === (recipe.recipeId || recipe.id) ? 'Deleting...' : 'Delete'}
-                      </button>
-                    </div>
+                    <Tooltip title="Edit recipe" arrow>
+                      <span>
+                        <IconButton
+                          className={styles.myRecipeActionButton}
+                          onClick={() => viewModel.openEditModal(recipe)}
+                          aria-label="Edit recipe"
+                        >
+                          <EditOutlinedIcon />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                    <Tooltip title="Delete recipe" arrow>
+                      <span>
+                        <IconButton
+                          className={`${styles.myRecipeActionButton} ${styles.myRecipeDeleteButton}`}
+                          onClick={() => viewModel.openDeleteModal(recipe)}
+                          disabled={deletingRecipeId === (recipe.recipeId || recipe.id)}
+                          aria-label="Delete recipe"
+                        >
+                          <DeleteOutlineIcon />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
                     <Tooltip title="Save to my folder" arrow>
                       <span>
-                        <IconButton onClick={() => viewModel.openRecipeFolderModal(recipe.recipeId || recipe.id || '')}>
+                        <IconButton
+                          className={styles.myRecipeActionButton}
+                          onClick={() => viewModel.openRecipeFolderModal(recipe.recipeId || recipe.id || '')}
+                          aria-label="Save to folder"
+                        >
                           <FolderOpenIcon style={{ color: 'grey' }} />
                         </IconButton>
                       </span>

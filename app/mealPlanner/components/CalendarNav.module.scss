@@ -4,17 +4,24 @@
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 10px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .weekRange {
   font-weight: 800;
   color: #2f4a40;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .calendarNavButtons {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: nowrap;
+  min-width: max-content;
 }
 
 .nextWeekBtn {
@@ -25,20 +32,11 @@
   color: #1f4f49;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
-  }
-}
-
-@media (max-width: 720px) {
-  .calendarNavRow {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .calendarNavButtons {
-    width: 100%;
   }
 }

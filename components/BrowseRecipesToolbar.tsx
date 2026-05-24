@@ -33,14 +33,16 @@ export default function BrowseRecipesToolbar({
             aria-label="Search recipes"
           />
         </div>
-        <button type="button" onClick={onOpenFilter}>
-          <FilterListRoundedIcon fontSize="small" />
-          <span>Filter</span>
-        </button>
-        <button type="button" onClick={onRefreshRecipes}>
-          <RefreshRoundedIcon fontSize="small" />
-          <span>Refresh Recipes</span>
-        </button>
+        <div className={styles.toolbarButtons}>
+          <button type="button" onClick={onOpenFilter} aria-label="Open filters">
+            <FilterListRoundedIcon fontSize="small" />
+            <span className={styles.toolbarActionLabel}>Filter</span>
+          </button>
+          <button type="button" onClick={onRefreshRecipes} aria-label="Refresh recipes">
+            <RefreshRoundedIcon fontSize="small" />
+            <span className={styles.toolbarActionLabel}>Refresh Recipes</span>
+          </button>
+        </div>
       </div>
     </div>
   );

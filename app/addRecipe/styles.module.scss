@@ -167,12 +167,18 @@
 @media (max-width: 900px) {
   .headerRow {
     grid-template-columns: 1fr;
-    justify-items: center;
+    justify-items: start;
     gap: 10px;
   }
 
   .backButton {
+    justify-self: start;
+  }
+
+  .pageContainer h1 {
     justify-self: center;
+    width: 100%;
+    text-align: center;
   }
 
   .headerSpacer {

@@ -106,18 +106,29 @@ export default function AddGroceryListPage() {
   return (
     <div>
       <div className={styles.pageContainer}>
+        <Link href="/myGroceryLists" className={styles.backButton}>Back</Link>
         <div className={styles.headerRow}>
-          <Link href="/myGroceryLists" className={styles.backButton}>Back</Link>
           <h1>Add Grocery List</h1>
-          <div className={styles.headerSpacer} aria-hidden="true" />
         </div>
 
         <form className={styles.formContainer} onSubmit={handleSubmit(onSubmit)}>
           <div className={styles.container}>
             <input type="text" placeholder="Grocery List Title" {...register('title')} />
             <div className={styles.itemsInputRow}>
-              <input type="text" placeholder="Add an item" {...register('itemInput')} />
-              <button type="button" className={styles.addItemButton} onClick={handleAddItem}>Add</button>
+              <div className={styles.itemQuickAddRow}>
+                <input
+                  type="text"
+                  placeholder="Add an item"
+                  {...register('itemInput')}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      handleAddItem();
+                    }
+                  }}
+                />
+                <button type="button" className={styles.addItemButton} onClick={handleAddItem}>Add</button>
+              </div>
               <button
                 type="button"
                 className={styles.generateFromMealPlanButton}

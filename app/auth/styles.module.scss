@@ -81,6 +81,19 @@
   margin: 14px 0 16px;
 }
 
+.familyCard {
+  max-height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+}
+
+.familyCard .familySection {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
 .familyList {
   list-style: none;
   margin: 0;
