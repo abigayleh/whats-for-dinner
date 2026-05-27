@@ -83,6 +83,7 @@ export interface SavedRecipesHookActions {
   handleCreateFolder: () => Promise<void>;
   openRecipeFolderModal: (recipeId: string) => void;
   closeRecipeFolderModal: () => void;
+  toggleMyRecipeSavedStatus: (recipeId: string, recipeType: 'favorite' | 'wantToTry') => Promise<void>;
   handleSaveMyRecipeToFolder: (folderId?: string) => Promise<void>;
   handleRemoveFolderRecipe: (folder: FolderWithResolvedRecipes, recipe: ResolvedFolderRecipe) => Promise<void>;
 }

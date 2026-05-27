@@ -258,6 +258,34 @@
   }
 }
 
+.myRecipeFavoriteActive {
+  border-color: #fca5a5;
+  background: #fff1f2;
+
+  :global(svg) {
+    color: #dc2626;
+  }
+
+  &:hover {
+    border-color: #ef4444;
+    background: #ffe4e6;
+  }
+}
+
+.myRecipeWantToTryActive {
+  border-color: #fcd34d;
+  background: #fffbeb;
+
+  :global(svg) {
+    color: #d97706;
+  }
+
+  &:hover {
+    border-color: #f59e0b;
+    background: #fef3c7;
+  }
+}
+
 .myRecipePrimaryActions {
   display: flex;
   gap: 8px;

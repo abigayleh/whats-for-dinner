@@ -6,6 +6,7 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 export async function POST(request: NextRequest) {
   try {
     const { email, inviterName, invitationToken } = await request.json();
+    const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
 
     if (!email || !inviterName || !invitationToken) {
       return NextResponse.json(
@@ -14,10 +15,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const acceptLink = `https://whats-for-dinner.netlify.app/acceptInvitation?inviteToken=${invitationToken}`;
+    const acceptLink = `https://whats-for-dinnner.netlify.app/acceptInvitation?inviteToken=${invitationToken}`;
 
     const result = await resend.emails.send({
-      from: 'onboarding@resend.dev',
+      from: FROM_EMAIL,
       to: email,
       subject: `You're invited to join ${inviterName}'s family on What's for Dinner!`,
       html: `

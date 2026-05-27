@@ -19,14 +19,16 @@ export interface Recipe {
   id: string;
   title: string;
   image: string;
-  spoonacularScore: number;
-  readyInMinutes: number;
+  spoonacularScore?: number;
+  readyInMinutes?: number;
+  isMyRecipe?: boolean;
 }
 
 export interface UserRecipes {
   favorite: boolean;
   wantToTry: boolean;
   recipeId: string;
+  isMyRecipe?: boolean;
 }
 
 export interface EditableIngredient {

@@ -6,16 +6,15 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 export async function POST(request: NextRequest) {
   try {
     const { email, name } = await request.json();
+    const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
 
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
     }
 
     const result = await resend.emails.send({
-      // from: 'hello@whatsfordinner.com',
-      // to: email,
-      from: 'onboarding@resend.dev',
-      to: 'abigaylehickey@gmail.com',
+      from: FROM_EMAIL,
+      to: email,
       subject: "Welcome to What's for Dinner!",
       html: `
         <!DOCTYPE html>

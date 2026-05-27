@@ -18,6 +18,7 @@ import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
 export function useSavedRecipesPage(): SavedRecipesHookResult {
   const {
     user,
+    addRecipeToUser,
     getUserRecipes,
     getMyRecipes,
     getUserFolders,
@@ -156,12 +157,29 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
         const safeFolderData = Array.isArray(folderData) ? (folderData as UserFolder[]) : [];
         setMyRecipes(safeCustomRecipeData as CustomRecipe[]);
 
-        const favoriteRecipeId = safeUserRecipeData
+        const favoriteRecipeRefs = safeUserRecipeData
           .filter((d: UserRecipes) => d.favorite)
-          .map((d: UserRecipes) => d.recipeId);
-        const wantToTryRecipeId = safeUserRecipeData
+          .map((d: UserRecipes) => ({
+            recipeId: String(d.recipeId),
+            isMyRecipe: Boolean(d.isMyRecipe),
+          }))
+          .filter((d) => Boolean(d.recipeId));
+
+        const wantToTryRecipeRefs = safeUserRecipeData
           .filter((d: UserRecipes) => d.wantToTry)
-          .map((d: UserRecipes) => d.recipeId);
+          .map((d: UserRecipes) => ({
+            recipeId: String(d.recipeId),
+            isMyRecipe: Boolean(d.isMyRecipe),
+          }))
+          .filter((d) => Boolean(d.recipeId));
+
+        const favoriteRecipeId = favoriteRecipeRefs
+          .filter((d) => !d.isMyRecipe)
+          .map((d) => d.recipeId);
+
+        const wantToTryRecipeId = wantToTryRecipeRefs
+          .filter((d) => !d.isMyRecipe)
+          .map((d) => d.recipeId);
 
         const folderSpoonacularIds = safeFolderData
           .flatMap((folder) => (Array.isArray(folder.recipes) ? folder.recipes : []))
@@ -179,28 +197,74 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
         let fetchedWantToTryRecipes: Recipe[] = [];
         let resolvedFolders: FolderWithResolvedRecipes[] = [];
 
+        const myRecipeMap = new Map<string, CustomRecipe>();
+        (safeCustomRecipeData as CustomRecipe[]).forEach((recipe) => {
+          if (recipe.recipeId) myRecipeMap.set(String(recipe.recipeId), recipe);
+          if (recipe.id) myRecipeMap.set(String(recipe.id), recipe);
+        });
+
         fetchedFavoriteRecipes = Array.from(
-          new Set(favoriteRecipeId.map((id) => String(id)).filter(Boolean))
+          new Map(
+            favoriteRecipeRefs.map((ref) => [`${ref.isMyRecipe ? 'my' : 'ext'}:${ref.recipeId}`, ref])
+          ).values()
         )
-          .map((id) => spoonacularMap.get(id))
+          .map((ref) => {
+            if (ref.isMyRecipe) {
+              const myRecipe = myRecipeMap.get(ref.recipeId);
+              if (!myRecipe) return null;
+              return {
+                id: String(myRecipe.recipeId || myRecipe.id || ''),
+                title: myRecipe.name,
+                image: myRecipe.imageUrl || '',
+                spoonacularScore: 0,
+                readyInMinutes: 0,
+                isMyRecipe: true,
+              } as Recipe;
+            }
+
+            const spoonRecipe = spoonacularMap.get(String(ref.recipeId));
+            if (!spoonRecipe) return null;
+            return {
+              ...spoonRecipe,
+              id: String(spoonRecipe.id),
+              isMyRecipe: false,
+            } as Recipe;
+          })
           .filter((recipe): recipe is Recipe => Boolean(recipe));
 
         fetchedWantToTryRecipes = Array.from(
-          new Set(wantToTryRecipeId.map((id) => String(id)).filter(Boolean))
+          new Map(
+            wantToTryRecipeRefs.map((ref) => [`${ref.isMyRecipe ? 'my' : 'ext'}:${ref.recipeId}`, ref])
+          ).values()
         )
-          .map((id) => spoonacularMap.get(id))
+          .map((ref) => {
+            if (ref.isMyRecipe) {
+              const myRecipe = myRecipeMap.get(ref.recipeId);
+              if (!myRecipe) return null;
+              return {
+                id: String(myRecipe.recipeId || myRecipe.id || ''),
+                title: myRecipe.name,
+                image: myRecipe.imageUrl || '',
+                spoonacularScore: 0,
+                readyInMinutes: 0,
+                isMyRecipe: true,
+              } as Recipe;
+            }
+
+            const spoonRecipe = spoonacularMap.get(String(ref.recipeId));
+            if (!spoonRecipe) return null;
+            return {
+              ...spoonRecipe,
+              id: String(spoonRecipe.id),
+              isMyRecipe: false,
+            } as Recipe;
+          })
           .filter((recipe): recipe is Recipe => Boolean(recipe));
 
         setSavedRecipes(fetchedFavoriteRecipes);
         setWantToTry(fetchedWantToTryRecipes);
 
         if (safeFolderData.length > 0) {
-          const myRecipeMap = new Map<string, CustomRecipe>();
-          (safeCustomRecipeData as CustomRecipe[]).forEach((recipe) => {
-            if (recipe.recipeId) myRecipeMap.set(recipe.recipeId, recipe);
-            if (recipe.id) myRecipeMap.set(recipe.id, recipe);
-          });
-
           resolvedFolders = safeFolderData.map((folder) => {
             const folderRecipeRefs = Array.isArray(folder.recipes) ? folder.recipes : [];
             const resolvedRecipes: ResolvedFolderRecipe[] = folderRecipeRefs
@@ -256,6 +320,90 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const toggleMyRecipeSavedStatus = async (recipeId: string, recipeType: 'favorite' | 'wantToTry') => {
+    const normalizedRecipeId = String(recipeId || '').trim();
+    if (!normalizedRecipeId) return;
+
+    const matchingRecipe = myRecipes.find(
+      (recipe) => String(recipe.recipeId || recipe.id || '') === normalizedRecipeId
+    );
+    if (!matchingRecipe) return;
+
+    const mappedRecipe: Recipe = {
+      id: normalizedRecipeId,
+      title: matchingRecipe.name,
+      image: matchingRecipe.imageUrl || '',
+      spoonacularScore: 0,
+      readyInMinutes: 0,
+      isMyRecipe: true,
+    };
+
+    const wasFavorite = savedRecipes.some(
+      (recipe) => String(recipe.id) === normalizedRecipeId && Boolean(recipe.isMyRecipe)
+    );
+    const wasWantToTry = wantToTry.some(
+      (recipe) => String(recipe.id) === normalizedRecipeId && Boolean(recipe.isMyRecipe)
+    );
+
+    if (recipeType === 'favorite') {
+      setSavedRecipes((prev) => {
+        const exists = prev.some(
+          (recipe) => String(recipe.id) === normalizedRecipeId && Boolean(recipe.isMyRecipe)
+        );
+        if (exists) {
+          return prev.filter(
+            (recipe) => !(String(recipe.id) === normalizedRecipeId && Boolean(recipe.isMyRecipe))
+          );
+        }
+        return [mappedRecipe, ...prev];
+      });
+    } else {
+      setWantToTry((prev) => {
+        const exists = prev.some(
+          (recipe) => String(recipe.id) === normalizedRecipeId && Boolean(recipe.isMyRecipe)
+        );
+        if (exists) {
+          return prev.filter(
+            (recipe) => !(String(recipe.id) === normalizedRecipeId && Boolean(recipe.isMyRecipe))
+          );
+        }
+        return [mappedRecipe, ...prev];
+      });
+    }
+
+    try {
+      await addRecipeToUser(normalizedRecipeId, recipeType, undefined, { isMyRecipe: true });
+    } catch (error) {
+      if (recipeType === 'favorite') {
+        setSavedRecipes((prev) => {
+          const exists = prev.some(
+            (recipe) => String(recipe.id) === normalizedRecipeId && Boolean(recipe.isMyRecipe)
+          );
+          if (wasFavorite) {
+            return exists ? prev : [mappedRecipe, ...prev];
+          }
+          return prev.filter(
+            (recipe) => !(String(recipe.id) === normalizedRecipeId && Boolean(recipe.isMyRecipe))
+          );
+        });
+      } else {
+        setWantToTry((prev) => {
+          const exists = prev.some(
+            (recipe) => String(recipe.id) === normalizedRecipeId && Boolean(recipe.isMyRecipe)
+          );
+          if (wasWantToTry) {
+            return exists ? prev : [mappedRecipe, ...prev];
+          }
+          return prev.filter(
+            (recipe) => !(String(recipe.id) === normalizedRecipeId && Boolean(recipe.isMyRecipe))
+          );
+        });
+      }
+      console.error(`Error updating my recipe ${recipeType}:`, error);
+      alert('Could not update recipe status. Please try again.');
+    }
+  };
 
   const openEditModal = (recipe: CustomRecipe) => {
     const currentRecipeId = recipe.recipeId || recipe.id || '';
@@ -343,6 +491,28 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
 
       await updateMyRecipe(editRecipeId, payload);
 
+      const updatedSavedRecipes = savedRecipes.map((recipe) =>
+        recipe.isMyRecipe && String(recipe.id) === editRecipeId
+          ? {
+              ...recipe,
+              title: payload.name,
+              image: payload.imageUrl,
+            }
+          : recipe
+      );
+      const updatedWantToTry = wantToTry.map((recipe) =>
+        recipe.isMyRecipe && String(recipe.id) === editRecipeId
+          ? {
+              ...recipe,
+              title: payload.name,
+              image: payload.imageUrl,
+            }
+          : recipe
+      );
+
+      setSavedRecipes(updatedSavedRecipes);
+      setWantToTry(updatedWantToTry);
+
       setMyRecipes((prev) => {
         const nextRecipes = prev.map((recipe) => {
           const currentRecipeId = recipe.recipeId || recipe.id;
@@ -355,8 +525,8 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
 
         writeCache({
           myRecipes: nextRecipes,
-          savedRecipes,
-          wantToTry,
+          savedRecipes: updatedSavedRecipes,
+          wantToTry: updatedWantToTry,
           folders: folders.map((folder) => ({
             ...folder,
             resolvedRecipes: folder.resolvedRecipes.map((folderRecipe) =>
@@ -416,12 +586,22 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     setDeletingRecipeId(currentRecipeId);
     try {
       await deleteMyRecipe(currentRecipeId);
+      const nextSavedRecipes = savedRecipes.filter(
+        (recipe) => !(recipe.isMyRecipe && String(recipe.id) === String(currentRecipeId))
+      );
+      const nextWantToTry = wantToTry.filter(
+        (recipe) => !(recipe.isMyRecipe && String(recipe.id) === String(currentRecipeId))
+      );
+
+      setSavedRecipes(nextSavedRecipes);
+      setWantToTry(nextWantToTry);
+
       setMyRecipes((prev) => {
         const nextRecipes = prev.filter((item) => (item.recipeId || item.id) !== currentRecipeId);
         writeCache({
           myRecipes: nextRecipes,
-          savedRecipes,
-          wantToTry,
+          savedRecipes: nextSavedRecipes,
+          wantToTry: nextWantToTry,
           folders: folders.map((folder) => ({
             ...folder,
             resolvedRecipes: folder.resolvedRecipes.filter(
@@ -758,6 +938,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     handleCreateFolder,
     openRecipeFolderModal,
     closeRecipeFolderModal,
+    toggleMyRecipeSavedStatus,
     handleSaveMyRecipeToFolder,
     handleRemoveFolderRecipe,
   };

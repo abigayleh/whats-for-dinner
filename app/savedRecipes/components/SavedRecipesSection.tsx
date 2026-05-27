@@ -6,14 +6,18 @@ import { IconButton, Tooltip } from '@mui/material';
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import FavoriteIcon from '@mui/icons-material/Favorite';
 import RecipeRating from '../../../components/RecipeRating/RecipeRating';
 import RecipeTiles from '../../components/RecipeTiles';
+import { useAuth } from '../../AuthContext';
 import type { CustomRecipe, Recipe } from '../types';
 import type { SavedRecipesSectionProps } from './types';
 import styles from '../styles.module.scss';
 import appStyles from '../../styles.module.scss';
 
 export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionProps) {
+  const { user } = useAuth();
+
   const {
     loading,
     activeSection,
@@ -47,6 +51,16 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                       <div className={appStyles.placeholderImage}>No image</div>
                     )}
                   </Link>
+                  {(() => {
+                    const recipeId = String(recipe.recipeId || recipe.id || '').trim();
+                    const favoriteActive = savedRecipes.some(
+                      (item) => String(item.id) === recipeId && Boolean(item.isMyRecipe)
+                    );
+                    const wantToTryActive = wantToTry.some(
+                      (item) => String(item.id) === recipeId && Boolean(item.isMyRecipe)
+                    );
+
+                    return (
                   <div className={styles.myRecipeActions}>
                     <Tooltip title="Edit recipe" arrow>
                       <span>
@@ -71,6 +85,32 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                         </IconButton>
                       </span>
                     </Tooltip>
+                    <Tooltip title="Favorite" arrow>
+                      <span>
+                        <IconButton
+                          className={`${styles.myRecipeActionButton} ${favoriteActive ? styles.myRecipeFavoriteActive : ''}`}
+                          onClick={() => viewModel.toggleMyRecipeSavedStatus(recipeId, 'favorite')}
+                          aria-label="Favorite my recipe"
+                          disabled={!recipeId || !user}
+                        >
+                          <FavoriteIcon />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                    <Tooltip title="Want to try" arrow>
+                      <span>
+                        <IconButton
+                          className={`${styles.myRecipeActionButton} ${wantToTryActive ? styles.myRecipeWantToTryActive : ''}`}
+                          onClick={() => viewModel.toggleMyRecipeSavedStatus(recipeId, 'wantToTry')}
+                          aria-label="Want to try my recipe"
+                          disabled={!recipeId || !user}
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill={wantToTryActive ? 'gold' : 'grey'}>
+                            <path d="M177-560q14-36 4.5-64T149-680q-33-40-43.5-75.5T102-840h78q-8 38-2.5 62t28.5 52q38 46 48.5 81.5t.5 84.5h-78Zm160 0q14-36 5-64t-32-56q-33-40-44-75.5t-4-84.5h78q-8 38-2.5 62t28.5 52q38 46 48.5 81.5t.5 84.5h-78Zm160 0q14-36 5-64t-32-56q-33-40-44-75.5t-4-84.5h78q-8 38-2.5 62t28.5 52q38 46 48.5 81.5t.5 84.5h-78ZM200-160q-50 0-85-35t-35-85v-200h561q5-34 27-59.5t54-36.5l185-62 25 76-185 62q-12 4-19.5 14.5T720-462v182q0 50-35 85t-85 35H200Zm0-80h400q17 0 28.5-11.5T640-280v-120H160v120q0 17 11.5 28.5T200-240Zm200-80Z" />
+                          </svg>
+                        </IconButton>
+                      </span>
+                    </Tooltip>
                     <Tooltip title="Save to my folder" arrow>
                       <span>
                         <IconButton
@@ -83,6 +123,8 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                       </span>
                     </Tooltip>
                   </div>
+                    );
+                  })()}
                 </div>
               ))}
             </div>
@@ -100,7 +142,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                 id: recipe.id,
                 title: recipe.title,
                 image: recipe.image,
-                href: `/recipe/${recipe.id}`,
+                href: recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`,
               }))}
               renderFooter={(item) => {
                 const matchedRecipe = savedRecipes.find((recipe) => String(recipe.id) === String(item.id));
@@ -111,6 +153,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                     recipeId={matchedRecipe.id}
                     userRating={matchedRecipe.spoonacularScore}
                     cookTime={matchedRecipe.readyInMinutes}
+                    isMyRecipe={Boolean(matchedRecipe.isMyRecipe)}
                   />
                 );
               }}
@@ -124,7 +167,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                 id: recipe.id,
                 title: recipe.title,
                 image: recipe.image,
-                href: `/recipe/${recipe.id}`,
+                href: recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`,
               }))}
               renderFooter={(item) => {
                 const matchedRecipe = wantToTry.find((recipe) => String(recipe.id) === String(item.id));
@@ -135,6 +178,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                     recipeId={matchedRecipe.id}
                     userRating={matchedRecipe.spoonacularScore}
                     cookTime={matchedRecipe.readyInMinutes}
+                    isMyRecipe={Boolean(matchedRecipe.isMyRecipe)}
                   />
                 );
               }}

@@ -7,8 +7,10 @@ import { useAuth } from '../../app/AuthContext'
 import type { RecipeRatingProps, UserFolder } from './types';
 import styles from './styles.module.scss';
 
-export default function RecipeRating({ recipeId, userRating = 0, cookTime = 0, isMyRecipe = false }: RecipeRatingProps) {
-  const [rating, setRating] = useState<number | null>(userRating / 100 * 5 || null);
+export default function RecipeRating({ recipeId, userRating, cookTime = 0, isMyRecipe = false }: RecipeRatingProps) {
+  const [rating, setRating] = useState<number | null>(
+    typeof userRating === 'number' ? userRating / 100 * 5 : null
+  );
   const [liked, setLiked] = useState(false)
   const [wantToTry, setWantToTry] = useState(false)
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
@@ -25,12 +27,12 @@ export default function RecipeRating({ recipeId, userRating = 0, cookTime = 0, i
   };
 
   const handleLike = () => {
-    addRecipeToUser(recipeId, "favorite")
+    addRecipeToUser(recipeId, "favorite", undefined, { isMyRecipe })
     setLiked(!liked)
     clearSavedRecipesCache();
   }
   const handleWantToTry = () => {
-    addRecipeToUser(recipeId, "wantToTry")
+    addRecipeToUser(recipeId, "wantToTry", undefined, { isMyRecipe })
     setWantToTry(!wantToTry)
     clearSavedRecipesCache();
   }
@@ -85,10 +87,10 @@ export default function RecipeRating({ recipeId, userRating = 0, cookTime = 0, i
 
     const fetchData = async () => {
       try {
-        const data = await getUserRecipeById(recipeId);
+        const data = await getUserRecipeById(recipeId, { isMyRecipe });
         if (data) {
-          setLiked(data.favorite);
-          setWantToTry(data.wantToTry);
+          setLiked(Boolean(data.favorite));
+          setWantToTry(Boolean(data.wantToTry));
           setRating(data.rating);
         }
       } catch (error) {
@@ -96,16 +98,16 @@ export default function RecipeRating({ recipeId, userRating = 0, cookTime = 0, i
       }
     };
     fetchData();
-  }, [recipeId, user, getUserRecipeById]);
+  }, [recipeId, user, getUserRecipeById, isMyRecipe]);
 
   return (
     <div className={styles.container}>
       <div className={styles.group}>
-          <Rating value={rating} readOnly />
-        <div className={styles.cookTime}>
+          {rating !== null && <Rating value={rating} readOnly />}
+        {cookTime > 0 && <div className={styles.cookTime}>
           <Timer style={{ color: 'grey' }}/>
           <span>{cookTime} min</span>
-        </div>
+        </div>}
       </div>
       <div className={styles.group}>
         <Tooltip title={actionsDisabled ? "Login to save recipes" : "Save to my recipes"} arrow>

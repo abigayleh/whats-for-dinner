@@ -4,27 +4,30 @@ import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, whe
 import { auth, db } from '../firebaseConfig';
 
 export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
-  const addRecipeToUser = async (recipeId, recipeType, ratingValue) => {
+  const addRecipeToUser = async (recipeId, recipeType, ratingValue, options = {}) => {
     const user = auth.currentUser;
+    const { isMyRecipe = false } = options;
 
     if (user) {
       try {
         const userId = user.uid;
-        const docId = `${userId}_${recipeId}`;
+        const normalizedRecipeId = String(recipeId);
+        const docId = `${userId}_${isMyRecipe ? `my_${normalizedRecipeId}` : normalizedRecipeId}`;
         const recipeRef = doc(db, 'userRecipes', docId);
 
         const recipeSnap = await getDoc(recipeRef);
-        let existingData = { favorite: false, wantToTry: false, rating: null };
+        let existingData = { favorite: false, wantToTry: false, rating: null, isMyRecipe: Boolean(isMyRecipe) };
 
         if (recipeSnap.exists()) {
           existingData = recipeSnap.data();
         }
         const updatedData = {
           userId,
-          recipeId,
+          recipeId: normalizedRecipeId,
           favorite: recipeType === 'favorite' ? !existingData.favorite : existingData.favorite,
           wantToTry: recipeType === 'wantToTry' ? !existingData.wantToTry : existingData.wantToTry,
           rating: recipeType === 'rating' ? ratingValue : existingData.rating,
+          isMyRecipe: Boolean(isMyRecipe),
         };
 
         await setDoc(recipeRef, updatedData);
@@ -36,12 +39,15 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
     }
   };
 
-  const getUserRecipeById = async (recipeId) => {
+  const getUserRecipeById = async (recipeId, options = {}) => {
     const user = auth.currentUser;
+    const { isMyRecipe = false } = options;
 
     if (user) {
       try {
-        const userRecipeRef = doc(db, 'userRecipes', `${user.uid}_${recipeId}`);
+        const normalizedRecipeId = String(recipeId);
+        const docId = `${user.uid}_${isMyRecipe ? `my_${normalizedRecipeId}` : normalizedRecipeId}`;
+        const userRecipeRef = doc(db, 'userRecipes', docId);
         const docSnap = await getDoc(userRecipeRef);
 
         if (docSnap.exists()) {
