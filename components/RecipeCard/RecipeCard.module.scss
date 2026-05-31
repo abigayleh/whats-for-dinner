@@ -1,0 +1,143 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px rgba(31, 36, 33, 0.06);
+  transition: all 0.2s ease;
+
+  &:hover {
+    box-shadow: 0 8px 16px rgba(31, 36, 33, 0.12);
+    transform: translateY(-2px);
+  }
+}
+
+.card.compact {
+  box-shadow: none;
+  border: none;
+  background: transparent;
+
+  &:hover {
+    box-shadow: none;
+    transform: none;
+  }
+}
+
+.imageContainer {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 450 / 320;
+  overflow: hidden;
+  background: var(--surface-alt);
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.imagePlaceholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #f0f0f0 0%, #e0e0e0 100%);
+  color: #999;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 12px;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #22302a;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.footer {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding: 0 12px 12px;
+}
+
+.actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+
+  .card:hover & {
+    opacity: 1;
+  }
+}
+
+.cardLink {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+
+  &:focus-visible {
+    outline: 2px solid #1f4f49;
+    outline-offset: 2px;
+  }
+}
+
+.cardButton {
+  all: unset;
+  cursor: pointer;
+  display: block;
+  text-align: left;
+  height: 100%;
+
+  &:focus-visible {
+    outline: 2px solid #1f4f49;
+    outline-offset: 2px;
+  }
+
+  &:active .card {
+    transform: scale(0.98);
+  }
+}
+
+@media (max-width: 640px) {
+  .imageContainer {
+    aspect-ratio: 450 / 280;
+  }
+
+  .title {
+    font-size: 14px;
+  }
+
+  .content {
+    padding: 10px;
+  }
+
+  .footer {
+    padding: 0 10px 10px;
+  }
+}

@@ -461,6 +461,107 @@ function extractMetaContent(html: string, property: string): string {
   return asNonEmptyString(match?.[1]);
 }
 
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function decodeBundleString(value: string): string {
+  return value
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_match, hex) => String.fromCharCode(Number.parseInt(hex, 16)))
+    .replace(/\\n/g, '\n')
+    .replace(/\\r/g, '\r')
+    .replace(/\\t/g, '\t')
+    .replace(/\\"/g, '"')
+    .replace(/\\\\/g, '\\');
+}
+
+function parseRecipeFromSpaBundle(bundle: string, recipeName: string, baseUrl: URL): RecipeImportResult | null {
+  if (!recipeName) return null;
+
+  const normalizedTarget = recipeName.trim().toLowerCase();
+  if (!normalizedTarget) return null;
+
+  const recipeEntryPattern = /name:"((?:\\.|[^"\\])*)",title:"(?:\\.|[^"\\])*",image:"((?:\\.|[^"\\])*)",ingrediants:\[([\s\S]*?)\],steps:\[([\s\S]*?)\](?=,\{id:|\}\]|\]\}|$)/g;
+
+  let match: RegExpExecArray | null;
+  while ((match = recipeEntryPattern.exec(bundle)) !== null) {
+    const rawName = match[1] || '';
+    const rawImage = match[2] || '';
+    const rawIngredients = match[3] || '';
+    const rawSteps = match[4] || '';
+
+    const decodedName = decodeBundleString(rawName).trim();
+    if (!decodedName || decodedName.toLowerCase() !== normalizedTarget) {
+      continue;
+    }
+
+    const ingredientPattern = /\{name:"((?:\\.|[^"\\])*)",quantity:"((?:\\.|[^"\\])*)"\}/g;
+    const ingredients: ParsedIngredient[] = [];
+    let ingredientMatch: RegExpExecArray | null;
+    while ((ingredientMatch = ingredientPattern.exec(rawIngredients)) !== null) {
+      const ingredientName = decodeBundleString(ingredientMatch[1] || '').trim();
+      const quantityText = decodeBundleString(ingredientMatch[2] || '').trim();
+      const line = [quantityText, ingredientName].filter(Boolean).join(' ').trim();
+      if (!line) continue;
+      const parsed = parseIngredientLine(line);
+      if (parsed.name) ingredients.push(parsed);
+    }
+
+    const stepPattern = /"((?:\\.|[^"\\])*)"/g;
+    const steps: string[] = [];
+    let stepMatch: RegExpExecArray | null;
+    while ((stepMatch = stepPattern.exec(rawSteps)) !== null) {
+      const decodedStep = decodeBundleString(stepMatch[1] || '').trim();
+      if (decodedStep) steps.push(decodedStep);
+    }
+
+    const decodedImage = decodeBundleString(rawImage).trim();
+    const imageUrl = decodedImage
+      ? /^https?:\/\//i.test(decodedImage)
+        ? decodedImage
+        : new URL(decodedImage.replace(/^\/+/, ''), `${baseUrl.origin}/`).toString()
+      : '';
+
+    return {
+      title: decodedName,
+      imageUrl,
+      ingredients: ingredients.slice(0, 80),
+      steps: Array.from(new Set(steps)).slice(0, 60),
+    };
+  }
+
+  return null;
+}
+
+async function importFromSpaAppShell(parsedUrl: URL, html: string): Promise<RecipeImportResult | null> {
+  const recipeName = asNonEmptyString(parsedUrl.searchParams.get('recipe'));
+  if (!recipeName) return null;
+
+  const scriptMatch = html.match(/<script[^>]+src=["']([^"']*\/static\/js\/main\.[^"']+\.js)["'][^>]*>/i);
+  const scriptSrc = asNonEmptyString(scriptMatch?.[1]);
+  if (!scriptSrc) return null;
+
+  let bundleUrl: URL;
+  try {
+    bundleUrl = new URL(scriptSrc, parsedUrl);
+  } catch {
+    return null;
+  }
+
+  const bundleResponse = await fetch(bundleUrl.toString(), {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (compatible; ForkYeahRecipeImporter/1.0)',
+      Accept: 'application/javascript,text/javascript,*/*',
+    },
+    cache: 'no-store',
+  });
+
+  if (!bundleResponse.ok) return null;
+
+  const bundle = await bundleResponse.text();
+  return parseRecipeFromSpaBundle(bundle, recipeName, parsedUrl);
+}
+
 function importFromExtractedText(ocrText: string, imageDataUrl = ''): RecipeImportResult {
   const parsed = parseRecipeFromTextChunks(ocrText, '', imageDataUrl);
 
@@ -501,6 +602,13 @@ async function importFromUrl(url: string): Promise<RecipeImportResult> {
   const imageFromMeta = extractMetaContent(html, 'og:image');
   const textLines = cleanHtmlToLines(html);
   const parsedFromChunks = parseRecipeFromTextChunks(textLines.join('\n'), titleFromMeta, imageFromMeta);
+
+  if (!parsedFromChunks.title && parsedFromChunks.ingredients.length === 0 && parsedFromChunks.steps.length === 0) {
+    const parsedFromSpaBundle = await importFromSpaAppShell(parsedUrl, html);
+    if (parsedFromSpaBundle) {
+      return parsedFromSpaBundle;
+    }
+  }
 
   if (!parsedFromChunks.title && parsedFromChunks.ingredients.length === 0 && parsedFromChunks.steps.length === 0) {
     throw new Error('Could not parse ingredients or instructions from this page.');

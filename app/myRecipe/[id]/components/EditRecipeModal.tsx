@@ -2,7 +2,9 @@
 
 import Image from 'next/image';
 import { Modal } from '@mui/material';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import type { EditRecipeModalProps } from './types';
+import type { EditableIngredient } from '../hooks/types';
 import styles from '../styles.module.scss';
 
 export default function EditRecipeModal({
@@ -13,8 +15,10 @@ export default function EditRecipeModal({
   onImageChange,
   onAddIngredient,
   onRemoveIngredient,
+  onEditIngredient,
   onAddStep,
   onRemoveStep,
+  onEditStep,
   onSave,
 }: EditRecipeModalProps) {
   return (
@@ -71,11 +75,50 @@ export default function EditRecipeModal({
               </select>
               <button type="button" onClick={onAddIngredient}>Add</button>
             </div>
-            <ul>
+            <ul className={styles.editableList}>
               {form.editIngredients.map((ingredient, index) => (
-                <li key={`${ingredient.name}-${index}`}>
-                  {ingredient.name} - {ingredient.quantity} {ingredient.measurement}
-                  <button type="button" onClick={() => onRemoveIngredient(index)}>❌</button>
+                <li key={`${ingredient.name}-${index}`} className={styles.editIngredientRow}>
+                  <input
+                    type="text"
+                    value={ingredient.name}
+                    onChange={(event) =>
+                      onEditIngredient(index, { ...ingredient, name: event.target.value })
+                    }
+                    placeholder="Ingredient name"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={ingredient.quantity}
+                    onChange={(event) =>
+                      onEditIngredient(index, { ...ingredient, quantity: Number(event.target.value) || 0 })
+                    }
+                    placeholder="Qty"
+                  />
+                  <select
+                    value={ingredient.measurement}
+                    onChange={(event) =>
+                      onEditIngredient(index, { ...ingredient, measurement: event.target.value })
+                    }
+                  >
+                    <option value="cups">cups</option>
+                    <option value="tablespoons">tablespoons</option>
+                    <option value="teaspoons">teaspoons</option>
+                    <option value="grams">grams</option>
+                    <option value="ml">ml</option>
+                    <option value="liters">liters</option>
+                    <option value="oz">oz</option>
+                    <option value="lbs">lbs</option>
+                    <option value="whole">whole</option>
+                  </select>
+                  <button
+                    type="button"
+                    className={styles.removeIconButton}
+                    onClick={() => onRemoveIngredient(index)}
+                    aria-label="Remove ingredient"
+                  >
+                    <DeleteOutlineIcon fontSize="small" />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -89,11 +132,22 @@ export default function EditRecipeModal({
               />
               <button type="button" onClick={onAddStep}>Add</button>
             </div>
-            <ul>
+            <ul className={styles.editableList}>
               {form.editSteps.map((step, index) => (
-                <li key={`${step}-${index}`}>
-                  {step}
-                  <button type="button" onClick={() => onRemoveStep(index)}>❌</button>
+                <li key={`${step}-${index}`} className={styles.editStepRow}>
+                  <textarea
+                    value={step}
+                    onChange={(event) => onEditStep(index, event.target.value)}
+                    placeholder="Step"
+                  />
+                  <button
+                    type="button"
+                    className={styles.removeIconButton}
+                    onClick={() => onRemoveStep(index)}
+                    aria-label="Remove step"
+                  >
+                    <DeleteOutlineIcon fontSize="small" />
+                  </button>
                 </li>
               ))}
             </ul>

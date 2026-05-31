@@ -169,9 +169,13 @@
 .folderActions {
   display: flex;
   gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  width: fit-content;
+  max-width: 100%;
 }
 
-.folderEditButton {
+.folderButton {
   padding: 8px 12px;
   border: 1px solid var(--brand);
   background: var(--brand);
@@ -181,6 +185,7 @@
   cursor: pointer;
   transition: all 0.2s ease;
   font-size: 13px;
+  text-wrap: nowrap;
 
   &:hover:not(:disabled) {
     background: var(--brand-strong);
@@ -202,6 +207,7 @@
   cursor: pointer;
   transition: all 0.2s ease;
   font-size: 13px;
+  white-space: nowrap;
 
   &:hover:not(:disabled) {
     background: #f87171;
@@ -405,12 +411,14 @@
   }
 
   .folderActions {
-    width: 100%;
+    width: fit-content;
+    max-width: 100%;
   }
 
+  .folderAddButton,
   .folderEditButton,
   .folderDeleteButton {
-    flex: 1;
+    flex: 0 1 auto;
   }
 
   .myRecipeActions {

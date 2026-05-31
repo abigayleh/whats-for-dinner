@@ -1,8 +1,7 @@
 "use client";
 
 import Image from 'next/image';
-import Link from 'next/link';
-import RecipeRating from './RecipeRating/RecipeRating';
+import RecipeCard from './RecipeCard/RecipeCard';
 import type { BrowseRecipesContentProps } from '../app/components/types';
 import styles from '../app/styles.module.scss';
 
@@ -22,13 +21,18 @@ export default function BrowseRecipesContent({
       ) : (
         <div className={styles.cardsGrid}>
           {recipeList.map((recipe) => (
-            <div key={recipe.id} className={styles.recipeCard}>
-              <Link href={`/recipe/${recipe.id}`}>
-                <h2>{recipe.title}</h2>
-                <Image src={recipe.image} alt={recipe.title} width={450} height={320} />
-              </Link>
-              <RecipeRating recipeId={recipe.id} userRating={recipe.spoonacularScore} cookTime={recipe.readyInMinutes} />
-            </div>
+            <RecipeCard
+              key={recipe.id}
+              recipe={{
+                id: recipe.id,
+                title: recipe.title,
+                image: recipe.image,
+              }}
+              href={`/recipe/${recipe.id}`}
+              showRating
+              userRating={recipe.spoonacularScore}
+              cookTime={recipe.readyInMinutes}
+            />
           ))}
         </div>
       )}

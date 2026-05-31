@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import React, { useState, useEffect } from 'react';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {useFieldArray, useForm} from 'react-hook-form'
 import { useAuth } from '../AuthContext';
 import type { RecipeFormData } from './types';
@@ -18,7 +18,9 @@ export default function RecipePage() {
   const [importStatus, setImportStatus] = useState('');
   const [importError, setImportError] = useState('');
   const router = useRouter();
-  const { user, addMyRecipe } = useAuth();
+  const searchParams = useSearchParams();
+  const { user, addMyRecipe, addRecipeToFolder } = useAuth();
+  const folderIdFromQuery = (searchParams.get('folderId') || '').trim();
   
   const {register, handleSubmit, control, watch, setValue} = useForm<RecipeFormData>({
     defaultValues: {
@@ -273,7 +275,7 @@ export default function RecipePage() {
   const onSubmit = async (data: RecipeFormData) => {
     setIsSaving(true);
     try {
-      await addMyRecipe({
+      const createdRecipe = await addMyRecipe({
         name: data.title,
         imageUrl: imagePreview || "",
         ingredients: data.ingredients.map((ingredient) => ({
@@ -284,8 +286,18 @@ export default function RecipePage() {
         steps: data.steps.map((step) => step.value),
       });
 
+      if (folderIdFromQuery && createdRecipe?.recipeId) {
+        await addRecipeToFolder(folderIdFromQuery, {
+          recipeId: String(createdRecipe.recipeId),
+          isMyRecipe: true,
+        });
+      }
+
       if (typeof window !== 'undefined' && user?.uid) {
         sessionStorage.removeItem(`savedRecipesCache:${user.uid}`);
+        if (folderIdFromQuery) {
+          sessionStorage.setItem(`savedRecipesAccordion:${user.uid}`, `folder:${folderIdFromQuery}`);
+        }
       }
 
       router.push('/savedRecipes');
@@ -433,7 +445,11 @@ export default function RecipePage() {
             <ul className={styles.editableList}>
               {stepFields.map((item, index) => (
                 <li key={item.id} className={styles.stepRow}>
-                  <span>{item.value}</span>
+                  <textarea
+                    placeholder="Step"
+                    defaultValue={item.value}
+                    {...register(`steps.${index}.value` as const)}
+                  />
                   <button
                     type="button"
                     className={styles.removeIconButton}

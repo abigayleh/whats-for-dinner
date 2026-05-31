@@ -124,6 +124,18 @@ export function useMyRecipePage(recipeId: string) {
     setEditSteps((prev) => prev.filter((_step, i) => i !== index));
   };
 
+  const editEditIngredient = (index: number, updatedIngredient: EditableIngredient) => {
+    setEditIngredients((prev) =>
+      prev.map((ingredient, i) => (i === index ? updatedIngredient : ingredient))
+    );
+  };
+
+  const editEditStep = (index: number, newValue: string) => {
+    setEditSteps((prev) =>
+      prev.map((step, i) => (i === index ? newValue : step))
+    );
+  };
+
   const handleSaveEdit = async () => {
     if (!recipe) return;
 
@@ -182,8 +194,10 @@ export function useMyRecipePage(recipeId: string) {
     handleEditImageChange,
     addEditIngredient,
     removeEditIngredient,
+    editEditIngredient,
     addEditStep,
     removeEditStep,
+    editEditStep,
     handleSaveEdit,
     handleConfirmDelete,
     editForm: {

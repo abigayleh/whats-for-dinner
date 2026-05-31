@@ -5,11 +5,13 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "spoonacular.com",
+        hostname: "**",
+        pathname: "**",
       },
       {
-        protocol: "https",
-        hostname: "img.spoonacular.com",
+        protocol: "http",
+        hostname: "**",
+        pathname: "**",
       },
     ],
   },

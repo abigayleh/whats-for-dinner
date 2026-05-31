@@ -25,8 +25,10 @@ export default function MyRecipePage() {
     handleEditImageChange,
     addEditIngredient,
     removeEditIngredient,
+    editEditIngredient,
     addEditStep,
     removeEditStep,
+    editEditStep,
     handleSaveEdit,
     handleConfirmDelete,
     editForm,
@@ -65,8 +67,10 @@ export default function MyRecipePage() {
         onImageChange={handleEditImageChange}
         onAddIngredient={addEditIngredient}
         onRemoveIngredient={removeEditIngredient}
+        onEditIngredient={editEditIngredient}
         onAddStep={addEditStep}
         onRemoveStep={removeEditStep}
+        onEditStep={editEditStep}
         onSave={handleSaveEdit}
       />
 

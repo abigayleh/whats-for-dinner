@@ -219,6 +219,14 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background: #fbfdfb;
+
+  textarea {
+    border: none;
+    background: transparent;
+    padding: 0;
+    min-height: auto;
+    resize: vertical;
+  }
 }
 
 .removeIconButton {

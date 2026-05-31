@@ -4,7 +4,7 @@ import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import StarOutlineIcon from '@mui/icons-material/StarOutline';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import RecipeTiles from './RecipeTiles';
+import RecipeCard from '../../components/RecipeCard/RecipeCard';
 import appStyles from '../styles.module.scss';
 import styles from '../savedRecipes/styles.module.scss';
 
@@ -171,11 +171,22 @@ export default function SavedRecipesPickerSection({
         ) : (
           <>
             <h2 className={appStyles.sectionTitle} style={compactTitleStyle}>{activeTitle}</h2>
-            <RecipeTiles
-              items={activeRecipes}
-              emptyText={activeSection.startsWith('folder:') ? 'No recipes in this folder.' : 'No recipes available in this section.'}
-              onSelect={onSelectRecipe}
-            />
+            {activeRecipes.length === 0 ? (
+              <div className={appStyles.emptyState}>
+                {activeSection.startsWith('folder:') ? 'No recipes in this folder.' : 'No recipes available in this section.'}
+              </div>
+            ) : (
+              <div className={appStyles.cardsGrid}>
+                {activeRecipes.map((recipe) => (
+                  <RecipeCard
+                    key={recipe.id}
+                    recipe={recipe}
+                    onClick={onSelectRecipe}
+                    compact
+                  />
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>

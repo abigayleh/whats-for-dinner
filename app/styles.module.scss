@@ -180,35 +180,6 @@
   margin: 0 auto;
 }
 
-.recipeCard {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 14px;
-  box-shadow: 0 12px 24px rgba(31, 36, 33, 0.08);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-
-  h2 {
-    text-align: center;
-    font-size: 18px;
-    font-weight: 700;
-    margin-bottom: 10px;
-    color: #22302a;
-  }
-
-  img {
-    width: 100%;
-    height: auto;
-    border-radius: 12px;
-    display: block;
-  }
-
-  &:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 18px 28px rgba(31, 36, 33, 0.13);
-  }
-}
-
 .infiniteLoadAnchor {
   width: 100%;
   height: 1px;
@@ -287,15 +258,6 @@
   .cardsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-  }
-
-  .recipeCard {
-    padding: 10px;
-
-    h2 {
-      font-size: 16px;
-      margin-bottom: 8px;
-    }
   }
 
   .filterActions {

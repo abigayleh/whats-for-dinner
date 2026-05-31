@@ -32,8 +32,10 @@ export interface EditRecipeModalProps {
   onImageChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onAddIngredient: () => void;
   onRemoveIngredient: (index: number) => void;
+  onEditIngredient: (index: number, updatedIngredient: EditableIngredient) => void;
   onAddStep: () => void;
   onRemoveStep: (index: number) => void;
+  onEditStep: (index: number, newValue: string) => void;
   onSave: () => void;
 }
 
