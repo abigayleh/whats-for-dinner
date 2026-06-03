@@ -369,9 +369,12 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         const recipeId = recipeData.recipeId || `${Date.now()}`;
         const docId = `${userId}_${recipeId}`;
         const recipeRef = doc(db, 'recipes', docId);
+        const parsedServings = Number(recipeData?.servings);
+        const servings = Number.isFinite(parsedServings) ? Math.max(1, Math.floor(parsedServings)) : 2;
 
         await setDoc(recipeRef, {
           ...recipeData,
+          servings,
           recipeId,
           userId,
         }, { merge: true });

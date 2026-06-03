@@ -3,7 +3,6 @@
 import React from 'react';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
-import RecipeRating from '../../../components/RecipeRating/RecipeRating';
 import BackButton from '../../../components/BackButton/BackButton';
 import RecipeIngredientsCard from './components/RecipeIngredientsCard';
 import { useRecipeDetails } from './hooks/useRecipeDetails';
@@ -29,7 +28,6 @@ export default function RecipePage() {
         <div className={styles.hero}>
           <div className={styles.imageCard}>
             <Image src={recipe.image} alt={recipe.title} width={550} height={380} />
-            <RecipeRating recipeId={recipe.id} userRating={recipe.spoonacularScore} cookTime={recipe.readyInMinutes} />
           </div>
           <RecipeIngredientsCard
             recipe={recipe}

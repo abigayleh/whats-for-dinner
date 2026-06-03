@@ -35,6 +35,7 @@ export interface SavedRecipesHookState {
   removingFolderRecipeKey: string | null;
   expandedPanel: string | false;
   folderSearch: string;
+  recipeSearch: string;
   folderSort: FolderSortOption;
   editRecipeId: string;
   editTitle: string;
@@ -52,6 +53,7 @@ export interface SavedRecipesHookState {
 
 export interface SavedRecipesHookActions {
   setFolderSearch: (value: string) => void;
+  setRecipeSearch: (value: string) => void;
   setFolderSort: (value: FolderSortOption) => void;
   setExpandedPanelWithCache: (value: string | false) => void;
   setIsCreateFolderOpen: (value: boolean) => void;

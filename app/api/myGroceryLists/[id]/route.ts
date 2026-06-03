@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
+  deleteDoc,
   doc,
   getDoc,
   getFirestore,
@@ -74,5 +75,29 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   } catch (error) {
     console.error('Error updating grocery list:', error);
     return NextResponse.json({ error: 'Failed to update grocery list.' }, { status: 500 });
+  }
+}
+
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { id: rawId } = await params;
+    const id = String(rawId || '').trim();
+
+    if (!id) {
+      return NextResponse.json({ error: 'Missing grocery list id.' }, { status: 400 });
+    }
+
+    const docRef = doc(db, 'groceryLists', id);
+    const snapshot = await getDoc(docRef);
+
+    if (!snapshot.exists()) {
+      return NextResponse.json({ error: 'Grocery list not found.' }, { status: 404 });
+    }
+
+    await deleteDoc(docRef);
+    return NextResponse.json({ success: true }, { status: 200 });
+  } catch (error) {
+    console.error('Error deleting grocery list:', error);
+    return NextResponse.json({ error: 'Failed to delete grocery list.' }, { status: 500 });
   }
 }

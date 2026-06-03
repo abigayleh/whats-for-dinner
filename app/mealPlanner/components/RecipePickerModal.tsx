@@ -25,10 +25,15 @@ export default function RecipePickerModal({
 }: RecipePickerModalProps) {
   const [activeSection, setActiveSection] = useState<string>('myRecipes');
   const [folderSearch, setFolderSearch] = useState('');
+  const [recipeSearch, setRecipeSearch] = useState('');
   const [folderSort, setFolderSort] = useState<'newest' | 'a-z' | 'mostRecipes'>('newest');
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setFolderSearch('');
+      setRecipeSearch('');
+      return;
+    }
 
     if (pickerTab === 'folders') {
       const firstFolder = folderGroups[0];
@@ -68,6 +73,7 @@ export default function RecipePickerModal({
           loading={loading}
           activeSection={activeSection}
           folderSearch={folderSearch}
+          recipeSearch={recipeSearch}
           folderSort={folderSort}
           myRecipeOptions={myRecipeOptions}
           favoriteOptions={favoriteOptions}
@@ -75,6 +81,7 @@ export default function RecipePickerModal({
           folderGroups={folderGroups}
           onActiveSectionChange={handleSectionChange}
           onFolderSearchChange={setFolderSearch}
+          onRecipeSearchChange={setRecipeSearch}
           onFolderSortChange={setFolderSort}
           onSelectRecipe={onSelectRecipe}
           compact

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { useAuth } from '../AuthContext';
 import styles from './styles.module.scss';
 
@@ -22,6 +23,7 @@ export default function MyGroceryListsPage() {
   const [lists, setLists] = useState<GroceryListRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [deletingListId, setDeletingListId] = useState<string | null>(null);
 
   useEffect(() => {
     const hydrateLists = async () => {
@@ -63,6 +65,31 @@ export default function MyGroceryListsPage() {
     hydrateLists();
   }, [user?.uid, getFamilyUserIdsForCurrentUser]);
 
+  const handleDeleteList = async (listId: string) => {
+    const normalizedListId = String(listId || '').trim();
+    if (!normalizedListId || deletingListId) return;
+
+    setDeletingListId(normalizedListId);
+    setError('');
+
+    try {
+      const response = await fetch(`/api/myGroceryLists/${encodeURIComponent(normalizedListId)}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete grocery list.');
+      }
+
+      setLists((prev) => prev.filter((list) => list.id !== normalizedListId));
+    } catch (requestError) {
+      console.error('Failed to delete grocery list:', requestError);
+      setError('Could not delete grocery list. Please try again.');
+    } finally {
+      setDeletingListId(null);
+    }
+  };
+
   return (
     <div className={styles.page}>
       <section className={styles.panel}>
@@ -79,11 +106,23 @@ export default function MyGroceryListsPage() {
         ) : (
           <div className={styles.listGrid}>
             {lists.map((list) => (
-              <Link key={list.id} href={`/myGroceryLists/${list.id}`} className={styles.listCardLink}>
-                <article className={styles.listCard}>
+              <article key={list.id} className={styles.listCard}>
+                <Link href={`/myGroceryLists/${list.id}`} className={styles.listCardLink}>
                   <h2 className={styles.listName}>{list.name}</h2>
-                </article>
-              </Link>
+                </Link>
+                <button
+                  type="button"
+                  className={styles.deleteButton}
+                  onClick={() => {
+                    void handleDeleteList(list.id);
+                  }}
+                  disabled={Boolean(deletingListId)}
+                  aria-label={`Delete ${list.name}`}
+                  title="Delete grocery list"
+                >
+                  <DeleteOutlineIcon fontSize="small" />
+                </button>
+              </article>
             ))}
           </div>
         )}

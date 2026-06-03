@@ -42,7 +42,7 @@ export function useRecipePicker({
     try {
       const familyUserIds = await getFamilyUserIdsForCurrentUser();
       const normalizedFamilyUserIds = Array.from(new Set(
-        (Array.isArray(familyUserIds) ? familyUserIds : [])
+        [currentUserId, ...(Array.isArray(familyUserIds) ? familyUserIds : [])]
           .map((id) => String(id || '').trim())
           .filter((id) => id.length > 0)
       ));
@@ -53,7 +53,7 @@ export function useRecipePicker({
       }
 
       const params = new URLSearchParams({ userIds: normalizedFamilyUserIds.join(',') });
-      const mealPlansResponse = await fetch(`/mealPlans?${params.toString()}`);
+      const mealPlansResponse = await fetch(`/api/mealPlans?${params.toString()}`);
       if (!mealPlansResponse.ok) {
         throw new Error('Failed to load meal plans.');
       }
@@ -316,7 +316,7 @@ export function useRecipePicker({
         : activeMealCell.mealType.toLowerCase();
 
       try {
-        const response = await fetch('/mealPlans', {
+        const response = await fetch('/api/mealPlans', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -365,7 +365,7 @@ export function useRecipePicker({
     }
 
     try {
-      const response = await fetch(`/mealPlans?id=${encodeURIComponent(mealPlanId)}`, {
+      const response = await fetch(`/api/mealPlans?id=${encodeURIComponent(mealPlanId)}`, {
         method: 'DELETE',
       });
 

@@ -25,6 +25,7 @@ export default function RecipePage() {
   const {register, handleSubmit, control, watch, setValue} = useForm<RecipeFormData>({
     defaultValues: {
       title: "",
+      servings: 2,
       image: null,
       ingredients: [],
       steps: [],
@@ -64,6 +65,7 @@ export default function RecipePage() {
 
   const applyImportedRecipe = (payload: {
     title?: string;
+    servings?: number;
     imageUrl?: string;
     ingredients?: Array<{ name?: string; quantity?: number; unit?: string }>;
     steps?: string[];
@@ -74,6 +76,10 @@ export default function RecipePage() {
 
     if (payload.imageUrl?.trim()) {
       setImagePreview(payload.imageUrl.trim());
+    }
+
+    if (Number.isFinite(payload.servings)) {
+      setValue('servings', Math.max(1, Math.floor(Number(payload.servings))));
     }
 
     if (Array.isArray(payload.ingredients) && payload.ingredients.length > 0) {
@@ -277,6 +283,7 @@ export default function RecipePage() {
     try {
       const createdRecipe = await addMyRecipe({
         name: data.title,
+        servings: Number.isFinite(data.servings) ? Math.max(1, Math.floor(data.servings)) : 2,
         imageUrl: imagePreview || "",
         ingredients: data.ingredients.map((ingredient) => ({
           name: ingredient.name,
@@ -346,6 +353,15 @@ export default function RecipePage() {
               {importError ? <p className={styles.importError}>{importError}</p> : null}
             </div>
             <input type="text" placeholder="Recipe Title" {...register("title")} />
+            <label htmlFor="recipe-servings">Number of servings</label>
+            <input
+              id="recipe-servings"
+              type="number"
+              min={1}
+              step={1}
+              placeholder="Servings"
+              {...register('servings', { valueAsNumber: true, min: 1 })}
+            />
             <input type="file" accept="image/*" {...register("image")} />
             {imagePreview && (
               <div className={styles.preview}>

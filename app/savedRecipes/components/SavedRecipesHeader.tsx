@@ -10,7 +10,7 @@ import styles from '../styles.module.scss';
 import appStyles from '../../styles.module.scss';
 
 export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProps) {
-  const { folderSearch, folderSort, visibleFolders, activeSection } = viewModel;
+  const { folderSearch, folderSort, recipeSearch, visibleFolders, activeSection } = viewModel;
 
   return (
     <>
@@ -26,6 +26,13 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
           onChange={(event) => viewModel.setFolderSearch(event.target.value)}
           className={styles.folderSearchInput}
           placeholder="Search folders"
+        />
+        <input
+          type="text"
+          value={recipeSearch}
+          onChange={(event) => viewModel.setRecipeSearch(event.target.value)}
+          className={styles.folderSearchInput}
+          placeholder="Search recipes"
         />
         <select
           value={folderSort}

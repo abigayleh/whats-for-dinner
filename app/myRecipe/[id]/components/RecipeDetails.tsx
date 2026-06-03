@@ -35,8 +35,8 @@ export default function RecipeDetails({ recipe, onEdit, onDelete }: RecipeDetail
         </div>
       </div>
 
-      <div>
-        <div className={styles.hero}>
+      <div className={styles.recipeContent}>
+        <div className={styles.recipeImageAndIngredients}>
           <div className={styles.imageCard}>
             {recipe.imageUrl ? (
               <Image src={recipe.imageUrl} alt={recipe.name} width={550} height={380} unoptimized />

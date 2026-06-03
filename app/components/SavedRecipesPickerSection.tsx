@@ -26,6 +26,7 @@ type SavedRecipesPickerSectionProps = {
   loading: boolean;
   activeSection: string;
   folderSearch: string;
+  recipeSearch: string;
   folderSort: FolderSortOption;
   myRecipeOptions: PickerRecipe[];
   favoriteOptions: PickerRecipe[];
@@ -33,6 +34,7 @@ type SavedRecipesPickerSectionProps = {
   folderGroups: PickerFolderGroup[];
   onActiveSectionChange: (section: string) => void;
   onFolderSearchChange: (value: string) => void;
+  onRecipeSearchChange: (value: string) => void;
   onFolderSortChange: (value: FolderSortOption) => void;
   onSelectRecipe: (recipe: PickerRecipe) => void;
   compact?: boolean;
@@ -42,6 +44,7 @@ export default function SavedRecipesPickerSection({
   loading,
   activeSection,
   folderSearch,
+  recipeSearch,
   folderSort,
   myRecipeOptions,
   favoriteOptions,
@@ -49,11 +52,13 @@ export default function SavedRecipesPickerSection({
   folderGroups,
   onActiveSectionChange,
   onFolderSearchChange,
+  onRecipeSearchChange,
   onFolderSortChange,
   onSelectRecipe,
   compact = false,
 }: SavedRecipesPickerSectionProps) {
   const normalizedSearch = folderSearch.trim().toLowerCase();
+  const normalizedRecipeSearch = recipeSearch.trim().toLowerCase();
 
   const visibleFolders = [...folderGroups]
     .filter((folder) => (normalizedSearch ? folder.name.toLowerCase().includes(normalizedSearch) : true))
@@ -79,6 +84,19 @@ export default function SavedRecipesPickerSection({
         : activeSection === 'wantToTry'
           ? wantToTryOptions
           : activeFolder?.recipes || [];
+
+  const allRecipesForSearch = [
+    ...myRecipeOptions,
+    ...favoriteOptions,
+    ...wantToTryOptions,
+    ...folderGroups.flatMap((folder) => folder.recipes),
+  ];
+
+  const filteredRecipes = normalizedRecipeSearch
+    ? allRecipesForSearch.filter((recipe) =>
+        recipe.title.toLowerCase().includes(normalizedRecipeSearch)
+      )
+    : activeRecipes;
 
   const activeTitle =
     activeSection === 'myRecipes'
@@ -106,6 +124,13 @@ export default function SavedRecipesPickerSection({
           onChange={(event) => onFolderSearchChange(event.target.value)}
           className={styles.folderSearchInput}
           placeholder="Search folders"
+        />
+        <input
+          type="text"
+          value={recipeSearch}
+          onChange={(event) => onRecipeSearchChange(event.target.value)}
+          className={styles.folderSearchInput}
+          placeholder="Search recipes"
         />
         <select
           value={folderSort}
@@ -171,13 +196,17 @@ export default function SavedRecipesPickerSection({
         ) : (
           <>
             <h2 className={appStyles.sectionTitle} style={compactTitleStyle}>{activeTitle}</h2>
-            {activeRecipes.length === 0 ? (
+            {filteredRecipes.length === 0 ? (
               <div className={appStyles.emptyState}>
-                {activeSection.startsWith('folder:') ? 'No recipes in this folder.' : 'No recipes available in this section.'}
+                {normalizedRecipeSearch
+                  ? `No recipes found matching "${recipeSearch}".`
+                  : activeSection.startsWith('folder:')
+                    ? 'No recipes in this folder.'
+                    : 'No recipes available in this section.'}
               </div>
             ) : (
               <div className={appStyles.cardsGrid}>
-                {activeRecipes.map((recipe) => (
+                {filteredRecipes.map((recipe) => (
                   <RecipeCard
                     key={recipe.id}
                     recipe={recipe}

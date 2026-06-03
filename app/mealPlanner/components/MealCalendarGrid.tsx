@@ -91,7 +91,6 @@ export default function MealCalendarGrid({
                   {meal ? (
                     <>
                       <Image src={meal.img} width={220} height={140} alt={meal.title} />
-                      <div className={styles.mealCardTitle}>{meal.title}</div>
                       {dateKey && meal.mealPlanId && (
                         <button
                           type="button"

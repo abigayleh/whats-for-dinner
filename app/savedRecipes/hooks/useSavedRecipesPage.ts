@@ -56,6 +56,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const [removingFolderRecipeKey, setRemovingFolderRecipeKey] = useState<string | null>(null);
   const [expandedPanel, setExpandedPanel] = useState<string | false>('');
   const [folderSearch, setFolderSearch] = useState('');
+  const [recipeSearch, setRecipeSearch] = useState('');
   const [folderSort, setFolderSort] = useState<FolderSortOption>('newest');
 
   const [editRecipeId, setEditRecipeId] = useState('');
@@ -69,6 +70,8 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const [stepInput, setStepInput] = useState('');
 
   const normalizedFolderSearch = folderSearch.trim().toLowerCase();
+  const normalizedRecipeSearch = recipeSearch.trim().toLowerCase();
+
   const visibleFolders = [...folders]
     .filter((folder) => {
       if (!normalizedFolderSearch) return true;
@@ -893,6 +896,8 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     removingFolderRecipeKey,
     expandedPanel,
     folderSearch,
+    recipeSearch,
+    setRecipeSearch,
     folderSort,
     editRecipeId,
     editTitle,
