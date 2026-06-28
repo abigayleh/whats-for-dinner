@@ -7,6 +7,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import RecipeCard from '../../../components/RecipeCard/RecipeCard';
 import type { CustomRecipe, Recipe } from '../types';
 import type { SavedRecipesSectionProps } from './types';
+import { matchesRecipeSearch } from '../../components/recipeFolders/useFolderSearch';
 import styles from '../styles.module.scss';
 import appStyles from '../../styles.module.scss';
 
@@ -23,11 +24,9 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
   } = viewModel;
 
   const normalizedRecipeSearch = recipeSearch.trim().toLowerCase();
+
   const filteredFolderRecipes = activeFolder
-    ? activeFolder.resolvedRecipes.filter((recipe) => {
-        if (!normalizedRecipeSearch) return true;
-        return recipe.title.toLowerCase().includes(normalizedRecipeSearch);
-      })
+    ? activeFolder.resolvedRecipes.filter((recipe) => matchesRecipeSearch(recipeSearch, recipe.title, recipe.ingredients))
     : [];
 
   // Combine all recipes for global search
@@ -39,6 +38,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
       spoonacularScore: 0,
       readyInMinutes: 0,
       isMyRecipe: true,
+      ingredients: (recipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
       source: 'myRecipe' as const,
     })),
     ...savedRecipes.map((recipe) => ({
@@ -52,7 +52,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
   ];
 
   const searchResults = normalizedRecipeSearch
-    ? allRecipes.filter((recipe) => recipe.title.toLowerCase().includes(normalizedRecipeSearch))
+    ? allRecipes.filter((recipe) => matchesRecipeSearch(recipeSearch, recipe.title, recipe.ingredients))
     : [];
 
   return (
@@ -94,7 +94,12 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
           </>
         ) : activeSection === 'myRecipes' ? (
           <>
-            <h2 className={appStyles.sectionTitle}>My Recipes</h2>
+            <div className={styles.folderSummaryRow}>
+              <h2 className={appStyles.sectionTitle}>My Recipes</h2>
+              <Link href="/addRecipe" className={styles.addRecipeButton}>
+                Add Recipe
+              </Link>
+            </div>
             <div className={appStyles.cardsGrid}>
               {myRecipes.map((recipe: CustomRecipe) => {
                 return (
@@ -113,11 +118,6 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                   />
                 );
               })}
-            </div>
-            <div className={styles.addRecipeRow}>
-              <Link href="/addRecipe" className={styles.addRecipeButton}>
-                Add Recipe
-              </Link>
             </div>
           </>
         ) : activeSection === 'favorites' ? (

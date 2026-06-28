@@ -1,10 +1,13 @@
 "use client";
 
+import { useRef } from 'react';
 import Image from 'next/image';
 import { Modal } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import type { EditRecipeModalProps } from './types';
 import type { EditableIngredient } from '../hooks/types';
+import StepSymbolsFooter from '../../../components/recipeForm/StepSymbolsFooter';
+import { insertSymbolAtCursor } from '../../../components/recipeForm/insertSymbolAtCursor';
 import styles from '../styles.module.scss';
 
 export default function EditRecipeModal({
@@ -21,6 +24,20 @@ export default function EditRecipeModal({
   onEditStep,
   onSave,
 }: EditRecipeModalProps) {
+  const stepTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const insertStepSymbol = (symbol: string) => {
+    const { nextValue, nextCursor } = insertSymbolAtCursor(stepTextareaRef.current, form.stepInput, symbol);
+    form.setStepInput(nextValue);
+
+    const textarea = stepTextareaRef.current;
+    if (!textarea) return;
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(nextCursor, nextCursor);
+    });
+  };
+
   return (
     <Modal open={open} onClose={onClose}>
       <div className={styles.editModalContent}>
@@ -53,9 +70,9 @@ export default function EditRecipeModal({
                 onChange={(event) => form.setIngredientNameInput(event.target.value)}
               />
               <input
-                type="number"
-                placeholder="Quantity"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
+                placeholder="Quantity (e.g. 1/4)"
                 value={form.ingredientQuantityInput}
                 onChange={(event) => form.setIngredientQuantityInput(event.target.value)}
               />
@@ -126,12 +143,18 @@ export default function EditRecipeModal({
             <h3>Instructions:</h3>
             <div className={styles.editInputBox}>
               <textarea
+                ref={stepTextareaRef}
                 placeholder="Add step"
                 value={form.stepInput}
                 onChange={(event) => form.setStepInput(event.target.value)}
               />
               <button type="button" onClick={onAddStep}>Add</button>
             </div>
+            <StepSymbolsFooter
+              onInsert={insertStepSymbol}
+              className={styles.symbolsFooter}
+              buttonClassName={styles.symbolButton}
+            />
             <ul className={styles.editableList}>
               {form.editSteps.map((step, index) => (
                 <li key={`${step}-${index}`} className={styles.editStepRow}>

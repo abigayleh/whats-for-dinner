@@ -6,8 +6,9 @@ import type {
   Recipe,
   ResolvedFolderRecipe,
 } from '../types';
+import type { FolderSortOption } from '../../components/recipeFolders/types';
 
-export type FolderSortOption = 'newest' | 'a-z' | 'mostRecipes';
+export type { FolderSortOption };
 
 export interface SavedRecipesHookState {
   savedRecipes: Recipe[];
@@ -88,6 +89,7 @@ export interface SavedRecipesHookActions {
   toggleMyRecipeSavedStatus: (recipeId: string, recipeType: 'favorite' | 'wantToTry') => Promise<void>;
   handleSaveMyRecipeToFolder: (folderId?: string) => Promise<void>;
   handleRemoveFolderRecipe: (folder: FolderWithResolvedRecipes, recipe: ResolvedFolderRecipe) => Promise<void>;
+  reorderFolders: (nextOrder: FolderWithResolvedRecipes[]) => Promise<void>;
 }
 
 export interface SavedRecipesHookResult extends SavedRecipesHookState, SavedRecipesHookActions {}

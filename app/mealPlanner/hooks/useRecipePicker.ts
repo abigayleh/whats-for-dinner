@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CustomRecipe } from '../../savedRecipes/types';
 import type { ActiveMealCell, FolderPickerGroup, Meal, PickerRecipeOption, PickerTab } from '../components/types';
 import type { UseRecipePickerProps, UserFolder, UserRecipeRecord } from './types';
 import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
+import {
+  getSpoonacularIngredientNames,
+  type SpoonacularRecipeWithIngredients,
+} from '../../components/recipeFolders/spoonacularIngredients';
+import { useFolderOrdering } from '../../components/recipeFolders/useFolderOrdering';
+
+type SpoonacularPickerRecipe = { id: string; title: string; image: string } & SpoonacularRecipeWithIngredients;
 
 type MealPlanPayload = {
   id?: string;
@@ -19,7 +27,9 @@ export function useRecipePicker({
   getUserRecipes,
   getMyRecipes,
   getUserFolders,
+  reorderUserFolders,
 }: UseRecipePickerProps) {
+  const queryClient = useQueryClient();
   const [calendarMeals, setCalendarMeals] = useState<Record<string, Meal>>({});
   const [recipePickerOpen, setRecipePickerOpen] = useState(false);
   const [recipePickerLoading, setRecipePickerLoading] = useState(false);
@@ -33,13 +43,12 @@ export function useRecipePicker({
   const [pendingRecipeSelection, setPendingRecipeSelection] = useState<PickerRecipeOption | null>(null);
   const [pendingServings, setPendingServings] = useState(2);
 
-  const hydrateCalendarMealPlans = async () => {
-    if (!currentUserId) {
-      setCalendarMeals({});
-      return;
-    }
+  const mealPlansQuery = useQuery({
+    queryKey: ['mealPlans', { currentUserId }],
+    enabled: Boolean(currentUserId),
+    queryFn: async () => {
+      if (!currentUserId) return [] as MealPlanPayload[];
 
-    try {
       const familyUserIds = await getFamilyUserIdsForCurrentUser();
       const normalizedFamilyUserIds = Array.from(new Set(
         [currentUserId, ...(Array.isArray(familyUserIds) ? familyUserIds : [])]
@@ -48,8 +57,7 @@ export function useRecipePicker({
       ));
 
       if (normalizedFamilyUserIds.length === 0) {
-        setCalendarMeals({});
-        return;
+        return [] as MealPlanPayload[];
       }
 
       const params = new URLSearchParams({ userIds: normalizedFamilyUserIds.join(',') });
@@ -59,7 +67,66 @@ export function useRecipePicker({
       }
 
       const mealPlansPayload = await mealPlansResponse.json();
-      const mealPlans = (Array.isArray(mealPlansPayload?.plans) ? mealPlansPayload.plans : []) as MealPlanPayload[];
+      return (Array.isArray(mealPlansPayload?.plans) ? mealPlansPayload.plans : []) as MealPlanPayload[];
+    },
+    staleTime: 30 * 1000,
+  });
+
+  const saveMealPlanMutation = useMutation({
+    mutationFn: async (payload: {
+      recipeId: string;
+      isMyRecipe: boolean;
+      servings: number;
+      date: string;
+      type: string;
+    }) => {
+      if (!currentUserId) {
+        throw new Error('User not authenticated');
+      }
+
+      const response = await fetch('/api/mealPlans', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: currentUserId,
+          ...payload,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to save meal plan selection.');
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['mealPlans'] });
+    },
+  });
+
+  const deleteMealPlanMutation = useMutation({
+    mutationFn: async (mealPlanId: string) => {
+      const response = await fetch(`/api/mealPlans?id=${encodeURIComponent(mealPlanId)}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete meal plan.');
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['mealPlans'] });
+    },
+  });
+
+  const hydrateCalendarMealPlans = async () => {
+    if (!currentUserId) {
+      setCalendarMeals({});
+      return;
+    }
+
+    try {
+      const mealPlans = mealPlansQuery.data || [];
 
       const spoonacularIds = Array.from(new Set(
         mealPlans
@@ -132,118 +199,136 @@ export function useRecipePicker({
   useEffect(() => {
     hydrateCalendarMealPlans();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUserId]);
+  }, [currentUserId, mealPlansQuery.data]);
 
   const loadRecipePickerData = async () => {
     setRecipePickerLoading(true);
     try {
-      const [userRecipeData, myRecipeData, userFolderData] = await Promise.all([
-        getUserRecipes(),
-        getMyRecipes(),
-        getUserFolders(),
-      ]);
+      const data = await queryClient.fetchQuery({
+        queryKey: ['recipePickerData', { currentUserId }],
+        queryFn: async () => {
+          const [userRecipeData, myRecipeData, userFolderData] = await Promise.all([
+            getUserRecipes(),
+            getMyRecipes(),
+            getUserFolders(),
+          ]);
 
-      const safeUserRecipes = (Array.isArray(userRecipeData) ? userRecipeData : []) as UserRecipeRecord[];
-      const safeMyRecipes = (Array.isArray(myRecipeData) ? myRecipeData : []) as CustomRecipe[];
-      const safeFolders = (Array.isArray(userFolderData) ? userFolderData : []) as UserFolder[];
+          const safeUserRecipes = (Array.isArray(userRecipeData) ? userRecipeData : []) as UserRecipeRecord[];
+          const safeMyRecipes = (Array.isArray(myRecipeData) ? myRecipeData : []) as CustomRecipe[];
+          const safeFolders = (Array.isArray(userFolderData) ? userFolderData : []) as UserFolder[];
 
-      const favoriteIds = Array.from(new Set(
-        safeUserRecipes
-          .filter((recipe) => recipe.favorite)
-          .map((recipe) => String(recipe.recipeId))
-          .filter(Boolean)
-      ));
-      const wantToTryIds = Array.from(new Set(
-        safeUserRecipes
-          .filter((recipe) => recipe.wantToTry)
-          .map((recipe) => String(recipe.recipeId))
-          .filter(Boolean)
-      ));
+          const favoriteIds = Array.from(new Set(
+            safeUserRecipes
+              .filter((recipe) => recipe.favorite)
+              .map((recipe) => String(recipe.recipeId))
+              .filter(Boolean)
+          ));
+          const wantToTryIds = Array.from(new Set(
+            safeUserRecipes
+              .filter((recipe) => recipe.wantToTry)
+              .map((recipe) => String(recipe.recipeId))
+              .filter(Boolean)
+          ));
 
-      const folderSpoonacularIds = safeFolders.flatMap((folder) =>
-        (Array.isArray(folder.recipes) ? folder.recipes : [])
-          .filter((recipeRef) => !recipeRef.isMyRecipe)
-          .map((recipeRef) => String(recipeRef.recipeId))
-      );
+          const folderSpoonacularIds = safeFolders.flatMap((folder) =>
+            (Array.isArray(folder.recipes) ? folder.recipes : [])
+              .filter((recipeRef) => !recipeRef.isMyRecipe)
+              .map((recipeRef) => String(recipeRef.recipeId))
+          );
 
-      const allSpoonacularIds = Array.from(new Set([
-        ...favoriteIds,
-        ...wantToTryIds,
-        ...folderSpoonacularIds,
-      ]));
+          const allSpoonacularIds = Array.from(new Set([
+            ...favoriteIds,
+            ...wantToTryIds,
+            ...folderSpoonacularIds,
+          ]));
 
-      const spoonacularMap = await getSpoonacularRecipesByIds<{ id: string; title: string; image: string }>(
-        allSpoonacularIds,
-        apiKey
-      );
+          const spoonacularMap = await getSpoonacularRecipesByIds<SpoonacularPickerRecipe>(
+            allSpoonacularIds,
+            apiKey
+          );
 
-      const customRecipeMap = new Map<string, CustomRecipe>();
-      safeMyRecipes.forEach((recipe) => {
-        if (recipe.recipeId) customRecipeMap.set(String(recipe.recipeId), recipe);
-        if (recipe.id) customRecipeMap.set(String(recipe.id), recipe);
-      });
-
-      const mappedMyRecipes: PickerRecipeOption[] = safeMyRecipes
-        .map((recipe) => ({
-          id: String(recipe.recipeId || recipe.id || ''),
-          title: recipe.name,
-          image: recipe.imageUrl || '/loading.gif',
-          isMyRecipe: true,
-        }))
-        .filter((recipe) => Boolean(recipe.id) && Boolean(recipe.title));
-
-      const mapSpoonacularIdsToOptions = (ids: string[]): PickerRecipeOption[] => {
-        const options: PickerRecipeOption[] = [];
-        ids.forEach((id) => {
-          const recipe = spoonacularMap.get(String(id));
-          if (!recipe) return;
-          options.push({
-            id: String(recipe.id),
-            title: recipe.title,
-            image: recipe.image || '/loading.gif',
-            isMyRecipe: false,
+          const customRecipeMap = new Map<string, CustomRecipe>();
+          safeMyRecipes.forEach((recipe) => {
+            if (recipe.recipeId) customRecipeMap.set(String(recipe.recipeId), recipe);
+            if (recipe.id) customRecipeMap.set(String(recipe.id), recipe);
           });
-        });
-        return options;
-      };
 
-      const mappedFolders: FolderPickerGroup[] = safeFolders.map((folder) => {
-        const folderRecipes: PickerRecipeOption[] = [];
-        (Array.isArray(folder.recipes) ? folder.recipes : []).forEach((recipeRef) => {
-          if (recipeRef.isMyRecipe) {
-            const customRecipe = customRecipeMap.get(String(recipeRef.recipeId));
-            if (!customRecipe) return;
-            folderRecipes.push({
-              id: String(customRecipe.recipeId || customRecipe.id || ''),
-              title: customRecipe.name,
-              image: customRecipe.imageUrl || '/loading.gif',
+          const mappedMyRecipes: PickerRecipeOption[] = safeMyRecipes
+            .map((recipe) => ({
+              id: String(recipe.recipeId || recipe.id || ''),
+              title: recipe.name,
+              image: recipe.imageUrl || '/loading.gif',
               isMyRecipe: true,
+              ingredients: (recipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
+            }))
+            .filter((recipe) => Boolean(recipe.id) && Boolean(recipe.title));
+
+          const mapSpoonacularIdsToOptions = (ids: string[]): PickerRecipeOption[] => {
+            const options: PickerRecipeOption[] = [];
+            ids.forEach((id) => {
+              const recipe = spoonacularMap.get(String(id));
+              if (!recipe) return;
+              options.push({
+                id: String(recipe.id),
+                title: recipe.title,
+                image: recipe.image || '/loading.gif',
+                isMyRecipe: false,
+                ingredients: getSpoonacularIngredientNames(recipe),
+              });
             });
-            return;
-          }
+            return options;
+          };
 
-          const spoonacularRecipe = spoonacularMap.get(String(recipeRef.recipeId));
-          if (!spoonacularRecipe) return;
+          const mappedFolders: FolderPickerGroup[] = safeFolders.map((folder) => {
+            const folderRecipes: PickerRecipeOption[] = [];
+            (Array.isArray(folder.recipes) ? folder.recipes : []).forEach((recipeRef) => {
+              if (recipeRef.isMyRecipe) {
+                const customRecipe = customRecipeMap.get(String(recipeRef.recipeId));
+                if (!customRecipe) return;
+                folderRecipes.push({
+                  id: String(customRecipe.recipeId || customRecipe.id || ''),
+                  title: customRecipe.name,
+                  image: customRecipe.imageUrl || '/loading.gif',
+                  isMyRecipe: true,
+                  ingredients: (customRecipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
+                });
+                return;
+              }
 
-          folderRecipes.push({
-            id: String(spoonacularRecipe.id),
-            title: spoonacularRecipe.title,
-            image: spoonacularRecipe.image || '/loading.gif',
-            isMyRecipe: false,
+              const spoonacularRecipe = spoonacularMap.get(String(recipeRef.recipeId));
+              if (!spoonacularRecipe) return;
+
+              folderRecipes.push({
+                id: String(spoonacularRecipe.id),
+                title: spoonacularRecipe.title,
+                image: spoonacularRecipe.image || '/loading.gif',
+                isMyRecipe: false,
+                ingredients: getSpoonacularIngredientNames(spoonacularRecipe),
+              });
+            });
+
+            return {
+              id: String(folder.id || folder.name),
+              name: folder.name,
+              recipes: folderRecipes,
+              order: folder.order,
+            };
           });
-        });
 
-        return {
-          id: String(folder.id || folder.name),
-          name: folder.name,
-          recipes: folderRecipes,
-        };
+          return {
+            mappedMyRecipes,
+            favoriteOptions: mapSpoonacularIdsToOptions(favoriteIds),
+            wantToTryOptions: mapSpoonacularIdsToOptions(wantToTryIds),
+            mappedFolders,
+          };
+        },
+        staleTime: 60 * 1000,
       });
 
-      setMyRecipeOptions(mappedMyRecipes);
-      setFavoriteOptions(mapSpoonacularIdsToOptions(favoriteIds));
-      setWantToTryOptions(mapSpoonacularIdsToOptions(wantToTryIds));
-      setFolderGroups(mappedFolders);
+      setMyRecipeOptions(data.mappedMyRecipes);
+      setFavoriteOptions(data.favoriteOptions);
+      setWantToTryOptions(data.wantToTryOptions);
+      setFolderGroups(data.mappedFolders);
     } catch (error) {
       console.error('Error loading recipe picker data:', error);
       setMyRecipeOptions([]);
@@ -254,6 +339,8 @@ export function useRecipePicker({
       setRecipePickerLoading(false);
     }
   };
+
+  const { reorderFolders } = useFolderOrdering(folderGroups, setFolderGroups, reorderUserFolders);
 
   const openRecipePicker = async (date: Date, dayIndex: number, selectedMealType: string) => {
     const dateKey = date.toISOString().slice(0, 10);
@@ -316,26 +403,13 @@ export function useRecipePicker({
         : activeMealCell.mealType.toLowerCase();
 
       try {
-        const response = await fetch('/api/mealPlans', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            userId: currentUserId,
-            recipeId: recipe.id,
-            isMyRecipe: selectedIsMyRecipe,
-            servings: normalizedServings,
-            date: activeMealCell.dateKey,
-            type: normalizedMealType,
-          }),
+        await saveMealPlanMutation.mutateAsync({
+          recipeId: recipe.id,
+          isMyRecipe: selectedIsMyRecipe,
+          servings: normalizedServings,
+          date: activeMealCell.dateKey,
+          type: normalizedMealType,
         });
-
-        if (!response.ok) {
-          throw new Error('Failed to save meal plan selection.');
-        }
-
-        await hydrateCalendarMealPlans();
       } catch (error) {
         console.error('Error saving meal plan selection:', error);
       }
@@ -365,15 +439,7 @@ export function useRecipePicker({
     }
 
     try {
-      const response = await fetch(`/api/mealPlans?id=${encodeURIComponent(mealPlanId)}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to delete meal plan.');
-      }
-
-      await hydrateCalendarMealPlans();
+      await deleteMealPlanMutation.mutateAsync(mealPlanId);
     } catch (error) {
       console.error('Error deleting meal plan:', error);
     }
@@ -400,5 +466,6 @@ export function useRecipePicker({
     confirmRecipeSelectionForCell,
     cancelRecipeSelectionForCell,
     handleDeleteMealPlanForCell,
+    reorderFolders,
   };
 }

@@ -1,10 +1,13 @@
 "use client";
 
-import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import StarOutlineIcon from '@mui/icons-material/StarOutline';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import RecipeCard from '../../components/RecipeCard/RecipeCard';
+import FolderSearchControls from './recipeFolders/FolderSearchControls';
+import FolderTabsRow from './recipeFolders/FolderTabsRow';
+import { useFolderSearch, matchesRecipeSearch } from './recipeFolders/useFolderSearch';
+import type { FolderSortOption } from './recipeFolders/types';
 import appStyles from '../styles.module.scss';
 import styles from '../savedRecipes/styles.module.scss';
 
@@ -12,15 +15,15 @@ export type PickerRecipe = {
   id: string;
   title: string;
   image: string;
+  ingredients?: string[];
 };
 
 export type PickerFolderGroup = {
   id: string;
   name: string;
   recipes: PickerRecipe[];
+  order?: number;
 };
-
-type FolderSortOption = 'newest' | 'a-z' | 'mostRecipes';
 
 type SavedRecipesPickerSectionProps = {
   loading: boolean;
@@ -36,6 +39,7 @@ type SavedRecipesPickerSectionProps = {
   onFolderSearchChange: (value: string) => void;
   onRecipeSearchChange: (value: string) => void;
   onFolderSortChange: (value: FolderSortOption) => void;
+  onReorderFolders: (nextOrder: PickerFolderGroup[]) => Promise<void>;
   onSelectRecipe: (recipe: PickerRecipe) => void;
   compact?: boolean;
 };
@@ -54,23 +58,20 @@ export default function SavedRecipesPickerSection({
   onFolderSearchChange,
   onRecipeSearchChange,
   onFolderSortChange,
+  onReorderFolders,
   onSelectRecipe,
   compact = false,
 }: SavedRecipesPickerSectionProps) {
-  const normalizedSearch = folderSearch.trim().toLowerCase();
   const normalizedRecipeSearch = recipeSearch.trim().toLowerCase();
 
-  const visibleFolders = [...folderGroups]
-    .filter((folder) => (normalizedSearch ? folder.name.toLowerCase().includes(normalizedSearch) : true))
-    .sort((a, b) => {
-      if (folderSort === 'a-z') {
-        return a.name.localeCompare(b.name);
-      }
-      if (folderSort === 'mostRecipes') {
-        return b.recipes.length - a.recipes.length;
-      }
-      return 0;
-    });
+  const visibleFolders = useFolderSearch({
+    folders: folderGroups,
+    folderSearch,
+    folderSort,
+    getFolderName: (folder) => folder.name,
+    getFolderOrder: (folder) => folder.order,
+    getFolderRecipeCount: (folder) => folder.recipes.length,
+  });
 
   const activeFolder = activeSection.startsWith('folder:')
     ? folderGroups.find((folder) => `folder:${folder.id || folder.name}` === activeSection) || null
@@ -93,9 +94,7 @@ export default function SavedRecipesPickerSection({
   ];
 
   const filteredRecipes = normalizedRecipeSearch
-    ? allRecipesForSearch.filter((recipe) =>
-        recipe.title.toLowerCase().includes(normalizedRecipeSearch)
-      )
+    ? allRecipesForSearch.filter((recipe) => matchesRecipeSearch(recipeSearch, recipe.title, recipe.ingredients))
     : activeRecipes;
 
   const activeTitle =
@@ -107,41 +106,32 @@ export default function SavedRecipesPickerSection({
           ? 'Want to Try'
           : activeFolder?.name || 'Saved Recipes';
 
-      const compactSectionStyle = compact ? { marginTop: 0 } : undefined;
-      const compactControlRowStyle = compact ? { width: '100%', margin: '0 0 12px' } : undefined;
-      const compactSwitchRowStyle = compact ? { width: '100%', margin: '0 0 12px' } : undefined;
-      const compactFolderTabsGroupStyle = compact
-        ? { width: '100%', marginLeft: 0, justifyContent: 'flex-start' as const }
-        : undefined;
-      const compactTitleStyle = compact ? { margin: '0 0 12px' } : undefined;
+  const compactSectionStyle = compact ? { marginTop: 0 } : undefined;
+  const compactControlRowStyle = compact ? { width: '100%', margin: '0 0 12px' } : undefined;
+  const compactSwitchRowStyle = compact ? { width: '100%', margin: '0 0 12px' } : undefined;
+  const compactTitleStyle = compact ? { margin: '0 0 12px' } : undefined;
+
+  const handleReorder = (orderedKeys: string[]) => {
+    const folderByKey = new Map(visibleFolders.map((folder) => [`folder:${folder.id || folder.name}`, folder]));
+    const reorderedVisible = orderedKeys
+      .map((key) => folderByKey.get(key))
+      .filter((folder): folder is PickerFolderGroup => Boolean(folder));
+    const reorderedKeySet = new Set(orderedKeys);
+    const untouched = folderGroups.filter((folder) => !reorderedKeySet.has(`folder:${folder.id || folder.name}`));
+    onReorderFolders([...reorderedVisible, ...untouched]);
+  };
 
   return (
     <section className={appStyles.sectionContent} style={compactSectionStyle}>
-          <div className={styles.folderControlsRow} style={compactControlRowStyle}>
-        <input
-          type="text"
-          value={folderSearch}
-          onChange={(event) => onFolderSearchChange(event.target.value)}
-          className={styles.folderSearchInput}
-          placeholder="Search folders"
-        />
-        <input
-          type="text"
-          value={recipeSearch}
-          onChange={(event) => onRecipeSearchChange(event.target.value)}
-          className={styles.folderSearchInput}
-          placeholder="Search recipes"
-        />
-        <select
-          value={folderSort}
-          onChange={(event) => onFolderSortChange(event.target.value as FolderSortOption)}
-          className={styles.folderSortSelect}
-        >
-          <option value="newest">Sort: Newest</option>
-          <option value="a-z">Sort: A-Z</option>
-          <option value="mostRecipes">Sort: Most Recipes</option>
-        </select>
-      </div>
+      <FolderSearchControls
+        folderSearch={folderSearch}
+        recipeSearch={recipeSearch}
+        folderSort={folderSort}
+        onFolderSearchChange={onFolderSearchChange}
+        onRecipeSearchChange={onRecipeSearchChange}
+        onFolderSortChange={onFolderSortChange}
+        style={compactControlRowStyle}
+      />
 
       <nav className={styles.sectionSwitchRow} style={compactSwitchRowStyle} aria-label="Recipe sections">
         <button
@@ -169,25 +159,13 @@ export default function SavedRecipesPickerSection({
           Want to Try
         </button>
 
-        <div className={styles.folderTabsGroup} style={compactFolderTabsGroupStyle}>
-          <div className={styles.folderTabsItems}>
-            {visibleFolders.length > 0 && <span className={styles.folderTabsLabel}>My Folders</span>}
-            {visibleFolders.map((folder) => {
-              const folderPanelKey = `folder:${folder.id || folder.name}`;
-              return (
-                <button
-                  key={folderPanelKey}
-                  type="button"
-                  className={`${styles.sectionSwitchButton} ${styles.userFolderButton} ${activeSection === folderPanelKey ? styles.sectionSwitchButtonActive : ''}`}
-                  onClick={() => onActiveSectionChange(folderPanelKey)}
-                >
-                  <FolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
-                  {folder.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <FolderTabsRow
+          items={visibleFolders.map((folder) => ({ key: `folder:${folder.id || folder.name}`, name: folder.name }))}
+          activeKey={activeSection}
+          onSelect={onActiveSectionChange}
+          reorderEnabled={folderSort === 'custom' && !folderSearch.trim()}
+          onReorder={handleReorder}
+        />
       </nav>
 
       <div key={activeSection} className={appStyles.sectionSwitchContent}>

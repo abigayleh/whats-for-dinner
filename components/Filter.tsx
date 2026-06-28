@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { TextField, InputAdornment, Slider } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import { useQuery } from '@tanstack/react-query';
 import type { FilterProps, SearchResult } from './types';
 import styles from './styles.module.scss';
 
@@ -54,18 +55,34 @@ export default function Filter(
     "Snack", "Drink"
   ];  
 
-  async function fetchIngredients(query: string, setResults: (values: string[]) => void) {
-    try {
+  const ingredientQueryText = ingredientSearch.trim();
+  const blacklistQueryText = blacklistSearch.trim();
+
+  const ingredientAutocompleteQuery = useQuery({
+    queryKey: ['ingredientAutocomplete', { query: ingredientQueryText }],
+    enabled: ingredientQueryText.length > 1,
+    queryFn: async () => {
       const res = await fetch(
-        `https://api.spoonacular.com/food/ingredients/autocomplete?query=${query}&number=4&apiKey=${process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY}`
+        `https://api.spoonacular.com/food/ingredients/autocomplete?query=${ingredientQueryText}&number=4&apiKey=${process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY}`
       );
       const data = await res.json();
-      setResults(data.map((d: SearchResult) => d.name))
+      return Array.isArray(data) ? data.map((d: SearchResult) => d.name) : [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
 
-    } catch (error) {
-      console.error('Error fetching ingredients:', error);
-    }
-  }
+  const blacklistAutocompleteQuery = useQuery({
+    queryKey: ['ingredientAutocomplete', { query: blacklistQueryText }],
+    enabled: blacklistQueryText.length > 1,
+    queryFn: async () => {
+      const res = await fetch(
+        `https://api.spoonacular.com/food/ingredients/autocomplete?query=${blacklistQueryText}&number=4&apiKey=${process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY}`
+      );
+      const data = await res.json();
+      return Array.isArray(data) ? data.map((d: SearchResult) => d.name) : [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
 
   const resetAllFilters = () => {
     updateProtein(new Event("reset"), [0, 150]);
@@ -86,22 +103,24 @@ export default function Filter(
   };
 
   useEffect(() => {
-    if (ingredientSearch.length < 2) {
+    if (ingredientQueryText.length < 2) {
       setIngredientResults([]);
       return;
     }
-    const timeoutId = setTimeout(() => fetchIngredients(ingredientSearch, setIngredientResults), 500);
-    return () => clearTimeout(timeoutId);
-  }, [ingredientSearch]);
+    if (ingredientAutocompleteQuery.data) {
+      setIngredientResults(ingredientAutocompleteQuery.data);
+    }
+  }, [ingredientQueryText, ingredientAutocompleteQuery.data]);
 
   useEffect(() => {
-    if (blacklistSearch.length < 2) {
+    if (blacklistQueryText.length < 2) {
       setBlacklistResults([]);
       return;
     }
-    const timeoutId = setTimeout(() => fetchIngredients(blacklistSearch, setBlacklistResults), 500);
-    return () => clearTimeout(timeoutId);
-  }, [blacklistSearch]);
+    if (blacklistAutocompleteQuery.data) {
+      setBlacklistResults(blacklistAutocompleteQuery.data);
+    }
+  }, [blacklistQueryText, blacklistAutocompleteQuery.data]);
 
   return (
     <div className={styles.filterShell}>

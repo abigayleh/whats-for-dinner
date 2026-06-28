@@ -1,12 +1,29 @@
 "use client";
 
+import { useRef } from 'react';
 import Image from 'next/image';
 import { Modal } from '@mui/material';
 import type { SavedRecipesModalsProps } from './types';
+import StepSymbolsFooter from '../../components/recipeForm/StepSymbolsFooter';
+import { insertSymbolAtCursor } from '../../components/recipeForm/insertSymbolAtCursor';
 import styles from './styles.module.scss';
 import appStyles from '../../styles.module.scss';
 
 export default function SavedRecipesModals({ viewModel }: SavedRecipesModalsProps) {
+  const stepTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const insertStepSymbol = (symbol: string) => {
+    const { nextValue, nextCursor } = insertSymbolAtCursor(stepTextareaRef.current, viewModel.stepInput, symbol);
+    viewModel.setStepInput(nextValue);
+
+    const textarea = stepTextareaRef.current;
+    if (!textarea) return;
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(nextCursor, nextCursor);
+    });
+  };
+
   return (
     <>
       <Modal open={viewModel.isEditOpen} onClose={viewModel.closeEditModal}>
@@ -40,9 +57,9 @@ export default function SavedRecipesModals({ viewModel }: SavedRecipesModalsProp
                   onChange={(event) => viewModel.setIngredientNameInput(event.target.value)}
                 />
                 <input
-                  type="number"
-                  placeholder="Quantity"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="Quantity (e.g. 1/4)"
                   value={viewModel.ingredientQuantityInput}
                   onChange={(event) => viewModel.setIngredientQuantityInput(event.target.value)}
                 />
@@ -74,12 +91,18 @@ export default function SavedRecipesModals({ viewModel }: SavedRecipesModalsProp
               <h3>Instructions:</h3>
               <div className={styles.editInputBox}>
                 <textarea
+                  ref={stepTextareaRef}
                   placeholder="Add step"
                   value={viewModel.stepInput}
                   onChange={(event) => viewModel.setStepInput(event.target.value)}
                 />
                 <button type="button" onClick={viewModel.addEditStep}>Add</button>
               </div>
+              <StepSymbolsFooter
+                onInsert={insertStepSymbol}
+                className={styles.symbolsFooter}
+                buttonClassName={styles.symbolButton}
+              />
               <ul>
                 {viewModel.editSteps.map((step, index) => (
                   <li key={`${step}-${index}`}>

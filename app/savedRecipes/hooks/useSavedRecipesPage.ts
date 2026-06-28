@@ -9,11 +9,17 @@ import type {
   Recipe,
   ResolvedFolderRecipe,
   SavedRecipesCacheData,
+  SpoonacularBulkRecipe,
   UserFolder,
   UserRecipes,
 } from '../types';
-import type { FolderSortOption, SavedRecipesHookResult } from './types';
+import type { SavedRecipesHookResult } from './types';
 import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
+import { parseQuantityInput } from '../../utils/parseQuantity';
+import type { FolderSortOption } from '../../components/recipeFolders/types';
+import { useFolderSearch } from '../../components/recipeFolders/useFolderSearch';
+import { useFolderOrdering } from '../../components/recipeFolders/useFolderOrdering';
+import { getSpoonacularIngredientNames } from '../../components/recipeFolders/spoonacularIngredients';
 
 export function useSavedRecipesPage(): SavedRecipesHookResult {
   const {
@@ -25,6 +31,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     createUserFolder,
     updateUserFolderName,
     deleteUserFolder,
+    reorderUserFolders,
     addRecipeToFolder,
     removeRecipeFromFolder,
     updateMyRecipe,
@@ -57,7 +64,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const [expandedPanel, setExpandedPanel] = useState<string | false>('');
   const [folderSearch, setFolderSearch] = useState('');
   const [recipeSearch, setRecipeSearch] = useState('');
-  const [folderSort, setFolderSort] = useState<FolderSortOption>('newest');
+  const [folderSort, setFolderSort] = useState<FolderSortOption>('custom');
 
   const [editRecipeId, setEditRecipeId] = useState('');
   const [editTitle, setEditTitle] = useState('');
@@ -69,23 +76,16 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const [ingredientMeasurementInput, setIngredientMeasurementInput] = useState('cups');
   const [stepInput, setStepInput] = useState('');
 
-  const normalizedFolderSearch = folderSearch.trim().toLowerCase();
-  const normalizedRecipeSearch = recipeSearch.trim().toLowerCase();
+  const visibleFolders = useFolderSearch({
+    folders,
+    folderSearch,
+    folderSort,
+    getFolderName: (folder) => folder.name,
+    getFolderOrder: (folder) => folder.order,
+    getFolderRecipeCount: (folder) => folder.resolvedRecipes.length,
+  });
 
-  const visibleFolders = [...folders]
-    .filter((folder) => {
-      if (!normalizedFolderSearch) return true;
-      return folder.name.toLowerCase().includes(normalizedFolderSearch);
-    })
-    .sort((a, b) => {
-      if (folderSort === 'a-z') {
-        return a.name.localeCompare(b.name);
-      }
-      if (folderSort === 'mostRecipes') {
-        return b.resolvedRecipes.length - a.resolvedRecipes.length;
-      }
-      return 0;
-    });
+  const { reorderFolders } = useFolderOrdering(folders, setFolders, reorderUserFolders);
 
   const activeSection = expandedPanel || 'myRecipes';
   const activeFolder =
@@ -194,7 +194,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
           new Set([...favoriteRecipeId, ...wantToTryRecipeId, ...folderSpoonacularIds])
         );
 
-        const spoonacularMap = await getSpoonacularRecipesByIds<Recipe>(allSpoonacularIds, process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY || '');
+        const spoonacularMap = await getSpoonacularRecipesByIds<SpoonacularBulkRecipe>(allSpoonacularIds, process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY || '');
 
         let fetchedFavoriteRecipes: Recipe[] = [];
         let fetchedWantToTryRecipes: Recipe[] = [];
@@ -222,6 +222,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
                 spoonacularScore: 0,
                 readyInMinutes: 0,
                 isMyRecipe: true,
+                ingredients: (myRecipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
               } as Recipe;
             }
 
@@ -231,6 +232,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
               ...spoonRecipe,
               id: String(spoonRecipe.id),
               isMyRecipe: false,
+              ingredients: getSpoonacularIngredientNames(spoonRecipe),
             } as Recipe;
           })
           .filter((recipe): recipe is Recipe => Boolean(recipe));
@@ -251,6 +253,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
                 spoonacularScore: 0,
                 readyInMinutes: 0,
                 isMyRecipe: true,
+                ingredients: (myRecipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
               } as Recipe;
             }
 
@@ -260,6 +263,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
               ...spoonRecipe,
               id: String(spoonRecipe.id),
               isMyRecipe: false,
+              ingredients: getSpoonacularIngredientNames(spoonRecipe),
             } as Recipe;
           })
           .filter((recipe): recipe is Recipe => Boolean(recipe));
@@ -280,7 +284,8 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
                     title: myRecipe.name,
                     image: myRecipe.imageUrl || '',
                     isMyRecipe: true,
-                  };
+                    ingredients: (myRecipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
+                  } as ResolvedFolderRecipe;
                 }
 
                 const spoonRecipe = spoonacularMap.get(String(recipeRef.recipeId));
@@ -290,7 +295,8 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
                   title: spoonRecipe.title,
                   image: spoonRecipe.image,
                   isMyRecipe: false,
-                };
+                  ingredients: getSpoonacularIngredientNames(spoonRecipe),
+                } as ResolvedFolderRecipe;
               })
               .filter((recipe): recipe is ResolvedFolderRecipe => recipe !== null);
 
@@ -300,6 +306,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
               userId: folder.userId,
               recipes: folderRecipeRefs,
               resolvedRecipes,
+              order: folder.order,
             };
           });
         }
@@ -340,6 +347,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
       spoonacularScore: 0,
       readyInMinutes: 0,
       isMyRecipe: true,
+      ingredients: (matchingRecipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
     };
 
     const wasFavorite = savedRecipes.some(
@@ -447,9 +455,9 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   };
 
   const addEditIngredient = () => {
-    const parsedQuantity = Number(ingredientQuantityInput);
-    if (!ingredientNameInput.trim() || Number.isNaN(parsedQuantity)) {
-      alert('Please fill in ingredient name and quantity');
+    const parsedQuantity = parseQuantityInput(ingredientQuantityInput);
+    if (!ingredientNameInput.trim() || parsedQuantity === null) {
+      alert('Please fill in ingredient name and a valid quantity (e.g. 0.25 or 1/4)');
       return;
     }
 
@@ -738,6 +746,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
         userId: createdFolder.userId,
         recipes: [],
         resolvedRecipes: [],
+        order: createdFolder.order,
       };
 
       setFolders((prev) => {
@@ -946,5 +955,6 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     toggleMyRecipeSavedStatus,
     handleSaveMyRecipeToFolder,
     handleRemoveFolderRecipe,
+    reorderFolders,
   };
 }

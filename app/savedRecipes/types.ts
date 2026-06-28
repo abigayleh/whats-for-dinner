@@ -1,3 +1,5 @@
+import type { SpoonacularRecipeWithIngredients } from '../components/recipeFolders/spoonacularIngredients';
+
 export interface CustomRecipeIngredient {
   measurement: string;
   quantity: number;
@@ -22,7 +24,10 @@ export interface Recipe {
   spoonacularScore?: number;
   readyInMinutes?: number;
   isMyRecipe?: boolean;
+  ingredients?: string[];
 }
+
+export type SpoonacularBulkRecipe = Recipe & SpoonacularRecipeWithIngredients;
 
 export interface UserRecipes {
   favorite: boolean;
@@ -54,6 +59,7 @@ export interface UserFolder {
   name: string;
   recipes: FolderRecipeRef[];
   userId: string;
+  order?: number;
 }
 
 export interface ResolvedFolderRecipe {
@@ -61,6 +67,7 @@ export interface ResolvedFolderRecipe {
   title: string;
   image: string;
   isMyRecipe: boolean;
+  ingredients?: string[];
 }
 
 export interface FolderWithResolvedRecipes {
@@ -69,4 +76,5 @@ export interface FolderWithResolvedRecipes {
   userId: string;
   recipes: FolderRecipeRef[];
   resolvedRecipes: ResolvedFolderRecipe[];
+  order?: number;
 }

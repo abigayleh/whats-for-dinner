@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Checkbox, IconButton } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import styles from './styles.module.scss';
 
 type GroceryListItem = {
@@ -20,50 +21,36 @@ type GroceryListRecord = {
 };
 
 export default function GroceryListDetailPage() {
+  const queryClient = useQueryClient();
   const params = useParams<{ id: string }>();
   const listId = useMemo(() => String(params?.id || '').trim(), [params?.id]);
 
-  const [groceryList, setGroceryList] = useState<GroceryListRecord | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    const loadList = async () => {
+  const groceryListQuery = useQuery({
+    queryKey: ['myGroceryList', { listId }],
+    enabled: Boolean(listId),
+    queryFn: async () => {
+      const response = await fetch(`/api/myGroceryLists/${listId}`);
+
+      if (!response.ok) {
+        throw new Error('Failed to load grocery list.');
+      }
+
+      const payload = await response.json();
+      return (payload?.groceryList || null) as GroceryListRecord | null;
+    },
+    staleTime: 30 * 1000,
+  });
+
+  const updateItemsMutation = useMutation({
+    mutationFn: async (items: GroceryListItem[]) => {
       if (!listId) {
-        setError('Missing grocery list id.');
-        setLoading(false);
-        return;
+        throw new Error('Missing grocery list id.');
       }
 
-      try {
-        setLoading(true);
-        setError('');
-        const response = await fetch(`/api/myGroceryLists/${listId}`);
-
-        if (!response.ok) {
-          throw new Error('Failed to load grocery list.');
-        }
-
-        const payload = await response.json();
-        setGroceryList(payload?.groceryList || null);
-      } catch (requestError) {
-        console.error('Failed to load grocery list:', requestError);
-        setError('Could not load this grocery list.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadList();
-  }, [listId]);
-
-  const persistItems = async (items: GroceryListItem[]) => {
-    if (!groceryList) return;
-
-    try {
-      setSaving(true);
-      const response = await fetch(`/api/myGroceryLists/${groceryList.id}`, {
+      const response = await fetch(`/api/myGroceryLists/${listId}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -74,8 +61,29 @@ export default function GroceryListDetailPage() {
       if (!response.ok) {
         throw new Error('Failed to update grocery list items.');
       }
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['myGroceryList'] }),
+        queryClient.invalidateQueries({ queryKey: ['myGroceryLists'] }),
+      ]);
+    },
+  });
 
-      setGroceryList({ ...groceryList, items });
+  const groceryList = groceryListQuery.data || null;
+  const loading = groceryListQuery.isLoading;
+  const pageError = error || (groceryListQuery.isError ? 'Could not load this grocery list.' : '');
+
+  const persistItems = async (items: GroceryListItem[]) => {
+    if (!groceryList) return;
+
+    try {
+      setSaving(true);
+      await updateItemsMutation.mutateAsync(items);
+      queryClient.setQueryData(['myGroceryList', { listId }], {
+        ...groceryList,
+        items,
+      });
     } catch (requestError) {
       console.error('Failed to update grocery list:', requestError);
       setError('Could not save changes. Please try again.');
@@ -135,8 +143,8 @@ export default function GroceryListDetailPage() {
 
         {loading ? (
           <p className={styles.statusText}>Loading grocery list...</p>
-        ) : error ? (
-          <p className={styles.errorText}>{error}</p>
+        ) : pageError ? (
+          <p className={styles.errorText}>{pageError}</p>
         ) : !groceryList ? (
           <p className={styles.errorText}>Grocery list not found.</p>
         ) : (

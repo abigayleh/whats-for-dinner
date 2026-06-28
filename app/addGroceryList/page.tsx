@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { IconButton } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../AuthContext';
 import type { GroceryListFormData } from './types';
 import { useMealPlanGenerator } from './hooks/useMealPlanGenerator';
@@ -13,6 +14,7 @@ import MealPlanGenerateModal from './components/MealPlanGenerateModal';
 import styles from './styles.module.scss';
 
 export default function AddGroceryListPage() {
+  const queryClient = useQueryClient();
   const [isSaving, setIsSaving] = useState(false);
   const [checkedItems, setCheckedItems] = useState<boolean[]>([]);
 
@@ -29,6 +31,25 @@ export default function AddGroceryListPage() {
 
   const items = watch('items');
   const itemInput = watch('itemInput');
+
+  const createListMutation = useMutation({
+    mutationFn: async (payload: { name: string; userId: string; items: string[] }) => {
+      const response = await fetch('/api/myGroceryLists', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to save grocery list.');
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['myGroceryLists'] });
+    },
+  });
 
   const setItems = (nextItems: string[]) => {
     setValue('items', nextItems);
@@ -79,21 +100,11 @@ export default function AddGroceryListPage() {
         return;
       }
 
-      const response = await fetch('/api/myGroceryLists', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: data.title,
-          userId,
-          items: data.items,
-        }),
+      await createListMutation.mutateAsync({
+        name: data.title,
+        userId,
+        items: data.items,
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to save grocery list.');
-      }
 
       router.push('/myGroceryLists');
     } catch (error) {

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
 import type { CustomRecipe, CustomRecipeIngredient } from '../../savedRecipes/types';
 import type {
@@ -72,6 +73,7 @@ export function useMealPlanGenerator({
   getFamilyUserIdsForCurrentUser,
   getMyRecipes,
 }: UseMealPlanGeneratorParams): UseMealPlanGeneratorResult {
+  const queryClient = useQueryClient();
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
   const [isLoadingMealPlans, setIsLoadingMealPlans] = useState(false);
   const [isGeneratingFromMealPlan, setIsGeneratingFromMealPlan] = useState(false);
@@ -167,11 +169,17 @@ export function useMealPlanGenerator({
       }
 
       const params = new URLSearchParams({ userIds: normalizedUserIds.join(',') });
-      const response = await fetch(`/mealPlans?${params.toString()}`);
-      if (!response.ok) throw new Error('Failed to load meal plans.');
+      const plans = await queryClient.fetchQuery({
+        queryKey: ['mealPlans', { userIds: normalizedUserIds.join(',') }],
+        queryFn: async () => {
+          const response = await fetch(`/mealPlans?${params.toString()}`);
+          if (!response.ok) throw new Error('Failed to load meal plans.');
 
-      const payload = await response.json();
-      const plans = (Array.isArray(payload?.plans) ? payload.plans : []) as MealPlanRecord[];
+          const payload = await response.json();
+          return (Array.isArray(payload?.plans) ? payload.plans : []) as MealPlanRecord[];
+        },
+        staleTime: 30 * 1000,
+      });
       const sortedPlans = [...plans].sort((a, b) => a.date.localeCompare(b.date));
 
       const myRecipes = (await getMyRecipes()) as CustomRecipe[];

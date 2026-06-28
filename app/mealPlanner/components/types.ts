@@ -17,12 +17,14 @@ export interface PickerRecipeOption {
   title: string;
   image: string;
   isMyRecipe?: boolean;
+  ingredients?: string[];
 }
 
 export interface FolderPickerGroup {
   id: string;
   name: string;
   recipes: PickerRecipeOption[];
+  order?: number;
 }
 
 export interface ActiveMealCell {
@@ -59,6 +61,7 @@ export interface RecipePickerModalProps {
   favoriteOptions: PickerRecipeOption[];
   wantToTryOptions: PickerRecipeOption[];
   folderGroups: FolderPickerGroup[];
+  onReorderFolders: (nextOrder: FolderPickerGroup[]) => Promise<void>;
   onClose: () => void;
   onTabChange: (tab: PickerTab) => void;
   onSelectRecipe: (recipe: PickerRecipeOption) => void | Promise<void>;

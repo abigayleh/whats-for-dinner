@@ -1,36 +1,34 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { Ingredient, Recipe } from '../types';
 
 export function useRecipeDetails(recipeId: string) {
-  const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [currentServings, setCurrentServings] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const recipeQuery = useQuery({
+    queryKey: ['spoonacularRecipeDetails', { recipeId }],
+    enabled: Boolean(recipeId),
+    queryFn: async () => {
+      const res = await fetch(
+        `https://api.spoonacular.com/recipes/${recipeId}/information?apiKey=${process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY}`
+      );
+
+      if (!res.ok) {
+        throw new Error('Failed to fetch recipe');
+      }
+
+      return (await res.json()) as Recipe;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const recipe = recipeQuery.data || null;
+  const loading = recipeQuery.isLoading;
+  const error = recipeQuery.error instanceof Error ? recipeQuery.error.message : null;
 
   useEffect(() => {
-    const fetchRecipe = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const res = await fetch(
-          `https://api.spoonacular.com/recipes/${recipeId}/information?apiKey=${process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY}`
-        );
-
-        if (!res.ok) throw new Error('Failed to fetch recipe');
-
-        const data = (await res.json()) as Recipe;
-        setRecipe(data);
-        setCurrentServings(data.servings || 1);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unknown error');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchRecipe();
-  }, [recipeId]);
+    if (!recipe) return;
+    setCurrentServings(recipe.servings || 1);
+  }, [recipe]);
 
   const adjustServings = (delta: number) => {
     setCurrentServings((prev) => Math.max(1, prev + delta));

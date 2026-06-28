@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../AuthContext';
 import styles from './styles.module.scss';
 
@@ -19,51 +20,57 @@ type GroceryListRecord = {
 };
 
 export default function MyGroceryListsPage() {
+  const queryClient = useQueryClient();
   const { user, getFamilyUserIdsForCurrentUser } = useAuth();
-  const [lists, setLists] = useState<GroceryListRecord[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [deletingListId, setDeletingListId] = useState<string | null>(null);
 
-  useEffect(() => {
-    const hydrateLists = async () => {
+  const listsQuery = useQuery({
+    queryKey: ['myGroceryLists', { userId: user?.uid || '' }],
+    enabled: Boolean(user?.uid),
+    queryFn: async () => {
       if (!user?.uid) {
-        setLists([]);
-        setLoading(false);
-        return;
+        return [] as GroceryListRecord[];
       }
 
-      try {
-        setLoading(true);
-        setError('');
+      const familyUserIds = await getFamilyUserIdsForCurrentUser();
+      const normalizedUserIds = Array.from(new Set(
+        [user.uid, ...(Array.isArray(familyUserIds) ? familyUserIds : [])]
+          .map((id) => String(id || '').trim())
+          .filter((id) => id.length > 0)
+      ));
 
-        const familyUserIds = await getFamilyUserIdsForCurrentUser();
-        const normalizedUserIds = Array.from(new Set(
-          [user.uid, ...(Array.isArray(familyUserIds) ? familyUserIds : [])]
-            .map((id) => String(id || '').trim())
-            .filter((id) => id.length > 0)
-        ));
+      const params = new URLSearchParams({ userIds: normalizedUserIds.join(',') });
+      const response = await fetch(`/api/myGroceryLists?${params.toString()}`);
 
-        const params = new URLSearchParams({ userIds: normalizedUserIds.join(',') });
-        const response = await fetch(`/api/myGroceryLists?${params.toString()}`);
-
-        if (!response.ok) {
-          throw new Error('Failed to load grocery lists.');
-        }
-
-        const payload = await response.json();
-        const nextLists = Array.isArray(payload?.groceryLists) ? payload.groceryLists : [];
-        setLists(nextLists as GroceryListRecord[]);
-      } catch (requestError) {
-        console.error('Failed to load grocery lists:', requestError);
-        setError('Could not load grocery lists.');
-      } finally {
-        setLoading(false);
+      if (!response.ok) {
+        throw new Error('Failed to load grocery lists.');
       }
-    };
 
-    hydrateLists();
-  }, [user?.uid, getFamilyUserIdsForCurrentUser]);
+      const payload = await response.json();
+      return (Array.isArray(payload?.groceryLists) ? payload.groceryLists : []) as GroceryListRecord[];
+    },
+    staleTime: 30 * 1000,
+  });
+
+  const deleteListMutation = useMutation({
+    mutationFn: async (normalizedListId: string) => {
+      const response = await fetch(`/api/myGroceryLists/${encodeURIComponent(normalizedListId)}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete grocery list.');
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['myGroceryLists'] });
+    },
+  });
+
+  const lists = listsQuery.data || [];
+  const loading = listsQuery.isLoading;
+  const pageError = error || (listsQuery.isError ? 'Could not load grocery lists.' : '');
 
   const handleDeleteList = async (listId: string) => {
     const normalizedListId = String(listId || '').trim();
@@ -73,15 +80,7 @@ export default function MyGroceryListsPage() {
     setError('');
 
     try {
-      const response = await fetch(`/api/myGroceryLists/${encodeURIComponent(normalizedListId)}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to delete grocery list.');
-      }
-
-      setLists((prev) => prev.filter((list) => list.id !== normalizedListId));
+      await deleteListMutation.mutateAsync(normalizedListId);
     } catch (requestError) {
       console.error('Failed to delete grocery list:', requestError);
       setError('Could not delete grocery list. Please try again.');
@@ -99,8 +98,8 @@ export default function MyGroceryListsPage() {
 
         {loading ? (
           <p className={styles.statusText}>Loading grocery lists...</p>
-        ) : error ? (
-          <p className={styles.errorText}>{error}</p>
+        ) : pageError ? (
+          <p className={styles.errorText}>{pageError}</p>
         ) : lists.length === 0 ? (
           <p className={styles.statusText}>No grocery lists yet.</p>
         ) : (

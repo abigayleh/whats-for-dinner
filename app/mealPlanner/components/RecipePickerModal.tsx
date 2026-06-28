@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField } from '@mui/material';
 import SavedRecipesPickerSection from '../../components/SavedRecipesPickerSection';
 import type { RecipePickerModalProps } from './types';
+import type { FolderSortOption } from '../../components/recipeFolders/types';
 import styles from './RecipePickerModal.module.scss';
 
 export default function RecipePickerModal({
@@ -13,6 +14,7 @@ export default function RecipePickerModal({
   favoriteOptions,
   wantToTryOptions,
   folderGroups,
+  onReorderFolders,
   onClose,
   onTabChange,
   onSelectRecipe,
@@ -26,7 +28,7 @@ export default function RecipePickerModal({
   const [activeSection, setActiveSection] = useState<string>('myRecipes');
   const [folderSearch, setFolderSearch] = useState('');
   const [recipeSearch, setRecipeSearch] = useState('');
-  const [folderSort, setFolderSort] = useState<'newest' | 'a-z' | 'mostRecipes'>('newest');
+  const [folderSort, setFolderSort] = useState<FolderSortOption>('custom');
 
   useEffect(() => {
     if (!open) {
@@ -83,6 +85,7 @@ export default function RecipePickerModal({
           onFolderSearchChange={setFolderSearch}
           onRecipeSearchChange={setRecipeSearch}
           onFolderSortChange={setFolderSort}
+          onReorderFolders={onReorderFolders}
           onSelectRecipe={onSelectRecipe}
           compact
         />

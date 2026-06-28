@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../AuthContext';
 import type { CustomRecipe } from '../../../savedRecipes/types';
 import type { EditableIngredient } from './types';
+import { parseQuantityInput } from '../../../utils/parseQuantity';
 
 export function useMyRecipePage(recipeId: string) {
   const router = useRouter();
@@ -91,9 +92,9 @@ export function useMyRecipePage(recipeId: string) {
   };
 
   const addEditIngredient = () => {
-    const parsedQuantity = Number(ingredientQuantityInput);
-    if (!ingredientNameInput.trim() || Number.isNaN(parsedQuantity)) {
-      alert('Please fill in ingredient name and quantity');
+    const parsedQuantity = parseQuantityInput(ingredientQuantityInput);
+    if (!ingredientNameInput.trim() || parsedQuantity === null) {
+      alert('Please fill in ingredient name and a valid quantity (e.g. 0.25 or 1/4)');
       return;
     }
 

@@ -2,12 +2,15 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {useFieldArray, useForm} from 'react-hook-form'
 import { useAuth } from '../AuthContext';
 import type { RecipeFormData } from './types';
+import { parseQuantityInput } from '../utils/parseQuantity';
+import StepSymbolsFooter from '../components/recipeForm/StepSymbolsFooter';
+import { insertSymbolAtCursor } from '../components/recipeForm/insertSymbolAtCursor';
 import styles from './styles.module.scss';
 
 export default function RecipePage() {
@@ -49,6 +52,20 @@ export default function RecipePage() {
   const ingredientUnit = watch("ingredientUnit");
   const stepInput = watch("stepInput");
   const imageFiles = watch("image");
+  const stepTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const { ref: registerStepRef, ...stepInputRegister } = register("stepInput");
+
+  const insertStepSymbol = (symbol: string) => {
+    const { nextValue, nextCursor } = insertSymbolAtCursor(stepTextareaRef.current, stepInput || '', symbol);
+    setValue("stepInput", nextValue);
+
+    const textarea = stepTextareaRef.current;
+    if (!textarea) return;
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(nextCursor, nextCursor);
+    });
+  };
 
   useEffect(() => {
     if (imageFiles && imageFiles.length > 0) {
@@ -373,7 +390,7 @@ export default function RecipePage() {
             <h2>Ingredients:</h2>
             <div className={styles.inputBox}>
               <input type='text' placeholder="Ingredient name" {...register("ingredientName")} style={{ flex: 1, minWidth: '160px' }} />
-              <input type='number' placeholder="Quantity" step="0.01" {...register("ingredientQuantity")} style={{ flex: 1, minWidth: '110px' }} />
+              <input type='text' inputMode="decimal" placeholder="Quantity (e.g. 1/4)" {...register("ingredientQuantity")} style={{ flex: 1, minWidth: '110px' }} />
               <select {...register("ingredientUnit")} style={{ flex: 1, minWidth: '120px' }}>
                 <option value="cups">cups</option>
                 <option value="tablespoons">tablespoons</option>
@@ -388,14 +405,14 @@ export default function RecipePage() {
               <button
                 type="button"
                 onClick={() => {
-                  const quantity = parseFloat(ingredientQuantity);
-                  if (ingredientName?.trim() && ingredientQuantity && !Number.isNaN(quantity)) {
+                  const quantity = parseQuantityInput(ingredientQuantity);
+                  if (ingredientName?.trim() && quantity !== null) {
                     appendIngredient({ name: ingredientName, quantity, unit: ingredientUnit });
                     setValue("ingredientName", "");
                     setValue("ingredientQuantity", "");
                     setValue("ingredientUnit", "cups");
                   } else {
-                    alert("Please fill in ingredient name, quantity, and select a unit");
+                    alert("Please fill in ingredient name and a valid quantity (e.g. 0.25 or 1/4)");
                   }
                 }}
               >
@@ -445,7 +462,14 @@ export default function RecipePage() {
             </ul>
             <h2>Instructions:</h2>
             <div className={styles.inputBox}>
-              <textarea placeholder="Add step" {...register("stepInput")} />
+              <textarea
+                placeholder="Add step"
+                {...stepInputRegister}
+                ref={(el) => {
+                  registerStepRef(el);
+                  stepTextareaRef.current = el;
+                }}
+              />
               <button
                 type="button"
                 onClick={() => {
@@ -458,6 +482,11 @@ export default function RecipePage() {
                 Add
               </button>
             </div>
+            <StepSymbolsFooter
+              onInsert={insertStepSymbol}
+              className={styles.symbolsFooter}
+              buttonClassName={styles.symbolButton}
+            />
             <ul className={styles.editableList}>
               {stepFields.map((item, index) => (
                 <li key={item.id} className={styles.stepRow}>

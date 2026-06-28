@@ -1,16 +1,28 @@
 "use client";
 
-import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import CreateNewFolderOutlinedIcon from '@mui/icons-material/CreateNewFolderOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import StarOutlineIcon from '@mui/icons-material/StarOutline';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import type { SavedRecipesHeaderProps } from './types';
+import type { FolderWithResolvedRecipes } from '../types';
+import FolderSearchControls from '../../components/recipeFolders/FolderSearchControls';
+import FolderTabsRow from '../../components/recipeFolders/FolderTabsRow';
 import styles from '../styles.module.scss';
 import appStyles from '../../styles.module.scss';
 
 export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProps) {
-  const { folderSearch, folderSort, recipeSearch, visibleFolders, activeSection } = viewModel;
+  const { folderSearch, folderSort, recipeSearch, visibleFolders, activeSection, folders } = viewModel;
+
+  const handleReorder = (orderedKeys: string[]) => {
+    const folderByKey = new Map(visibleFolders.map((folder) => [`folder:${folder.id || folder.name}`, folder]));
+    const reorderedVisible = orderedKeys
+      .map((key) => folderByKey.get(key))
+      .filter((folder): folder is FolderWithResolvedRecipes => Boolean(folder));
+    const reorderedKeySet = new Set(orderedKeys);
+    const untouched = folders.filter((folder) => !reorderedKeySet.has(`folder:${folder.id || folder.name}`));
+    viewModel.reorderFolders([...reorderedVisible, ...untouched]);
+  };
 
   return (
     <>
@@ -19,31 +31,14 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
         <p className={appStyles.pageSubtitle}>Your recipe space, simplified.</p>
       </header>
 
-      <div className={styles.folderControlsRow}>
-        <input
-          type="text"
-          value={folderSearch}
-          onChange={(event) => viewModel.setFolderSearch(event.target.value)}
-          className={styles.folderSearchInput}
-          placeholder="Search folders"
-        />
-        <input
-          type="text"
-          value={recipeSearch}
-          onChange={(event) => viewModel.setRecipeSearch(event.target.value)}
-          className={styles.folderSearchInput}
-          placeholder="Search recipes"
-        />
-        <select
-          value={folderSort}
-          onChange={(event) => viewModel.setFolderSort(event.target.value as SavedRecipesHeaderProps['viewModel']['folderSort'])}
-          className={styles.folderSortSelect}
-        >
-          <option value="newest">Sort: Newest</option>
-          <option value="a-z">Sort: A-Z</option>
-          <option value="mostRecipes">Sort: Most Recipes</option>
-        </select>
-      </div>
+      <FolderSearchControls
+        folderSearch={folderSearch}
+        recipeSearch={recipeSearch}
+        folderSort={folderSort}
+        onFolderSearchChange={viewModel.setFolderSearch}
+        onRecipeSearchChange={viewModel.setRecipeSearch}
+        onFolderSortChange={viewModel.setFolderSort}
+      />
 
       <nav className={styles.sectionSwitchRow} aria-label="Recipe sections">
         <button
@@ -71,36 +66,24 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
           Want to Try
         </button>
 
-        <div className={styles.folderTabsGroup}>
-          <div className={styles.folderTabsItems}>
-            {visibleFolders.length > 0 && <span className={styles.folderTabsLabel}>My Folders</span>}
-
-            {visibleFolders.map((folder) => {
-              const folderPanelKey = `folder:${folder.id || folder.name}`;
-              return (
-                <button
-                  key={folderPanelKey}
-                  type="button"
-                  className={`${styles.sectionSwitchButton} ${styles.userFolderButton} ${activeSection === folderPanelKey ? styles.sectionSwitchButtonActive : ''}`}
-                  onClick={() => viewModel.setExpandedPanelWithCache(folderPanelKey)}
-                >
-                  <FolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
-                  {folder.name}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            className={`${styles.sectionSwitchButton} ${styles.createFolderTopButton}`}
-            onClick={() => viewModel.setIsCreateFolderOpen(true)}
-            aria-label="Create folder"
-          >
-            <CreateNewFolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
-            <span className={styles.createFolderText}>Create Folder</span>
-          </button>
-        </div>
+        <FolderTabsRow
+          items={visibleFolders.map((folder) => ({ key: `folder:${folder.id || folder.name}`, name: folder.name }))}
+          activeKey={typeof activeSection === 'string' ? activeSection : ''}
+          onSelect={(key) => viewModel.setExpandedPanelWithCache(key)}
+          reorderEnabled={folderSort === 'custom' && !folderSearch.trim()}
+          onReorder={handleReorder}
+          trailing={
+            <button
+              type="button"
+              className={`${styles.sectionSwitchButton} ${styles.createFolderTopButton}`}
+              onClick={() => viewModel.setIsCreateFolderOpen(true)}
+              aria-label="Create folder"
+            >
+              <CreateNewFolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
+              <span className={styles.createFolderText}>Create Folder</span>
+            </button>
+          }
+        />
       </nav>
     </>
   );

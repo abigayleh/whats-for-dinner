@@ -343,16 +343,12 @@
   }
 }
 
-.addRecipeRow {
-  display: flex;
-  justify-content: center;
-  margin: 32px 0;
-}
-
 .addRecipeButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 12px 24px;
   background: var(--brand);
   color: #fff;
@@ -416,9 +412,5 @@
 
   .myRecipeActions {
     justify-content: flex-end;
-  }
-
-  .addRecipeButton {
-    width: 100%;
   }
 }

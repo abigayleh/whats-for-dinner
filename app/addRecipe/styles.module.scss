@@ -137,6 +137,28 @@
   flex-wrap: wrap;
 }
 
+.symbolsFooter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -2px;
+}
+
+.symbolButton {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #1f4f49;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    background: #ecfdf5;
+  }
+}
+
 .preview {
   margin-top: 6px;
 
