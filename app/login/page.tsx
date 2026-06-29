@@ -1,11 +1,10 @@
-// /app/login/page.tsx
-'use client'; // This directive is required if you're using client-side features like hooks
+'use client';
 
 import React, { useState } from 'react';
 import { useAuth } from "../AuthContext"
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import GoogleIcon from '@mui/icons-material/Google';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 import styles from '../auth/styles.module.scss';
 
 const LoginPage = () => {
@@ -18,7 +17,7 @@ const LoginPage = () => {
     e.preventDefault();
     try {
       await signInWithEmail(email, password);
-      router.push('/'); // Redirect on success
+      router.push('/');
     } catch (error) {
       console.error('Login failed:', error);
     }
@@ -62,22 +61,13 @@ const LoginPage = () => {
           <button type="submit" className={styles.primaryBtn}>
             Log In
           </button>
-          <button
-            type="button"
-            onClick={handleGoogleLogin}
-            className={styles.secondaryBtn}
-          >
-            <div className="flex justify-center items-center">
-              <GoogleIcon fontSize="small" style={{ color: '#4285F4' }} />
-              <span style={{ marginLeft: "10px" }}>Log In with Google</span>
-            </div>
-          </button>
+          <GoogleAuthButton onClick={handleGoogleLogin} label="Log In with Google" />
         </form>
-        <p style={{ marginTop: '12px', textAlign: 'center' }}>
-          Need an account? <Link href="/signup" style={{ color: 'var(--brand-strong)', fontWeight: 700 }}>Sign up</Link>
+        <p className={styles.authFooterText}>
+          Need an account? <Link href="/signup" className={styles.brandLink}>Sign up</Link>
         </p>
-        <p style={{ marginTop: '8px', textAlign: 'center' }}>
-          <Link href="/forgotPassword" style={{ color: 'var(--brand-strong)', fontWeight: 700 }}>Forgot password?</Link>
+        <p className={styles.authFooterText}>
+          <Link href="/forgotPassword" className={styles.brandLink}>Forgot password?</Link>
         </p>
       </div>
     </div>

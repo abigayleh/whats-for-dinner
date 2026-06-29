@@ -97,6 +97,62 @@
   margin-bottom: 10px;
 }
 
+.brandLink {
+  color: var(--brand-strong);
+  font-weight: 700;
+}
+
+.authFooterText {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.googleBtnContent {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.googleIcon {
+  color: #4285f4;
+}
+
+.fieldHint {
+  font-size: 12px;
+  color: #999;
+  margin-top: 4px;
+}
+
+.invitationDivider {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid #eee;
+}
+
+.invitationDividerText {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 12px;
+}
+
+.invitationSharedText {
+  text-align: center;
+  margin-top: 24px;
+  color: #555;
+}
+
+.familyIntroText {
+  margin-top: 6px;
+  margin-bottom: 12px;
+  color: #425348;
+  font-weight: 600;
+}
+
+.primaryBtnMt {
+  margin-top: 20px;
+}
+
 .familySection {
   margin: 14px 0 16px;
 }

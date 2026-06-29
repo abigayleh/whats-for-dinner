@@ -362,8 +362,8 @@ export default function MyFamilyPage() {
         <div className={styles.card}>
           <h1 className={styles.title}>My Family</h1>
           <p className={styles.subtitle}>Please log in to view your family.</p>
-          <p style={{ textAlign: 'center', marginTop: '12px' }}>
-            <Link href="/login" style={{ color: 'var(--brand-strong)', fontWeight: 700 }}>Go to login</Link>
+          <p className={styles.authFooterText}>
+            <Link href="/login" className={styles.brandLink}>Go to login</Link>
           </p>
         </div>
       </div>
@@ -374,7 +374,7 @@ export default function MyFamilyPage() {
     <div className={styles.page}>
       <div className={`${styles.card} ${styles.familyCard}`}>
         <h1 className={styles.title}>My Family</h1>
-        <p style={{ marginTop: '6px', marginBottom: '12px', color: '#425348', fontWeight: 600 }}>
+        <p className={styles.familyIntroText}>
           Added family members will see the same saved recipes and meal plans as you.
         </p>
 

@@ -11,6 +11,7 @@ import type { RecipeFormData } from './types';
 import { parseQuantityInput } from '../utils/parseQuantity';
 import StepSymbolsFooter from '../components/recipeForm/StepSymbolsFooter';
 import { insertSymbolAtCursor } from '../components/recipeForm/insertSymbolAtCursor';
+import UnitSelect from '../../components/UnitSelect/UnitSelect';
 import styles from './styles.module.scss';
 
 export default function RecipePage() {
@@ -389,19 +390,9 @@ export default function RecipePage() {
           <div className={styles.container}>
             <h2>Ingredients:</h2>
             <div className={styles.inputBox}>
-              <input type='text' placeholder="Ingredient name" {...register("ingredientName")} style={{ flex: 1, minWidth: '160px' }} />
-              <input type='text' inputMode="decimal" placeholder="Quantity (e.g. 1/4)" {...register("ingredientQuantity")} style={{ flex: 1, minWidth: '110px' }} />
-              <select {...register("ingredientUnit")} style={{ flex: 1, minWidth: '120px' }}>
-                <option value="cups">cups</option>
-                <option value="tablespoons">tablespoons</option>
-                <option value="teaspoons">teaspoons</option>
-                <option value="grams">grams</option>
-                <option value="ml">ml</option>
-                <option value="liters">liters</option>
-                <option value="oz">oz</option>
-                <option value="lbs">lbs</option>
-                <option value="whole">whole</option>
-              </select>
+              <input type='text' placeholder="Ingredient name" {...register("ingredientName")} className={styles.nameInput} />
+              <input type='text' inputMode="decimal" placeholder="Quantity (e.g. 1/4)" {...register("ingredientQuantity")} className={styles.qtyInput} />
+              <UnitSelect registration={register("ingredientUnit")} className={styles.unitInput} />
               <button
                 type="button"
                 onClick={() => {
@@ -435,20 +426,10 @@ export default function RecipePage() {
                     defaultValue={item.quantity}
                     {...register(`ingredients.${index}.quantity` as const, { valueAsNumber: true })}
                   />
-                  <select
+                  <UnitSelect
+                    registration={register(`ingredients.${index}.unit` as const)}
                     defaultValue={item.unit}
-                    {...register(`ingredients.${index}.unit` as const)}
-                  >
-                    <option value="cups">cups</option>
-                    <option value="tablespoons">tablespoons</option>
-                    <option value="teaspoons">teaspoons</option>
-                    <option value="grams">grams</option>
-                    <option value="ml">ml</option>
-                    <option value="liters">liters</option>
-                    <option value="oz">oz</option>
-                    <option value="lbs">lbs</option>
-                    <option value="whole">whole</option>
-                  </select>
+                  />
                   <button
                     type="button"
                     className={styles.removeIconButton}

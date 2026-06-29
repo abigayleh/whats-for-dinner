@@ -232,6 +232,21 @@
   padding: 2px 0;
 }
 
+.nameInput {
+  flex: 1;
+  min-width: 160px;
+}
+
+.qtyInput {
+  flex: 1;
+  min-width: 110px;
+}
+
+.unitInput {
+  flex: 1;
+  min-width: 120px;
+}
+
 .stepRow {
   display: flex;
   align-items: center;

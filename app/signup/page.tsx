@@ -4,7 +4,7 @@ import Link from 'next/link';
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../AuthContext';
-import GoogleIcon from '@mui/icons-material/Google';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 import styles from '../auth/styles.module.scss';
 
 const SignUpPage = () => {
@@ -87,15 +87,10 @@ const SignUpPage = () => {
             />
           </div>
           <button type="submit" className={styles.primaryBtn}>Create Account</button>
-          <button type="button" onClick={handleGoogleSignUp} className={styles.secondaryBtn}>
-            <div className="flex justify-center items-center">
-              <GoogleIcon fontSize="small" style={{ color: '#4285F4' }} />
-              <span style={{ marginLeft: '10px' }}>Sign Up with Google</span>
-            </div>
-          </button>
+          <GoogleAuthButton onClick={handleGoogleSignUp} label="Sign Up with Google" />
         </form>
-        <p style={{ marginTop: '12px', textAlign: 'center' }}>
-          Already have an account? <Link href="/login" style={{ color: 'var(--brand-strong)', fontWeight: 700 }}>Log in</Link>
+        <p className={styles.authFooterText}>
+          Already have an account? <Link href="/login" className={styles.brandLink}>Log in</Link>
         </p>
       </div>
     </div>

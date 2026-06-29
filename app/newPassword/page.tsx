@@ -153,8 +153,8 @@ export default function NewPasswordPage() {
         )}
 
         {!loading && error && (
-          <p style={{ marginTop: '12px', textAlign: 'center' }}>
-            <Link href="/forgotPassword" style={{ color: 'var(--brand-strong)', fontWeight: 700 }}>
+          <p className={styles.authFooterText}>
+            <Link href="/forgotPassword" className={styles.brandLink}>
               Request a new reset link
             </Link>
           </p>

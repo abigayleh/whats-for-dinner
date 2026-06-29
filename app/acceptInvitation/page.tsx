@@ -23,12 +23,10 @@ export default function AcceptInvitationPage() {
   const [error, setError] = useState('');
   const [invitationState, setInvitationState] = useState<InvitationState | null>(null);
 
-  // Signup form state
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isSigningUp, setIsSigningUp] = useState(false);
 
-  // Login form state
   const [loginPassword, setLoginPassword] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
@@ -152,9 +150,8 @@ export default function AcceptInvitationPage() {
           <p className={styles.statusError}>{error}</p>
           <button
             type="button"
-            className={styles.primaryBtn}
+            className={`${styles.primaryBtn} ${styles.primaryBtnMt}`}
             onClick={() => router.push('/')}
-            style={{ marginTop: '20px' }}
           >
             Go to Home
           </button>
@@ -173,7 +170,6 @@ export default function AcceptInvitationPage() {
     );
   }
 
-  // User already exists - show success message
   if (invitationState.userExists) {
     return (
       <div className={styles.page}>
@@ -182,14 +178,13 @@ export default function AcceptInvitationPage() {
           <p className={styles.subtitle}>
             You&apos;ve successfully joined <strong>{invitationState.inviterName}</strong>&apos;s family!
           </p>
-          <p style={{ textAlign: 'center', marginTop: '24px', color: '#555' }}>
+          <p className={styles.invitationSharedText}>
             You can now share recipes, meal plans, and grocery lists together.
           </p>
           <button
             type="button"
-            className={styles.primaryBtn}
+            className={`${styles.primaryBtn} ${styles.primaryBtnMt}`}
             onClick={() => router.push('/')}
-            style={{ marginTop: '20px' }}
           >
             Go to Home
           </button>
@@ -198,7 +193,6 @@ export default function AcceptInvitationPage() {
     );
   }
 
-  // User doesn't exist - show signup form
   return (
     <div className={styles.page}>
       <div className={styles.card}>
@@ -219,7 +213,7 @@ export default function AcceptInvitationPage() {
               disabled
               placeholder="Your email"
             />
-            <p style={{ fontSize: '12px', color: '#999', marginTop: '4px' }}>
+            <p className={styles.fieldHint}>
               This email cannot be changed
             </p>
           </div>
@@ -253,8 +247,8 @@ export default function AcceptInvitationPage() {
           </button>
         </form>
 
-        <div style={{ marginTop: '24px', paddingTop: '24px', borderTop: '1px solid #eee' }}>
-          <p style={{ fontSize: '14px', color: '#666', marginBottom: '12px' }}>
+        <div className={styles.invitationDivider}>
+          <p className={styles.invitationDividerText}>
             Already have an account?
           </p>
           <form onSubmit={handleLogin}>
