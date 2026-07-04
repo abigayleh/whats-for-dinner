@@ -36,3 +36,88 @@ Do not write code until this process is complete.
 - Repeated styles → move to a global stylesheet and reuse via class names
 - Prefer global styles over scoped/inline styles
 - No style duplication
+
+## Codebase Exploration & Knowledge Sharing
+
+Before starting non-trivial work, especially in an unfamiliar part of the codebase, explore first:
+
+1. **Orient yourself.** Check `package.json`/`pyproject.toml`/etc., directory structure, entry points, and existing tests to understand how the project is organized before editing anything.
+2. **Verify, don't assume.** If existing docs (including this file) conflict with what you find in the code, trust the code and flag the discrepancy.
+3. **Record what you learn.** After exploring, update this file with anything a future agent would benefit from knowing, such as:
+   - Non-obvious architecture or data flow (e.g. "auth logic lives in `lib/auth/`, not `middleware/`")
+   - Naming conventions or patterns that aren't self-evident
+   - Gotchas, footguns, or things that look wrong but are intentional
+   - Where key config, env vars, or feature flags are defined
+   - Commands for build/test/lint if not already documented
+
+### Rules for writing to this file
+- **Be concise.** One or two lines per finding. This file is a map, not a diary.
+- **Update, don't just append.** If a note here is outdated or wrong, fix or remove it rather than adding a contradicting note below it.
+- **Only write things that generalize.** Task-specific notes belong in commit messages or PR descriptions, not here.
+- **Prefer pointers over duplication.** Link to the relevant file/dir instead of copying code or explaining logic that's clear from reading the file itself.
+
+---
+
+## Architecture Map
+
+### Stack
+- Next.js 16 App Router (`app/`), TypeScript (some legacy `.js` under `app/auth/`), Turbopack dev server.
+- Styling: Tailwind + SCSS Modules (`*.module.scss`); shared CSS vars (brand/surface/text colors) in `app/globals.css` — reuse these instead of new hex values.
+- UI atoms from `@mui/material` (Modal, IconButton, sliders, etc.). No generic Accordion/Collapsible component exists yet, though `@mui/material` includes one if needed.
+- Server state: TanStack React Query (`app/queryProvider.tsx`). Auth/user/family/recipe state: custom `AuthContext` (`app/AuthContext.js`), not Redux/Zustand.
+- **No Prisma/SQL.** Backend is Firebase: Firestore (data) + Firebase Auth. Client init `app/firebaseConfig.js`; admin (server routes) `app/lib/firebaseAdmin.ts`.
+- Drag-and-drop: `@dnd-kit/core`+`sortable`+`utilities` already installed and used in `app/components/recipeFolders/` — reuse this, don't add a new DnD lib.
+- No test framework configured (no Jest/Vitest/Playwright). `npm run lint` is the only automated check.
+- Dev: `npm run dev` (port 3000). `server.js` is a separate Express proxy (port 5001, Spoonacular ingredient autocomplete) — not started by `npm run dev`, run manually if needed. Deployed on Netlify.
+
+### Folder structure
+- `components/` (repo root) — truly global UI atoms: `RecipeCard/`, `RecipeRating/`, `Menu.tsx`, `BackButton/`, `UnitSelect/`, `BrowseRecipes*`.
+- `app/components/` — shared within a feature area but not global: `recipeFolders/` (folder tabs/search/order), `recipeForm/`, `SavedRecipesPickerSection.tsx` (reused by Saved Recipes + Meal Planner).
+- `app/<route>/components/` and `app/<route>/hooks/` — per-route pieces (e.g. `app/savedRecipes/`, `app/mealPlanner/`, `app/myGroceryLists/`, `app/myRecipe/[id]/`).
+- `app/auth/useRecipeApi.js` — central Firestore CRUD for recipes/folders/meal plans (React Query mutations). `app/auth/useUserDataContext.js` — users/families Firestore logic.
+- No `middleware.ts`; route protection is per-page (`useAuth()` + `router.replace` if no user).
+
+### Data model (Firestore collections, no schema file — source of truth is `useRecipeApi.js`)
+- `recipes` — custom "My Recipes" (`CustomRecipe`: id, name, steps[], ingredients[], servings, `order`).
+- `userRecipes` — per-user favorite/wantToTry/rating/notes join, doc id `${userId}_${recipeId}` (or `_my_` for custom). Has `favoriteOrder`/`wantToTryOrder` (separate fields — a recipe can be in both lists at different positions). **Deleted entirely** once favorite/wantToTry/rating/notes are all empty (`isUserRecipeDataEmpty` in `useRecipeApi.js`) — don't assume a doc always exists for a given recipeId.
+- `folders` — `{name, userId, order, recipes: {recipeId, isMyRecipe}[]}`. `order` is stamped on every reorder (see `useFolderOrdering.ts` — the visible list re-sorts by this field every render, so reordering the array alone does nothing; must stamp `order` too). Recipes inside a folder have no per-recipe order field — array position **is** the order, rewritten wholesale via `reorderFolderRecipes`.
+- `userMealPlans` (written by `useRecipeApi.js`) vs `mealPlans` (separate collection via `app/api/mealPlans/route.ts`) — two related collections exist; verify which is authoritative before touching meal plan code.
+- `groceryLists` — `{userId, name, items: {name, checked}[]}`, via REST routes `app/api/myGroceryLists/[/[id]]` + React Query (the one area not calling Firestore directly from a hook). No more per-list detail route — items are edited inline from the expanded card on the index page.
+- `users`, `families`, `invitations`, `passwordUpdate` — auth/account-related collections.
+- **Gotcha**: when resolving a folder/favorite/wantToTry recipe ref that points at a Spoonacular recipe, always keep `recipeId: String(ref.recipeId)` (the value already stored in Firestore) — do NOT rebuild it from the Spoonacular API response's own `.id` field. They're usually equal but aren't guaranteed to be, and a mismatch makes remove/reorder silently no-op against Firestore while still looking right locally. Bit twice by this already.
+
+### Key feature locations (as of 2026-07-03)
+- **Folder drag-and-drop**: `app/components/recipeFolders/FolderTabsRow.tsx` (`@dnd-kit`, `DragOverlay`, keyed by stable `item.key` not index) + `useFolderOrdering.ts` (optimistic update + stamps sequential `order` on each item, rolls back with a blocking `alert()` on failure) + persisted via `reorderUserFolders` in `useRecipeApi.js`. The visible-subset-reorder merge logic is duplicated between `SavedRecipesHeader.tsx` and `SavedRecipesPickerSection.tsx` — reuse smell to fix if touching this again.
+- **Recipe-level drag-and-drop**: `app/savedRecipes/components/SortableRecipeGrid.tsx` (generic, `rectSortingStrategy`) + `app/savedRecipes/hooks/useListOrdering.ts`, used for My Recipes/Favorites/Want to Try/folder-contained recipes in `SavedRecipesSection.tsx`. Persistence: `reorderMyRecipes`/`reorderFavoriteRecipes`/`reorderWantToTryRecipes`/`reorderFolderRecipes` in `useRecipeApi.js`.
+- **Recipe card actions**: save/want-to-try/folder buttons live in `components/RecipeRating/RecipeSaveActions.tsx` (extracted from `RecipeRating.tsx`, which now just composes rating+cookTime+`RecipeSaveActions` for Browse Recipes). Saved Recipes cards pass `RecipeSaveActions` via `RecipeCard`'s top-right `.actions` slot (hover-only) instead of the old rating footer — Browse Recipes is unchanged (still uses the `showRating` footer).
+- **Search bars**: Browse Recipes uses its own `components/BrowseRecipesToolbar.tsx`. Saved Recipes + Meal Planner share `app/components/recipeFolders/FolderSearchControls.tsx`, all three now say "Search by recipe or ingredient...". `FolderSearchControls` takes `showFolderControls` (default true) to hide the folder-search input + sort `<select>` — Saved Recipes passes `false`, Meal Planner keeps them.
+- **Grocery lists**: `app/myGroceryLists/page.tsx` — cards collapse/expand inline (no `[id]` route anymore); expanded state renders `components/GroceryListItems.tsx` (interactive checkboxes/editable names, PATCHes `/api/myGroceryLists/[id]`, updates the `['myGroceryLists', {userId}]` query cache directly).
+- **Recipe Steps + Notes**: rendered separately for custom recipes (`app/myRecipe/[id]/components/RecipeDetails.tsx`) vs. Spoonacular recipes (`app/recipe/[id]/page.tsx`, via `dangerouslySetInnerHTML`). Both now render `components/RecipeNotes/RecipeNotes.tsx` below Steps (autosaves to `userRecipes.notes` on blur) — always shown on My Recipe, gated behind `useIsRecipeSaved` (favorite/wantToTry/in a folder) on the Spoonacular page.
+- **Editing a Spoonacular recipe**: gated the same way as Notes (`useIsRecipeSaved`). `app/recipe/[id]/hooks/useForkRecipe.ts` pre-fills the shared `EditRecipeModal` (from `app/myRecipe/[id]/components/`, reused across both routes) with a best-effort conversion of Spoonacular's `extendedIngredients`/`instructions` HTML into the CustomRecipe shape. Saving calls `convertSpoonacularToMyRecipe` in `useRecipeApi.js`, which creates a new `recipes` doc, migrates the old `userRecipes` doc and any folder refs to point at it, deletes the old Spoonacular-based `userRecipes` doc, and redirects to `/myRecipe/[newId]`.
+- **Shared edit-form state**: `app/hooks/useRecipeEditForm.ts` holds the title/image/ingredients/steps form state + add/remove/edit handlers, used by both `myRecipe/[id]`'s edit flow and the Spoonacular fork flow above — don't reimplement this a third time.
+- **Saved Recipes filtering**: no more single-tab `activeSection`/`expandedPanel` model. `useSavedRecipesPage.ts` holds `selectedFilterKeys: Set<string>` (`'myRecipes' | 'favorites' | 'wantToTry' | 'folder:<id>'`), toggled via `toggleFilterKey`. Exactly one selected = old single-tab behavior (`singleSelectionKey`/`activeFolder`, including drag-to-reorder). Two or more = intersection/AND across all selected sets (`combinedFilterResults`), rendered as a flat grid with no reorder (ambiguous whose order would apply) and no per-category action buttons. Zero selected = empty state. `FolderTabsRow` takes `isActive(key)` instead of a single `activeKey` so it can highlight multiple tabs — Meal Planner's picker (`SavedRecipesPickerSection.tsx`) reuses the same component but keeps its own separate single-select state, unaffected by this.
+- **Immediate list sync on toggle**: `RecipeSaveActions` writes directly to Firestore and has no other channel back to `useSavedRecipesPage`'s local `savedRecipes`/`wantToTry` arrays — it takes optional `onFavoriteChange`/`onWantToTryChange` callbacks (wired in `SavedRecipesSection.tsx` to `handleFavoriteToggled`/`handleWantToTryToggled`) so unselecting from within Favorites/Want to Try removes the card immediately instead of waiting for a refetch.
+- **Saved Recipes section titles removed**: `SavedRecipesSection.tsx` no longer renders per-view `<h2>` headings (My Recipes/Favorites/Want to Try/folder name/combined heading) — the active tab highlighting in the header is the only indicator now. The Add Recipe (My Recipes/folder) and Edit/Delete (folder) buttons moved out of Section entirely and live in `SavedRecipesHeader.tsx`'s `trailing` slot on `FolderTabsRow` (`.tabRowActions`, right-aligned via `margin-left: auto`), next to the Create Folder button — conditioned on `singleSelectionKey`/`activeFolder` from the view model.
+
+## Subagents
+
+If you notice a recurring task that would benefit from a dedicated subagent (e.g. a specialized reviewer, tester, or domain-specific helper), proactively create one in `.claude/agents/`. Don't wait to be asked — if you recognize a pattern where a focused subagent would improve quality or efficiency, define it.
+
+When creating a subagent:
+- Give it a clear, narrow purpose (single responsibility)
+- Use a descriptive filename matching the agent's role (e.g. `test-runner.md`, `code-reviewer.md`)
+- Include a concise system prompt defining its scope, tools it should use, and when it should be invoked
+- Mention the new agent to me after creating it, and explain why you thought it was needed
+
+## Skills
+
+If you notice a repeatable workflow, convention, or piece of domain knowledge worth capturing, proactively create or update a skill in `.claude/skills/`.
+
+Note: skills live one-per-folder, not in a single file — `.claude/skills/<skill-name>/SKILL.md`.
+
+When creating or updating a skill:
+- Give the folder a clear, descriptive name matching what it does (e.g. `.claude/skills/api-conventions/SKILL.md`)
+- Start the file with YAML frontmatter (`name`, `description`) — the `description` is what determines when the skill gets auto-loaded, so make it specific about what it covers and when to use it
+- Keep the SKILL.md body focused; move detailed reference material into a `references/` subfolder and reusable scripts into `scripts/` so the main file stays lean
+- If a skill already exists for the topic, update it in place rather than creating a duplicate
+- Mention the new/updated skill to me after saving it, and explain why you thought it was needed

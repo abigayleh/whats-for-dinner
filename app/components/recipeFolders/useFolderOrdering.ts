@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-export function useFolderOrdering<F extends { id?: string }>(
+export function useFolderOrdering<F extends { id?: string; order?: number }>(
   folders: F[],
   setFolders: (folders: F[]) => void,
   reorderUserFolders: (orderedFolderIds: string[]) => Promise<void>
@@ -11,10 +11,13 @@ export function useFolderOrdering<F extends { id?: string }>(
 
   const reorderFolders = async (nextOrder: F[]) => {
     const previousFolders = folders;
-    setFolders(nextOrder);
+    // Stamp each folder's `order` field to match its new position — the visible list is
+    // re-sorted by `order` on every render, so reordering the array alone gets undone instantly.
+    const stampedOrder = nextOrder.map((folder, index) => ({ ...folder, order: index }));
+    setFolders(stampedOrder);
     setIsReordering(true);
     try {
-      await reorderUserFolders(nextOrder.map((folder) => String(folder.id || '')));
+      await reorderUserFolders(stampedOrder.map((folder) => String(folder.id || '')));
     } catch (error) {
       console.error('Error reordering folders:', error);
       setFolders(previousFolders);

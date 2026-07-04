@@ -1,0 +1,32 @@
+.notesCard {
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 10px 20px rgba(31, 36, 33, 0.08);
+  padding: 14px;
+}
+
+.sectionTitle {
+  font-size: 22px;
+  font-weight: 800;
+  color: #22302a;
+  margin-bottom: 8px;
+}
+
+.notesInput {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  color: #22302a;
+  resize: vertical;
+}
+
+.savingText {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #667a6d;
+}

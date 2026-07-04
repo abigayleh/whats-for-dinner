@@ -1,5 +1,1 @@
-export interface EditableIngredient {
-  name: string;
-  quantity: number;
-  measurement: string;
-}
+export type { EditableIngredient } from '../../../hooks/useRecipeEditForm';

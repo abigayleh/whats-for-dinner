@@ -161,7 +161,7 @@ export default function SavedRecipesPickerSection({
 
         <FolderTabsRow
           items={visibleFolders.map((folder) => ({ key: `folder:${folder.id || folder.name}`, name: folder.name }))}
-          activeKey={activeSection}
+          isActive={(key) => key === activeSection}
           onSelect={onActiveSectionChange}
           reorderEnabled={folderSort === 'custom' && !folderSearch.trim()}
           onReorder={handleReorder}

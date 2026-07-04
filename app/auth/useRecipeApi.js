@@ -32,6 +32,9 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
     ]);
   };
 
+  const isUserRecipeDataEmpty = (data) =>
+    !data.favorite && !data.wantToTry && !data.rating && !String(data.notes || '').trim();
+
   const resolveFamilyUserIds = async (currentUserId) => {
     const familyUserIds = await getFamilyUserIdsForCurrentUser();
     return Array.from(
@@ -60,16 +63,30 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         if (recipeSnap.exists()) {
           existingData = recipeSnap.data();
         }
+        const nextFavorite = recipeType === 'favorite' ? !existingData.favorite : existingData.favorite;
+        const nextWantToTry = recipeType === 'wantToTry' ? !existingData.wantToTry : existingData.wantToTry;
+
+        // setDoc below replaces the whole document (no merge), so fields not tied to this
+        // toggle (notes, list order) must be carried forward explicitly or they'd be lost.
         const updatedData = {
           userId,
           recipeId: normalizedRecipeId,
-          favorite: recipeType === 'favorite' ? !existingData.favorite : existingData.favorite,
-          wantToTry: recipeType === 'wantToTry' ? !existingData.wantToTry : existingData.wantToTry,
+          favorite: nextFavorite,
+          wantToTry: nextWantToTry,
           rating: recipeType === 'rating' ? ratingValue : existingData.rating,
           isMyRecipe: Boolean(isMyRecipe),
+          notes: existingData.notes ?? null,
+          favoriteOrder: nextFavorite ? existingData.favoriteOrder ?? Date.now() : existingData.favoriteOrder ?? null,
+          wantToTryOrder: nextWantToTry ? existingData.wantToTryOrder ?? Date.now() : existingData.wantToTryOrder ?? null,
         };
 
-        await setDoc(recipeRef, updatedData);
+        // Once nothing (favorite/wantToTry/rating/notes) is left to represent, drop the doc
+        // instead of leaving an empty husk behind every time something gets unselected.
+        if (isUserRecipeDataEmpty(updatedData)) {
+          await deleteDoc(recipeRef);
+        } else {
+          await setDoc(recipeRef, updatedData);
+        }
         await invalidateUserRecipeQueries();
       } catch (error) {
         console.error('Error adding recipe:', error);
@@ -305,10 +322,11 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         const folderData = folderSnap.data();
         const existingRecipes = Array.isArray(folderData.recipes) ? folderData.recipes : [];
 
+        const targetRecipeId = String(recipeRef.recipeId);
+        const targetIsMyRecipe = Boolean(recipeRef.isMyRecipe);
         const alreadyExists = existingRecipes.some(
           (existingRef) =>
-            existingRef.recipeId === recipeRef.recipeId &&
-            existingRef.isMyRecipe === recipeRef.isMyRecipe
+            String(existingRef.recipeId) === targetRecipeId && Boolean(existingRef.isMyRecipe) === targetIsMyRecipe
         );
 
         if (alreadyExists) {
@@ -318,7 +336,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         await setDoc(
           folderRef,
           {
-            recipes: [...existingRecipes, recipeRef],
+            recipes: [...existingRecipes, { recipeId: targetRecipeId, isMyRecipe: targetIsMyRecipe }],
             userId: user.uid,
           },
           { merge: true }
@@ -350,10 +368,19 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
 
         const folderData = folderSnap.data();
         const existingRecipes = Array.isArray(folderData.recipes) ? folderData.recipes : [];
+        // Normalize both sides before comparing — a strict === here previously meant a stray
+        // type mismatch (e.g. recipeId as a number vs. a string) would silently match nothing,
+        // so the write would "succeed" while leaving the array untouched.
+        const targetRecipeId = String(recipeRef.recipeId);
+        const targetIsMyRecipe = Boolean(recipeRef.isMyRecipe);
         const nextRecipes = existingRecipes.filter(
           (existingRef) =>
-            !(existingRef.recipeId === recipeRef.recipeId && existingRef.isMyRecipe === recipeRef.isMyRecipe)
+            !(String(existingRef.recipeId) === targetRecipeId && Boolean(existingRef.isMyRecipe) === targetIsMyRecipe)
         );
+
+        if (nextRecipes.length === existingRecipes.length) {
+          console.warn('removeRecipeFromFolder: no matching recipe found in folder', folderId, recipeRef);
+        }
 
         await setDoc(
           folderRef,
@@ -367,6 +394,130 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         await invalidateFolderQueries();
       } catch (error) {
         console.error('Error removing recipe from folder:', error);
+        throw error;
+      }
+    } else {
+      throw new Error('User not authenticated');
+    }
+  };
+
+  const reorderFolderRecipes = async (folderId, orderedRecipeRefs) => {
+    const user = auth.currentUser;
+
+    if (user) {
+      try {
+        const folderRef = doc(db, 'folders', folderId);
+        await setDoc(folderRef, { recipes: orderedRecipeRefs }, { merge: true });
+        await invalidateFolderQueries();
+      } catch (error) {
+        console.error('Error reordering folder recipes:', error);
+        throw error;
+      }
+    } else {
+      throw new Error('User not authenticated');
+    }
+  };
+
+  const reorderMyRecipes = async (orderedRecipeDocIds) => {
+    const user = auth.currentUser;
+
+    if (user) {
+      try {
+        const batch = writeBatch(db);
+        orderedRecipeDocIds.forEach((docId, index) => {
+          if (!docId) return;
+          batch.set(doc(db, 'recipes', docId), { order: index }, { merge: true });
+        });
+        await batch.commit();
+        await invalidateMyRecipeQueries();
+      } catch (error) {
+        console.error('Error reordering my recipes:', error);
+        throw error;
+      }
+    } else {
+      throw new Error('User not authenticated');
+    }
+  };
+
+  const reorderFavoriteRecipes = async (orderedUserRecipeDocIds) => {
+    const user = auth.currentUser;
+
+    if (user) {
+      try {
+        const batch = writeBatch(db);
+        orderedUserRecipeDocIds.forEach((docId, index) => {
+          if (!docId) return;
+          batch.set(doc(db, 'userRecipes', docId), { favoriteOrder: index }, { merge: true });
+        });
+        await batch.commit();
+        await invalidateUserRecipeQueries();
+      } catch (error) {
+        console.error('Error reordering favorite recipes:', error);
+        throw error;
+      }
+    } else {
+      throw new Error('User not authenticated');
+    }
+  };
+
+  const reorderWantToTryRecipes = async (orderedUserRecipeDocIds) => {
+    const user = auth.currentUser;
+
+    if (user) {
+      try {
+        const batch = writeBatch(db);
+        orderedUserRecipeDocIds.forEach((docId, index) => {
+          if (!docId) return;
+          batch.set(doc(db, 'userRecipes', docId), { wantToTryOrder: index }, { merge: true });
+        });
+        await batch.commit();
+        await invalidateUserRecipeQueries();
+      } catch (error) {
+        console.error('Error reordering want-to-try recipes:', error);
+        throw error;
+      }
+    } else {
+      throw new Error('User not authenticated');
+    }
+  };
+
+  const updateRecipeNotes = async (recipeId, notes, options = {}) => {
+    const user = auth.currentUser;
+    const { isMyRecipe = false } = options;
+
+    if (user) {
+      try {
+        const userId = user.uid;
+        const normalizedRecipeId = String(recipeId);
+        const docId = `${userId}_${isMyRecipe ? `my_${normalizedRecipeId}` : normalizedRecipeId}`;
+        const recipeRef = doc(db, 'userRecipes', docId);
+
+        const recipeSnap = await getDoc(recipeRef);
+        const existingData = recipeSnap.exists()
+          ? recipeSnap.data()
+          : { favorite: false, wantToTry: false, rating: null };
+
+        const updatedData = {
+          userId,
+          recipeId: normalizedRecipeId,
+          isMyRecipe: Boolean(isMyRecipe),
+          favorite: Boolean(existingData.favorite),
+          wantToTry: Boolean(existingData.wantToTry),
+          rating: existingData.rating ?? null,
+          notes,
+        };
+
+        // Clearing the notes on a doc that isn't favorited/wantToTry'd/rated leaves nothing
+        // worth keeping — drop it instead of leaving an empty husk behind.
+        if (isUserRecipeDataEmpty(updatedData)) {
+          await deleteDoc(recipeRef);
+        } else {
+          await setDoc(recipeRef, updatedData, { merge: true });
+        }
+
+        await invalidateUserRecipeQueries();
+      } catch (error) {
+        console.error('Error updating recipe notes:', error);
         throw error;
       }
     } else {
@@ -476,6 +627,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
           servings,
           recipeId,
           userId,
+          order: recipeData.order ?? Date.now(),
         }, { merge: true });
 
         await Promise.all([
@@ -487,6 +639,76 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         return { id: docId, recipeId };
       } catch (error) {
         console.error('Error adding custom recipe:', error);
+        throw error;
+      }
+    } else {
+      throw new Error('User not authenticated');
+    }
+  };
+
+  const convertSpoonacularToMyRecipe = async (spoonacularRecipeId, recipeData) => {
+    const user = auth.currentUser;
+
+    if (user) {
+      try {
+        const userId = user.uid;
+        const normalizedOldId = String(spoonacularRecipeId);
+
+        const { id: newDocId, recipeId: newRecipeId } = await addMyRecipe(recipeData);
+
+        // Carry forward favorite/wantToTry/rating/notes from the Spoonacular-based save, if any,
+        // onto the new custom recipe's userRecipes doc, then drop the old one.
+        const oldUserRecipeRef = doc(db, 'userRecipes', `${userId}_${normalizedOldId}`);
+        const oldUserRecipeSnap = await getDoc(oldUserRecipeRef);
+        if (oldUserRecipeSnap.exists()) {
+          const oldData = oldUserRecipeSnap.data();
+          const newUserRecipeRef = doc(db, 'userRecipes', `${userId}_my_${newRecipeId}`);
+          await setDoc(newUserRecipeRef, {
+            userId,
+            recipeId: newRecipeId,
+            isMyRecipe: true,
+            favorite: Boolean(oldData.favorite),
+            wantToTry: Boolean(oldData.wantToTry),
+            rating: oldData.rating ?? null,
+            notes: oldData.notes ?? null,
+            favoriteOrder: oldData.favoriteOrder ?? null,
+            wantToTryOrder: oldData.wantToTryOrder ?? null,
+          });
+          await deleteDoc(oldUserRecipeRef);
+        }
+
+        // Point any of this user's folders that reference the Spoonacular recipe at the new copy.
+        const foldersRef = collection(db, 'folders');
+        const folderSnapshot = await getDocs(query(foldersRef, where('userId', '==', userId)));
+        const batch = writeBatch(db);
+        let batchHasWrites = false;
+        folderSnapshot.forEach((folderDoc) => {
+          const folderData = folderDoc.data();
+          const existingRecipes = Array.isArray(folderData.recipes) ? folderData.recipes : [];
+          const matchIndex = existingRecipes.findIndex(
+            (ref) => !ref.isMyRecipe && String(ref.recipeId) === normalizedOldId
+          );
+          if (matchIndex === -1) return;
+
+          const nextRecipes = existingRecipes.map((ref, index) =>
+            index === matchIndex ? { recipeId: newRecipeId, isMyRecipe: true } : ref
+          );
+          batch.set(folderDoc.ref, { recipes: nextRecipes }, { merge: true });
+          batchHasWrites = true;
+        });
+        if (batchHasWrites) {
+          await batch.commit();
+        }
+
+        await Promise.all([
+          invalidateMyRecipeQueries(),
+          invalidateUserRecipeQueries(),
+          invalidateFolderQueries(),
+        ]);
+
+        return { id: newDocId, recipeId: newRecipeId };
+      } catch (error) {
+        console.error('Error converting Spoonacular recipe to my recipe:', error);
         throw error;
       }
     } else {
@@ -585,9 +807,15 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
     reorderUserFolders,
     addRecipeToFolder,
     removeRecipeFromFolder,
+    reorderFolderRecipes,
+    reorderMyRecipes,
+    reorderFavoriteRecipes,
+    reorderWantToTryRecipes,
+    updateRecipeNotes,
     getMyRecipes,
     getMyRecipeById,
     addMyRecipe,
+    convertSpoonacularToMyRecipe,
     updateMyRecipe,
     deleteMyRecipe,
     addMealPlanToUser,

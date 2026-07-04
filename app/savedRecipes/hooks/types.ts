@@ -34,7 +34,8 @@ export interface SavedRecipesHookState {
   folderTargetRecipeId: string;
   savingRecipeFolderId: string | null;
   removingFolderRecipeKey: string | null;
-  expandedPanel: string | false;
+  selectedFilterKeys: Set<string>;
+  combinedFilterResults: Recipe[];
   folderSearch: string;
   recipeSearch: string;
   folderSort: FolderSortOption;
@@ -48,7 +49,7 @@ export interface SavedRecipesHookState {
   ingredientMeasurementInput: string;
   stepInput: string;
   visibleFolders: FolderWithResolvedRecipes[];
-  activeSection: string;
+  singleSelectionKey: string | null;
   activeFolder: FolderWithResolvedRecipes | null;
 }
 
@@ -56,7 +57,7 @@ export interface SavedRecipesHookActions {
   setFolderSearch: (value: string) => void;
   setRecipeSearch: (value: string) => void;
   setFolderSort: (value: FolderSortOption) => void;
-  setExpandedPanelWithCache: (value: string | false) => void;
+  toggleFilterKey: (key: string) => void;
   setIsCreateFolderOpen: (value: boolean) => void;
   openEditModal: (recipe: CustomRecipe) => void;
   closeEditModal: () => void;
@@ -87,9 +88,15 @@ export interface SavedRecipesHookActions {
   openRecipeFolderModal: (recipeId: string) => void;
   closeRecipeFolderModal: () => void;
   toggleMyRecipeSavedStatus: (recipeId: string, recipeType: 'favorite' | 'wantToTry') => Promise<void>;
+  handleFavoriteToggled: (recipeId: string, isFavorite: boolean, snapshot?: Recipe) => void;
+  handleWantToTryToggled: (recipeId: string, isWantToTry: boolean, snapshot?: Recipe) => void;
   handleSaveMyRecipeToFolder: (folderId?: string) => Promise<void>;
   handleRemoveFolderRecipe: (folder: FolderWithResolvedRecipes, recipe: ResolvedFolderRecipe) => Promise<void>;
   reorderFolders: (nextOrder: FolderWithResolvedRecipes[]) => Promise<void>;
+  reorderMyRecipesList: (nextOrder: CustomRecipe[]) => Promise<void>;
+  reorderFavoritesList: (nextOrder: Recipe[]) => Promise<void>;
+  reorderWantToTryList: (nextOrder: Recipe[]) => Promise<void>;
+  reorderActiveFolderRecipes: (nextOrder: ResolvedFolderRecipe[]) => Promise<void>;
 }
 
 export interface SavedRecipesHookResult extends SavedRecipesHookState, SavedRecipesHookActions {}

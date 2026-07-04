@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Please provide a grocery list.' }, { status: 400 });
       }
 
-      const groceryListLink = `${APP_URL}/myGroceryLists/${groceryListId}`;
+      const groceryListLink = `${APP_URL}/myGroceryLists`;
       const groceryListSnapshot = await adminDb.collection('groceryLists').doc(groceryListId).get();
 
       let groceryItemsHtml = '<li>No items were found in this list.</li>';

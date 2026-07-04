@@ -28,7 +28,7 @@ export default function BrowseRecipesToolbar({
                 onApplySearch();
               }
             }}
-            placeholder="Search recipes"
+            placeholder="Search by recipe or ingredient..."
             className={styles.searchInput}
             aria-label="Search recipes"
           />

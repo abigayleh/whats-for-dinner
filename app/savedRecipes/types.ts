@@ -15,6 +15,7 @@ export interface CustomRecipe {
   ingredients: CustomRecipeIngredient[];
   userId?: string;
   servings?: number;
+  order?: number;
 }
 
 export interface Recipe {
@@ -25,6 +26,10 @@ export interface Recipe {
   readyInMinutes?: number;
   isMyRecipe?: boolean;
   ingredients?: string[];
+  docId?: string;
+  favoriteOrder?: number;
+  wantToTryOrder?: number;
+  notes?: string;
 }
 
 export type SpoonacularBulkRecipe = Recipe & SpoonacularRecipeWithIngredients;
@@ -34,6 +39,9 @@ export interface UserRecipes {
   wantToTry: boolean;
   recipeId: string;
   isMyRecipe?: boolean;
+  favoriteOrder?: number;
+  wantToTryOrder?: number;
+  notes?: string;
 }
 
 export interface EditableIngredient {

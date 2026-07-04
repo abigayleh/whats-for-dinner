@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { Checkbox } from '@mui/material';
 import { useState } from 'react';
 import BackButton from '../../../../components/BackButton/BackButton';
+import RecipeNotes from '../../../../components/RecipeNotes/RecipeNotes';
 import type { RecipeDetailsProps } from './types';
 import styles from '../styles.module.scss';
 
@@ -84,6 +85,8 @@ export default function RecipeDetails({ recipe, onEdit, onDelete }: RecipeDetail
               <li key={`${step}-${index}`}>{step}</li>
             ))}
           </ol>
+
+          <RecipeNotes recipeId={String(recipe.recipeId || recipe.id)} isMyRecipe />
         </div>
       </div>
     </>

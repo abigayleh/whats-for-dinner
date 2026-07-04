@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../AuthContext';
+import GroceryListItems from './components/GroceryListItems';
 import styles from './styles.module.scss';
 
 type GroceryListItem = {
@@ -24,6 +26,19 @@ export default function MyGroceryListsPage() {
   const { user, getFamilyUserIdsForCurrentUser } = useAuth();
   const [error, setError] = useState('');
   const [deletingListId, setDeletingListId] = useState<string | null>(null);
+  const [expandedListIds, setExpandedListIds] = useState<Set<string>>(new Set());
+
+  const toggleExpanded = (listId: string) => {
+    setExpandedListIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(listId)) {
+        next.delete(listId);
+      } else {
+        next.add(listId);
+      }
+      return next;
+    });
+  };
 
   const listsQuery = useQuery({
     queryKey: ['myGroceryLists', { userId: user?.uid || '' }],
@@ -104,25 +119,49 @@ export default function MyGroceryListsPage() {
           <p className={styles.statusText}>No grocery lists yet.</p>
         ) : (
           <div className={styles.listGrid}>
-            {lists.map((list) => (
-              <article key={list.id} className={styles.listCard}>
-                <Link href={`/myGroceryLists/${list.id}`} className={styles.listCardLink}>
-                  <h2 className={styles.listName}>{list.name}</h2>
-                </Link>
-                <button
-                  type="button"
-                  className={styles.deleteButton}
-                  onClick={() => {
-                    void handleDeleteList(list.id);
-                  }}
-                  disabled={Boolean(deletingListId)}
-                  aria-label={`Delete ${list.name}`}
-                  title="Delete grocery list"
-                >
-                  <DeleteOutlineIcon fontSize="small" />
-                </button>
-              </article>
-            ))}
+            {lists.map((list) => {
+              const isExpanded = expandedListIds.has(list.id);
+              const itemCount = list.items.length;
+
+              return (
+                <article key={list.id} className={styles.listCard}>
+                  <div className={styles.listCardHeader}>
+                    <button
+                      type="button"
+                      className={styles.listCardLink}
+                      onClick={() => toggleExpanded(list.id)}
+                      aria-label={isExpanded ? `Collapse ${list.name}` : `Expand ${list.name}`}
+                      aria-expanded={isExpanded}
+                    >
+                      <ExpandMoreIcon className={isExpanded ? styles.expandIconOpen : ''} fontSize="small" />
+                      <span className={styles.listCardLinkText}>
+                        <h2 className={styles.listName}>{list.name}</h2>
+                        <span className={styles.listItemCount}>{itemCount} item{itemCount === 1 ? '' : 's'}</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.deleteButton}
+                      onClick={() => {
+                        void handleDeleteList(list.id);
+                      }}
+                      disabled={Boolean(deletingListId)}
+                      aria-label={`Delete ${list.name}`}
+                      title="Delete grocery list"
+                    >
+                      <DeleteOutlineIcon fontSize="small" />
+                    </button>
+                  </div>
+                  {isExpanded && (
+                    itemCount === 0 ? (
+                      <p className={styles.statusText}>No items yet.</p>
+                    ) : (
+                      <GroceryListItems list={list} />
+                    )
+                  )}
+                </article>
+              );
+            })}
           </div>
         )}
 

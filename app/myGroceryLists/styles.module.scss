@@ -65,9 +65,29 @@
 }
 
 .listCardLink {
-  text-decoration: none;
+  border: none;
+  background: transparent;
+  text-align: left;
   color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  padding: 0;
+
+  svg {
+    flex: 0 0 auto;
+    color: #425348;
+    transition: transform 0.2s ease;
+  }
+}
+
+.listCardLinkText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -77,9 +97,8 @@
   background: var(--surface-alt);
   padding: 12px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 8px;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -88,11 +107,83 @@
   box-shadow: 0 10px 20px rgba(31, 36, 33, 0.08);
 }
 
+.listCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .listName {
   margin: 0;
   font-size: 20px;
   font-weight: 800;
   color: #22302a;
+}
+
+.listItemCount {
+  font-size: 12px;
+  font-weight: 600;
+  color: #667a6d;
+}
+
+.expandIconOpen {
+  transform: rotate(180deg);
+}
+
+.itemsList {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.itemRow {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.itemInput {
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  font-size: 1rem;
+  color: #22302a;
+  background: transparent;
+  box-shadow: none;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.itemInputChecked {
+  text-decoration: line-through;
+  color: #70827a;
+}
+
+.itemDeleteButton {
+  color: #a11d2d;
+  background: #fff1f2;
+  border-radius: 8px;
+  transition: background-color 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: #ffe4e6;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
 }
 
 .deleteButton {

@@ -14,11 +14,13 @@ import type {
   UserRecipes,
 } from '../types';
 import type { SavedRecipesHookResult } from './types';
+import { mapCustomRecipeToRecipe } from '../utils';
 import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
 import { parseQuantityInput } from '../../utils/parseQuantity';
 import type { FolderSortOption } from '../../components/recipeFolders/types';
 import { useFolderSearch } from '../../components/recipeFolders/useFolderSearch';
 import { useFolderOrdering } from '../../components/recipeFolders/useFolderOrdering';
+import { useListOrdering } from './useListOrdering';
 import { getSpoonacularIngredientNames } from '../../components/recipeFolders/spoonacularIngredients';
 
 export function useSavedRecipesPage(): SavedRecipesHookResult {
@@ -34,6 +36,10 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     reorderUserFolders,
     addRecipeToFolder,
     removeRecipeFromFolder,
+    reorderFolderRecipes,
+    reorderMyRecipes,
+    reorderFavoriteRecipes,
+    reorderWantToTryRecipes,
     updateMyRecipe,
     deleteMyRecipe,
   } = useAuth();
@@ -61,7 +67,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const [folderTargetRecipeId, setFolderTargetRecipeId] = useState('');
   const [savingRecipeFolderId, setSavingRecipeFolderId] = useState<string | null>(null);
   const [removingFolderRecipeKey, setRemovingFolderRecipeKey] = useState<string | null>(null);
-  const [expandedPanel, setExpandedPanel] = useState<string | false>('');
+  const [selectedFilterKeys, setSelectedFilterKeys] = useState<Set<string>>(new Set());
   const [folderSearch, setFolderSearch] = useState('');
   const [recipeSearch, setRecipeSearch] = useState('');
   const [folderSort, setFolderSort] = useState<FolderSortOption>('custom');
@@ -87,15 +93,95 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
 
   const { reorderFolders } = useFolderOrdering(folders, setFolders, reorderUserFolders);
 
-  const activeSection = expandedPanel || 'myRecipes';
+  const { reorder: reorderMyRecipesList } = useListOrdering(myRecipes, setMyRecipes, (nextOrder) =>
+    reorderMyRecipes(nextOrder.map((recipe) => String(recipe.id || '')))
+  );
+
+  const { reorder: reorderFavoritesList } = useListOrdering(savedRecipes, setSavedRecipes, (nextOrder) =>
+    reorderFavoriteRecipes(nextOrder.map((recipe) => String(recipe.docId || '')))
+  );
+
+  const { reorder: reorderWantToTryList } = useListOrdering(wantToTry, setWantToTry, (nextOrder) =>
+    reorderWantToTryRecipes(nextOrder.map((recipe) => String(recipe.docId || '')))
+  );
+
+  // Exactly one filter selected behaves like the old single-tab view (including drag-to-reorder).
+  const singleSelectionKey = selectedFilterKeys.size === 1 ? Array.from(selectedFilterKeys)[0] : null;
   const activeFolder =
-    typeof activeSection === 'string' && activeSection.startsWith('folder:')
-      ? folders.find((folder) => `folder:${folder.id || folder.name}` === activeSection) || null
+    singleSelectionKey && singleSelectionKey.startsWith('folder:')
+      ? folders.find((folder) => `folder:${folder.id || folder.name}` === singleSelectionKey) || null
       : null;
 
-  const getAccordionCacheKey = () => {
+  // Two or more filters combine as an intersection (AND) — a recipe must belong to every
+  // selected set. Reordering doesn't apply here since no single list's order is authoritative.
+  const combinedFilterResults: Recipe[] = (() => {
+    if (selectedFilterKeys.size < 2) return [];
+
+    const membership = new Map<string, { recipe: Recipe; sets: Set<string> }>();
+    const track = (key: string, recipe: Recipe, setKey: string) => {
+      const entry = membership.get(key) || { recipe, sets: new Set<string>() };
+      entry.sets.add(setKey);
+      membership.set(key, entry);
+    };
+
+    myRecipes.forEach((recipe) => {
+      const mapped = mapCustomRecipeToRecipe(recipe);
+      track(`${mapped.id}:true`, mapped, 'myRecipes');
+    });
+    savedRecipes.forEach((recipe) => {
+      track(`${recipe.id}:${Boolean(recipe.isMyRecipe)}`, recipe, 'favorites');
+    });
+    wantToTry.forEach((recipe) => {
+      track(`${recipe.id}:${Boolean(recipe.isMyRecipe)}`, recipe, 'wantToTry');
+    });
+    folders.forEach((folder) => {
+      const folderKey = `folder:${folder.id || folder.name}`;
+      folder.resolvedRecipes.forEach((recipe) => {
+        track(`${recipe.recipeId}:${Boolean(recipe.isMyRecipe)}`, {
+          id: recipe.recipeId,
+          title: recipe.title,
+          image: recipe.image,
+          isMyRecipe: recipe.isMyRecipe,
+          ingredients: recipe.ingredients,
+        }, folderKey);
+      });
+    });
+
+    return Array.from(membership.values())
+      .filter(({ sets }) => Array.from(selectedFilterKeys).every((key) => sets.has(key)))
+      .map(({ recipe }) => recipe)
+      .sort((a, b) => a.title.localeCompare(b.title));
+  })();
+
+  const reorderActiveFolderRecipes = async (nextOrder: ResolvedFolderRecipe[]) => {
+    if (!activeFolder?.id) return;
+    const folderId = activeFolder.id;
+    const previousFolders = folders;
+    const nextRecipeRefs = nextOrder.map((recipe) => ({
+      recipeId: recipe.recipeId,
+      isMyRecipe: recipe.isMyRecipe,
+    }));
+
+    setFolders((prev) =>
+      prev.map((folder) =>
+        (folder.id || folder.name) === (activeFolder.id || activeFolder.name)
+          ? { ...folder, recipes: nextRecipeRefs, resolvedRecipes: nextOrder }
+          : folder
+      )
+    );
+
+    try {
+      await reorderFolderRecipes(folderId, nextRecipeRefs);
+    } catch (error) {
+      console.error('Error reordering folder recipes:', error);
+      setFolders(previousFolders);
+      alert('Could not save the new order. Please try again.');
+    }
+  };
+
+  const getFilterCacheKey = () => {
     if (!user?.uid) return null;
-    return `savedRecipesAccordion:${user.uid}`;
+    return `savedRecipesFilters:${user.uid}`;
   };
 
   const readCache = (): SavedRecipesCacheData | null => {
@@ -110,30 +196,47 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const accordionCacheKey = getAccordionCacheKey();
-    if (!accordionCacheKey) return;
+    const cacheKey = getFilterCacheKey();
+    if (!cacheKey) return;
 
-    const cachedPanel = sessionStorage.getItem(accordionCacheKey);
-    if (cachedPanel) {
-      setExpandedPanel(cachedPanel);
-    } else {
-      setExpandedPanel('myRecipes');
+    const cachedRaw = sessionStorage.getItem(cacheKey);
+    if (cachedRaw) {
+      try {
+        const parsed = JSON.parse(cachedRaw);
+        if (Array.isArray(parsed)) {
+          setSelectedFilterKeys(new Set(parsed));
+          return;
+        }
+      } catch {
+        // Ignore malformed cache and fall through to the default below.
+      }
     }
+    setSelectedFilterKeys(new Set(['myRecipes']));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid]);
 
-  const setExpandedPanelWithCache = (nextExpanded: string | false) => {
-    setExpandedPanel(nextExpanded);
+  const toggleFilterKey = (key: string) => {
+    setSelectedFilterKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
 
-    if (typeof window === 'undefined') return;
-    const accordionCacheKey = getAccordionCacheKey();
-    if (!accordionCacheKey) return;
+      if (typeof window !== 'undefined') {
+        const cacheKey = getFilterCacheKey();
+        if (cacheKey) {
+          if (next.size > 0) {
+            sessionStorage.setItem(cacheKey, JSON.stringify(Array.from(next)));
+          } else {
+            sessionStorage.removeItem(cacheKey);
+          }
+        }
+      }
 
-    if (nextExpanded) {
-      sessionStorage.setItem(accordionCacheKey, nextExpanded);
-    } else {
-      sessionStorage.removeItem(accordionCacheKey);
-    }
+      return next;
+    });
   };
 
   useEffect(() => {
@@ -158,21 +261,30 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
         const safeUserRecipeData = Array.isArray(userRecipeData) ? userRecipeData : [];
         const safeCustomRecipeData = Array.isArray(customRecipeData) ? customRecipeData : [];
         const safeFolderData = Array.isArray(folderData) ? (folderData as UserFolder[]) : [];
-        setMyRecipes(safeCustomRecipeData as CustomRecipe[]);
+        const sortedCustomRecipeData = [...(safeCustomRecipeData as CustomRecipe[])].sort(
+          (a, b) => (a.order ?? Infinity) - (b.order ?? Infinity)
+        );
+        setMyRecipes(sortedCustomRecipeData);
 
         const favoriteRecipeRefs = safeUserRecipeData
           .filter((d: UserRecipes) => d.favorite)
-          .map((d: UserRecipes) => ({
+          .map((d: UserRecipes & { id?: string }) => ({
             recipeId: String(d.recipeId),
             isMyRecipe: Boolean(d.isMyRecipe),
+            docId: d.id,
+            order: d.favoriteOrder,
+            notes: d.notes,
           }))
           .filter((d) => Boolean(d.recipeId));
 
         const wantToTryRecipeRefs = safeUserRecipeData
           .filter((d: UserRecipes) => d.wantToTry)
-          .map((d: UserRecipes) => ({
+          .map((d: UserRecipes & { id?: string }) => ({
             recipeId: String(d.recipeId),
             isMyRecipe: Boolean(d.isMyRecipe),
+            docId: d.id,
+            order: d.wantToTryOrder,
+            notes: d.notes,
           }))
           .filter((d) => Boolean(d.recipeId));
 
@@ -223,6 +335,9 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
                 readyInMinutes: 0,
                 isMyRecipe: true,
                 ingredients: (myRecipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
+                docId: ref.docId,
+                favoriteOrder: ref.order,
+                notes: ref.notes,
               } as Recipe;
             }
 
@@ -230,12 +345,18 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
             if (!spoonRecipe) return null;
             return {
               ...spoonRecipe,
-              id: String(spoonRecipe.id),
+              // Keep the id exactly as stored on the userRecipes doc so unfavoriting later
+              // targets the same doc instead of silently mismatching.
+              id: String(ref.recipeId),
               isMyRecipe: false,
               ingredients: getSpoonacularIngredientNames(spoonRecipe),
+              docId: ref.docId,
+              favoriteOrder: ref.order,
+              notes: ref.notes,
             } as Recipe;
           })
-          .filter((recipe): recipe is Recipe => Boolean(recipe));
+          .filter((recipe): recipe is Recipe => Boolean(recipe))
+          .sort((a, b) => (a.favoriteOrder ?? Infinity) - (b.favoriteOrder ?? Infinity));
 
         fetchedWantToTryRecipes = Array.from(
           new Map(
@@ -254,6 +375,9 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
                 readyInMinutes: 0,
                 isMyRecipe: true,
                 ingredients: (myRecipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
+                docId: ref.docId,
+                wantToTryOrder: ref.order,
+                notes: ref.notes,
               } as Recipe;
             }
 
@@ -261,12 +385,18 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
             if (!spoonRecipe) return null;
             return {
               ...spoonRecipe,
-              id: String(spoonRecipe.id),
+              // Keep the id exactly as stored on the userRecipes doc so removing later
+              // targets the same doc instead of silently mismatching.
+              id: String(ref.recipeId),
               isMyRecipe: false,
               ingredients: getSpoonacularIngredientNames(spoonRecipe),
+              docId: ref.docId,
+              wantToTryOrder: ref.order,
+              notes: ref.notes,
             } as Recipe;
           })
-          .filter((recipe): recipe is Recipe => Boolean(recipe));
+          .filter((recipe): recipe is Recipe => Boolean(recipe))
+          .sort((a, b) => (a.wantToTryOrder ?? Infinity) - (b.wantToTryOrder ?? Infinity));
 
         setSavedRecipes(fetchedFavoriteRecipes);
         setWantToTry(fetchedWantToTryRecipes);
@@ -291,7 +421,10 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
                 const spoonRecipe = spoonacularMap.get(String(recipeRef.recipeId));
                 if (!spoonRecipe) return null;
                 return {
-                  recipeId: String(spoonRecipe.id),
+                  // Keep the id exactly as stored on the folder doc — rebuilding it from the
+                  // Spoonacular response caused remove/reorder equality checks against Firestore to
+                  // silently miss, so the change never actually persisted.
+                  recipeId: String(recipeRef.recipeId),
                   title: spoonRecipe.title,
                   image: spoonRecipe.image,
                   isMyRecipe: false,
@@ -330,6 +463,31 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Keeps the Favorites/Want to Try grids in sync immediately when toggled from a card's own
+  // save actions (RecipeSaveActions writes to Firestore directly and has no other way to tell
+  // this page's local lists to update) — otherwise a card only disappears after a full refetch.
+  const handleFavoriteToggled = (recipeId: string, isFavorite: boolean, snapshot?: Recipe) => {
+    const normalizedId = String(recipeId);
+    setSavedRecipes((prev) => {
+      if (!isFavorite) {
+        return prev.filter((recipe) => String(recipe.id) !== normalizedId);
+      }
+      if (prev.some((recipe) => String(recipe.id) === normalizedId) || !snapshot) return prev;
+      return [snapshot, ...prev];
+    });
+  };
+
+  const handleWantToTryToggled = (recipeId: string, isWantToTry: boolean, snapshot?: Recipe) => {
+    const normalizedId = String(recipeId);
+    setWantToTry((prev) => {
+      if (!isWantToTry) {
+        return prev.filter((recipe) => String(recipe.id) !== normalizedId);
+      }
+      if (prev.some((recipe) => String(recipe.id) === normalizedId) || !snapshot) return prev;
+      return [snapshot, ...prev];
+    });
+  };
 
   const toggleMyRecipeSavedStatus = async (recipeId: string, recipeType: 'favorite' | 'wantToTry') => {
     const normalizedRecipeId = String(recipeId || '').trim();
@@ -717,6 +875,13 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
         });
         return nextFolders;
       });
+      const deletedFolderKey = `folder:${folderPendingAction.id || folderPendingAction.name}`;
+      setSelectedFilterKeys((prev) => {
+        if (!prev.has(deletedFolderKey)) return prev;
+        const next = new Set(prev);
+        next.delete(deletedFolderKey);
+        return next;
+      });
       setIsFolderDeleteOpen(false);
       setFolderPendingAction(null);
     } catch (error) {
@@ -903,7 +1068,8 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     folderTargetRecipeId,
     savingRecipeFolderId,
     removingFolderRecipeKey,
-    expandedPanel,
+    selectedFilterKeys,
+    combinedFilterResults,
     folderSearch,
     recipeSearch,
     setRecipeSearch,
@@ -918,11 +1084,11 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     ingredientMeasurementInput,
     stepInput,
     visibleFolders,
-    activeSection,
+    singleSelectionKey,
     activeFolder,
     setFolderSearch,
     setFolderSort,
-    setExpandedPanelWithCache,
+    toggleFilterKey,
     setIsCreateFolderOpen,
     openEditModal,
     closeEditModal,
@@ -953,8 +1119,14 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     openRecipeFolderModal,
     closeRecipeFolderModal,
     toggleMyRecipeSavedStatus,
+    handleFavoriteToggled,
+    handleWantToTryToggled,
     handleSaveMyRecipeToFolder,
     handleRemoveFolderRecipe,
     reorderFolders,
+    reorderMyRecipesList,
+    reorderFavoritesList,
+    reorderWantToTryList,
+    reorderActiveFolderRecipes,
   };
 }

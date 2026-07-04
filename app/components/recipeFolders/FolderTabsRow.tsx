@@ -1,13 +1,15 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import {
   DndContext,
+  DragOverlay,
   PointerSensor,
   closestCenter,
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragStartEvent,
 } from '@dnd-kit/core';
 import {
   SortableContext,
@@ -27,7 +29,7 @@ export interface FolderTabItem {
 
 interface FolderTabsRowProps {
   items: FolderTabItem[];
-  activeKey: string;
+  isActive: (key: string) => boolean;
   onSelect: (key: string) => void;
   reorderEnabled?: boolean;
   onReorder?: (orderedKeys: string[]) => void;
@@ -52,9 +54,12 @@ function SortableFolderTab({
 
   const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.6 : 1,
+    // Merge in the base hover/active transitions instead of letting dnd-kit's
+    // inline `transition` override them entirely (inline styles win over the class).
+    transition: transition ? `${transition}, background-color 0.2s ease, border-color 0.2s ease` : undefined,
+    opacity: isDragging ? 0 : 1,
     cursor: reorderEnabled ? 'grab' : undefined,
+    touchAction: reorderEnabled ? 'none' : undefined,
   };
 
   return (
@@ -74,17 +79,37 @@ function SortableFolderTab({
   );
 }
 
+function FolderTabPreview({ item }: { item: FolderTabItem }) {
+  return (
+    <button
+      type="button"
+      style={{ cursor: 'grabbing' }}
+      className={`${styles.sectionSwitchButton} ${styles.userFolderButton}`}
+    >
+      <DragIndicatorIcon className={styles.tabIcon} fontSize="small" />
+      <FolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
+      {item.name}
+    </button>
+  );
+}
+
 export default function FolderTabsRow({
   items,
-  activeKey,
+  isActive,
   onSelect,
   reorderEnabled = false,
   onReorder,
   trailing,
 }: FolderTabsRowProps) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+  const [activeKeyBeingDragged, setActiveKeyBeingDragged] = useState<string | null>(null);
+
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveKeyBeingDragged(String(event.active.id));
+  };
 
   const handleDragEnd = (event: DragEndEvent) => {
+    setActiveKeyBeingDragged(null);
     const { active, over } = event;
     if (!over || active.id === over.id || !onReorder) return;
 
@@ -95,22 +120,31 @@ export default function FolderTabsRow({
     onReorder(arrayMove(items, oldIndex, newIndex).map((item) => item.key));
   };
 
+  const draggedItem = items.find((item) => item.key === activeKeyBeingDragged) ?? null;
+
   return (
     <div className={styles.folderTabsGroup}>
       <div className={styles.folderTabsItems}>
         {items.length > 0 && <span className={styles.folderTabsLabel}>My Folders</span>}
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+          onDragCancel={() => setActiveKeyBeingDragged(null)}
+        >
           <SortableContext items={items.map((item) => item.key)} strategy={horizontalListSortingStrategy}>
             {items.map((item) => (
               <SortableFolderTab
                 key={item.key}
                 item={item}
-                isActive={activeKey === item.key}
+                isActive={isActive(item.key)}
                 reorderEnabled={reorderEnabled}
                 onSelect={onSelect}
               />
             ))}
           </SortableContext>
+          <DragOverlay>{draggedItem ? <FolderTabPreview item={draggedItem} /> : null}</DragOverlay>
         </DndContext>
       </div>
       {trailing}

@@ -1,26 +1,37 @@
 "use client";
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { IconButton, Tooltip } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import RecipeCard from '../../../components/RecipeCard/RecipeCard';
+import RecipeSaveActions from '../../../components/RecipeRating/RecipeSaveActions';
+import SortableRecipeGrid from './SortableRecipeGrid';
 import type { CustomRecipe, Recipe } from '../types';
+import type { ResolvedFolderRecipe } from '../types';
 import type { SavedRecipesSectionProps } from './types';
 import { matchesRecipeSearch } from '../../components/recipeFolders/useFolderSearch';
+import { mapCustomRecipeToRecipe } from '../utils';
 import styles from '../styles.module.scss';
 import appStyles from '../../styles.module.scss';
 
 export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionProps) {
   const {
     loading,
-    activeSection,
+    singleSelectionKey,
     activeFolder,
     myRecipes,
     savedRecipes,
     wantToTry,
+    selectedFilterKeys,
+    combinedFilterResults,
     removingFolderRecipeKey,
     recipeSearch,
+    reorderMyRecipesList,
+    reorderFavoritesList,
+    reorderWantToTryList,
+    reorderActiveFolderRecipes,
+    handleFavoriteToggled,
+    handleWantToTryToggled,
   } = viewModel;
 
   const normalizedRecipeSearch = recipeSearch.trim().toLowerCase();
@@ -32,13 +43,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
   // Combine all recipes for global search
   const allRecipes: Array<Recipe & { source: 'myRecipe' | 'favorite' | 'wantToTry' }> = [
     ...myRecipes.map((recipe) => ({
-      id: String(recipe.recipeId || recipe.id || ''),
-      title: recipe.name,
-      image: recipe.imageUrl || '',
-      spoonacularScore: 0,
-      readyInMinutes: 0,
-      isMyRecipe: true,
-      ingredients: (recipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
+      ...mapCustomRecipeToRecipe(recipe),
       source: 'myRecipe' as const,
     })),
     ...savedRecipes.map((recipe) => ({
@@ -57,7 +62,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
 
   return (
     <section className={appStyles.sectionContent}>
-      <div key={String(activeSection)} className={appStyles.sectionSwitchContent}>
+      <div key={Array.from(selectedFilterKeys).sort().join(',')} className={appStyles.sectionSwitchContent}>
         {loading ? (
           <div className={appStyles.loading}>
             <Image src="/loading.gif" alt="Loading..." width={360} height={220} unoptimized />
@@ -82,123 +87,150 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                         image: recipe.image,
                       }}
                       href={recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`}
-                      showRating
-                      userRating={recipe.spoonacularScore}
-                      cookTime={recipe.readyInMinutes}
                       isMyRecipe={Boolean(recipe.isMyRecipe)}
+                      actions={
+                        <RecipeSaveActions
+                          recipeId={recipeId}
+                          isMyRecipe={Boolean(recipe.isMyRecipe)}
+                          onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
+                          onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, recipe)}
+                        />
+                      }
                     />
                   );
                 })}
               </div>
             )}
           </>
-        ) : activeSection === 'myRecipes' ? (
+        ) : selectedFilterKeys.size === 0 ? (
+          <div className={appStyles.emptyState}>Select at least one filter above to see your recipes.</div>
+        ) : selectedFilterKeys.size >= 2 ? (
           <>
-            <div className={styles.folderSummaryRow}>
-              <h2 className={appStyles.sectionTitle}>My Recipes</h2>
-              <Link href="/addRecipe" className={styles.addRecipeButton}>
-                Add Recipe
-              </Link>
-            </div>
-            <div className={appStyles.cardsGrid}>
-              {myRecipes.map((recipe: CustomRecipe) => {
-                return (
+            {combinedFilterResults.length === 0 ? (
+              <div className={appStyles.emptyState}>No recipes match all the selected filters.</div>
+            ) : (
+              <div className={appStyles.cardsGrid}>
+                {combinedFilterResults.map((recipe) => (
                   <RecipeCard
-                    key={recipe.recipeId || recipe.id}
+                    key={`${recipe.id}-${recipe.isMyRecipe ? 'mine' : 'ext'}`}
                     recipe={{
-                      id: recipe.recipeId || recipe.id || '',
-                      title: recipe.name,
-                      image: recipe.imageUrl,
+                      id: recipe.id,
+                      title: recipe.title,
+                      image: recipe.image,
                     }}
-                    href={`/myRecipe/${recipe.recipeId || recipe.id}`}
-                    showRating
-                    userRating={0}
-                    cookTime={0}
-                    isMyRecipe={true}
+                    href={recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`}
+                    isMyRecipe={Boolean(recipe.isMyRecipe)}
+                    actions={
+                      <RecipeSaveActions
+                        recipeId={recipe.id}
+                        isMyRecipe={Boolean(recipe.isMyRecipe)}
+                        onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
+                        onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, recipe)}
+                      />
+                    }
                   />
-                );
-              })}
-            </div>
+                ))}
+              </div>
+            )}
           </>
-        ) : activeSection === 'favorites' ? (
+        ) : singleSelectionKey === 'myRecipes' ? (
           <>
-            <h2 className={appStyles.sectionTitle}>Favorites</h2>
-            <div className={appStyles.cardsGrid}>
-              {savedRecipes.map((recipe: Recipe) => (
+            <SortableRecipeGrid
+              items={myRecipes}
+              reorderEnabled={myRecipes.length > 1}
+              onReorder={reorderMyRecipesList}
+              getKey={(recipe) => String(recipe.recipeId || recipe.id)}
+              renderCard={(recipe: CustomRecipe) => (
                 <RecipeCard
-                  key={recipe.id}
+                  recipe={{
+                    id: recipe.recipeId || recipe.id || '',
+                    title: recipe.name,
+                    image: recipe.imageUrl,
+                  }}
+                  href={`/myRecipe/${recipe.recipeId || recipe.id}`}
+                  isMyRecipe={true}
+                  actions={
+                    <RecipeSaveActions
+                      recipeId={String(recipe.recipeId || recipe.id)}
+                      isMyRecipe={true}
+                      onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, mapCustomRecipeToRecipe(recipe))}
+                      onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, mapCustomRecipeToRecipe(recipe))}
+                    />
+                  }
+                />
+              )}
+            />
+          </>
+        ) : singleSelectionKey === 'favorites' ? (
+          <>
+            <SortableRecipeGrid
+              items={savedRecipes}
+              reorderEnabled={savedRecipes.length > 1}
+              onReorder={reorderFavoritesList}
+              getKey={(recipe) => String(recipe.docId || recipe.id)}
+              renderCard={(recipe: Recipe) => (
+                <RecipeCard
                   recipe={{
                     id: recipe.id,
                     title: recipe.title,
                     image: recipe.image,
                   }}
                   href={recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`}
-                  showRating
-                  userRating={recipe.spoonacularScore}
-                  cookTime={recipe.readyInMinutes}
                   isMyRecipe={Boolean(recipe.isMyRecipe)}
+                  actions={
+                    <RecipeSaveActions
+                      recipeId={recipe.id}
+                      isMyRecipe={Boolean(recipe.isMyRecipe)}
+                      onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
+                      onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, recipe)}
+                    />
+                  }
                 />
-              ))}
-            </div>
+              )}
+            />
           </>
-        ) : activeSection === 'wantToTry' ? (
+        ) : singleSelectionKey === 'wantToTry' ? (
           <>
-            <h2 className={appStyles.sectionTitle}>Want to Try</h2>
-            <div className={appStyles.cardsGrid}>
-              {wantToTry.map((recipe: Recipe) => (
+            <SortableRecipeGrid
+              items={wantToTry}
+              reorderEnabled={wantToTry.length > 1}
+              onReorder={reorderWantToTryList}
+              getKey={(recipe) => String(recipe.docId || recipe.id)}
+              renderCard={(recipe: Recipe) => (
                 <RecipeCard
-                  key={recipe.id}
                   recipe={{
                     id: recipe.id,
                     title: recipe.title,
                     image: recipe.image,
                   }}
                   href={recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`}
-                  showRating
-                  userRating={recipe.spoonacularScore}
-                  cookTime={recipe.readyInMinutes}
                   isMyRecipe={Boolean(recipe.isMyRecipe)}
+                  actions={
+                    <RecipeSaveActions
+                      recipeId={recipe.id}
+                      isMyRecipe={Boolean(recipe.isMyRecipe)}
+                      onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
+                      onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, recipe)}
+                    />
+                  }
                 />
-              ))}
-            </div>
+              )}
+            />
           </>
         ) : activeFolder ? (
           <>
-            <div className={styles.folderSummaryRow}>
-              <h2 className={appStyles.sectionTitle}>{activeFolder.name}</h2>
-              <div className={styles.folderActions}>
-                <Link
-                  href={activeFolder.id ? `/addRecipe?folderId=${encodeURIComponent(activeFolder.id)}` : '/addRecipe'}
-                  className={styles.folderButton}
-                >
-                  Add Recipe
-                </Link>
-                <button
-                  type="button"
-                  className={styles.folderButton}
-                  onClick={() => viewModel.openFolderEditModal(activeFolder)}
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  className={styles.folderDeleteButton}
-                  onClick={() => viewModel.openFolderDeleteModal(activeFolder)}
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-
             {filteredFolderRecipes.length === 0 ? (
               <div className={appStyles.emptyState}>
                 {normalizedRecipeSearch ? 'No recipes match your search.' : 'No recipes in this folder.'}
               </div>
             ) : (
-              <div className={appStyles.cardsGrid}>
-                {filteredFolderRecipes.map((recipe) => (
+              <SortableRecipeGrid
+                items={filteredFolderRecipes}
+                reorderEnabled={!normalizedRecipeSearch && filteredFolderRecipes.length > 1}
+                onReorder={reorderActiveFolderRecipes}
+                getKey={(recipe) => `${recipe.recipeId}-${recipe.isMyRecipe ? 'mine' : 'ext'}`}
+                renderCard={(recipe: ResolvedFolderRecipe) => (
                   <RecipeCard
-                    key={`${activeFolder.id || activeFolder.name}-${recipe.recipeId}-${recipe.isMyRecipe ? 'mine' : 'ext'}`}
                     recipe={{
                       id: recipe.recipeId,
                       title: recipe.title,
@@ -228,8 +260,8 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                     }
                     unoptimizedImage={recipe.isMyRecipe}
                   />
-                ))}
-              </div>
+                )}
+              />
             )}
           </>
         ) : (
