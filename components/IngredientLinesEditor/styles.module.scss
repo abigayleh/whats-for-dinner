@@ -1,0 +1,108 @@
+.linesList {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  padding: 4px 10px;
+}
+
+.lineRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+
+  & + & {
+    border-top: 1px solid var(--line);
+  }
+}
+
+.lineRowIndented {
+  padding-left: 20px;
+}
+
+.dragHandle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  padding-top: 8px;
+  border: none;
+  background: none;
+  color: #9ba99f;
+  cursor: grab;
+  touch-action: none;
+
+  &:hover {
+    color: #6b7c70;
+  }
+}
+
+.lineBullet {
+  flex-shrink: 0;
+  padding-top: 8px;
+  font-weight: 700;
+  color: #6b7c70;
+  min-width: 14px;
+}
+
+.lineMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.lineTextarea {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 8px 0;
+  font: inherit;
+  line-height: 1.5;
+  color: #22302a;
+  resize: none;
+  overflow: hidden;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.lineTextareaHeader {
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--text);
+}
+
+.lineTextareaError {
+  color: #9f1239;
+}
+
+.lineError {
+  display: block;
+  padding-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #9f1239;
+}
+
+.lineRemoveButton {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin-top: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #425348;
+  cursor: pointer;
+  padding: 0;
+
+  &:hover {
+    background: #ecfdf5;
+    border-color: var(--brand);
+  }
+}
+

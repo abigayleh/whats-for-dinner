@@ -23,14 +23,12 @@ export default function MyRecipePage() {
     openEditModal,
     closeEditModal,
     handleEditImageChange,
-    addEditIngredient,
-    removeEditIngredient,
-    editEditIngredient,
-    addEditStep,
-    removeEditStep,
-    editEditStep,
+    stepsEditor,
+    ingredientsEditor,
     handleSaveEdit,
     handleConfirmDelete,
+    handleConvertIngredient,
+    handleConvertAllIngredients,
     editForm,
   } = useMyRecipePage(recipeId);
 
@@ -57,20 +55,22 @@ export default function MyRecipePage() {
 
   return (
     <div className={styles.page}>
-      <RecipeDetails recipe={recipe} onEdit={openEditModal} onDelete={() => setIsDeleteOpen(true)} />
+      <RecipeDetails
+        recipe={recipe}
+        onEdit={openEditModal}
+        onDelete={() => setIsDeleteOpen(true)}
+        onConvertIngredient={handleConvertIngredient}
+        onConvertAll={handleConvertAllIngredients}
+      />
 
       <EditRecipeModal
         open={isEditOpen}
         isSaving={isSavingEdit}
         form={editForm}
+        stepsEditor={stepsEditor}
+        ingredientsEditor={ingredientsEditor}
         onClose={closeEditModal}
         onImageChange={handleEditImageChange}
-        onAddIngredient={addEditIngredient}
-        onRemoveIngredient={removeEditIngredient}
-        onEditIngredient={editEditIngredient}
-        onAddStep={addEditStep}
-        onRemoveStep={removeEditStep}
-        onEditStep={editEditStep}
         onSave={handleSaveEdit}
       />
 

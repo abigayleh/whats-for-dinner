@@ -46,6 +46,36 @@
     margin: 16px 0 8px;
   }
 
+  .sectionHeaderRow {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+
+    h3 {
+      margin: 16px 0 8px;
+    }
+  }
+
+  .addSectionButton {
+    flex-shrink: 0;
+    border: 1px solid var(--brand);
+    background: #ecfdf5;
+    color: #1f4f49;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: var(--brand);
+      color: #fff;
+    }
+  }
+
   input,
   textarea {
     padding: 10px 12px;
@@ -91,63 +121,6 @@
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid var(--line);
-}
-
-.editInputBox {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  input,
-  textarea,
-  select {
-    padding: 10px 12px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    font-size: 14px;
-    outline: none;
-
-    &:focus {
-      border-color: var(--brand);
-    }
-  }
-
-  button {
-    padding: 10px 14px;
-    background: var(--brand);
-    color: #fff;
-    border: none;
-    border-radius: 6px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background: var(--brand-strong);
-    }
-  }
-}
-
-.symbolsFooter {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: -4px;
-}
-
-.symbolButton {
-  border: 1px solid var(--line);
-  background: #fff;
-  color: #1f4f49;
-  border-radius: 8px;
-  padding: 4px 10px;
-  font-weight: 700;
-  font-size: 13px;
-  cursor: pointer;
-
-  &:hover {
-    background: #ecfdf5;
-  }
 }
 
 .editModalActions {

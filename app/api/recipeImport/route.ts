@@ -8,11 +8,23 @@ type ParsedIngredient = {
   unit: string;
 };
 
+type ImportedIngredientSection = {
+  title: string;
+  startIndex: number;
+};
+
+type ImportedStep = {
+  text: string;
+  imageUrl?: string;
+  isHeader?: boolean;
+};
+
 type RecipeImportResult = {
   title: string;
   imageUrl: string;
   ingredients: ParsedIngredient[];
-  steps: string[];
+  ingredientSections: ImportedIngredientSection[];
+  steps: ImportedStep[];
 };
 
 const DEFAULT_UNIT = 'whole';
@@ -216,27 +228,105 @@ function parseIngredientLine(line: string): ParsedIngredient {
   };
 }
 
-function normalizeInstructions(raw: unknown): string[] {
-  if (Array.isArray(raw)) {
-    const steps = raw
-      .map((item) => {
-        if (typeof item === 'string') return item.trim();
-        if (item && typeof item === 'object') {
-          const obj = item as Record<string, unknown>;
-          return asNonEmptyString(obj.text) || asNonEmptyString(obj.name);
-        }
-        return '';
-      })
-      .filter(Boolean);
+function extractImageUrl(imageRaw: unknown): string {
+  if (typeof imageRaw === 'string') return asNonEmptyString(imageRaw);
+  if (Array.isArray(imageRaw)) return extractImageUrl(imageRaw[0]);
+  if (imageRaw && typeof imageRaw === 'object') {
+    return asNonEmptyString((imageRaw as Record<string, unknown>).url);
+  }
+  return '';
+}
 
+// Schema.org has no official ingredient-grouping field, so sites that show
+// "For the Cake:" style headers bury them as plain, quantity-less lines
+// inside the flat recipeIngredient array. Guard against false positives
+// (e.g. "Salt to taste") by also requiring a colon, a "For the" prefix, or a
+// very short line before treating something as a header instead of an ingredient.
+function isLikelyIngredientHeaderLine(line: string): boolean {
+  const trimmed = line.trim();
+  const cleaned = trimmed.replace(/:\s*$/, '').trim();
+  if (!cleaned || cleaned.length > 40) return false;
+
+  const hasQuantity = /^(\d+([./-]\d+)?|\d+\s+\d+\/\d+|\d+\/\d+|one|two|three|four|five|half|quarter)\b/i.test(cleaned);
+  if (hasQuantity || INGREDIENT_UNIT_PATTERN.test(cleaned)) return false;
+
+  const endsWithColon = /:\s*$/.test(trimmed);
+  const startsWithForThe = /^for\s+the\b/i.test(cleaned);
+  const wordCount = cleaned.split(/\s+/).filter(Boolean).length;
+
+  return endsWithColon || startsWithForThe || wordCount <= 3;
+}
+
+function parseIngredientLinesWithSections(lines: string[]): {
+  ingredients: ParsedIngredient[];
+  sections: ImportedIngredientSection[];
+} {
+  const ingredients: ParsedIngredient[] = [];
+  const sections: ImportedIngredientSection[] = [];
+
+  lines.forEach((line) => {
+    if (isLikelyIngredientHeaderLine(line)) {
+      const title = line.replace(/:\s*$/, '').trim();
+      if (title) sections.push({ title, startIndex: ingredients.length });
+      return;
+    }
+
+    const parsed = parseIngredientLine(line);
+    if (parsed.name) ingredients.push(parsed);
+  });
+
+  return { ingredients, sections };
+}
+
+// A HowToSection groups its own HowToStep children under a `name` — map that
+// straight onto our own step-header model (isHeader) so multi-part recipes
+// (Cake / Frosting) import the same way a user would build them manually.
+function normalizeStepItem(item: unknown): ImportedStep[] {
+  if (typeof item === 'string') {
+    const text = item.trim();
+    return text ? [{ text }] : [];
+  }
+
+  if (!item || typeof item !== 'object') return [];
+
+  const obj = item as Record<string, unknown>;
+  const type = obj['@type'];
+  const isSection =
+    (typeof type === 'string' && type.toLowerCase().includes('howtosection')) || Array.isArray(obj.itemListElement);
+
+  if (isSection) {
+    const sectionSteps: ImportedStep[] = [];
+    const name = asNonEmptyString(obj.name);
+    if (name) sectionSteps.push({ text: name, isHeader: true });
+
+    if (Array.isArray(obj.itemListElement)) {
+      obj.itemListElement.forEach((child) => {
+        sectionSteps.push(...normalizeStepItem(child));
+      });
+    }
+
+    return sectionSteps;
+  }
+
+  const text = asNonEmptyString(obj.text) || asNonEmptyString(obj.name);
+  if (!text) return [];
+
+  const imageUrl = extractImageUrl(obj.image);
+  return imageUrl ? [{ text, imageUrl }] : [{ text }];
+}
+
+function normalizeInstructionsWithSections(raw: unknown): ImportedStep[] {
+  if (Array.isArray(raw)) {
+    const steps = raw.flatMap((item) => normalizeStepItem(item));
     if (steps.length > 0) return steps;
   }
 
   if (typeof raw === 'string') {
     return raw
-      .split(/\n|\r|\d+\.|•|\u2022/)
+      .split(/\n|\r|\d+\.|•/)
       .map((step) => step.trim())
-      .filter(Boolean);
+      .filter(Boolean)
+      .map((text) => ({ text }));
   }
 
   return [];
@@ -360,12 +450,15 @@ function parseRecipeFromTextChunks(text: string, fallbackTitle = '', fallbackIma
     .filter((item) => Boolean(item.name) && item.name.length > 1)
     .slice(0, 60);
 
-  const steps = parseStepsFromChunk(stepLines).slice(0, 40);
+  const steps = parseStepsFromChunk(stepLines)
+    .slice(0, 40)
+    .map((text) => ({ text }));
 
   return {
     title: fallbackTitle || titleFromLines(lines),
     imageUrl: fallbackImageUrl,
     ingredients,
+    ingredientSections: [],
     steps,
   };
 }
@@ -424,30 +517,23 @@ function parseRecipeFromJsonLd(html: string): RecipeImportResult | null {
     if (!recipeNode) continue;
 
     const title = asNonEmptyString(recipeNode.name);
-    const imageRaw = recipeNode.image;
-    const imageUrl =
-      asNonEmptyString(
-        typeof imageRaw === 'string'
-          ? imageRaw
-          : Array.isArray(imageRaw)
-            ? (imageRaw[0] as string)
-            : imageRaw && typeof imageRaw === 'object'
-              ? (imageRaw as Record<string, unknown>).url
-              : ''
-      ) || '';
+    const imageUrl = extractImageUrl(recipeNode.image);
 
     const ingredientLines = Array.isArray(recipeNode.recipeIngredient)
       ? recipeNode.recipeIngredient.map((value) => asNonEmptyString(value)).filter(Boolean)
       : [];
 
-    const steps = normalizeInstructions(recipeNode.recipeInstructions);
+    const steps = normalizeInstructionsWithSections(recipeNode.recipeInstructions);
 
     if (!title && ingredientLines.length === 0 && steps.length === 0) continue;
+
+    const { ingredients, sections } = parseIngredientLinesWithSections(ingredientLines);
 
     return {
       title,
       imageUrl,
-      ingredients: ingredientLines.map(parseIngredientLine).filter((item) => Boolean(item.name)),
+      ingredients,
+      ingredientSections: sections,
       steps,
     };
   }
@@ -526,7 +612,10 @@ function parseRecipeFromSpaBundle(bundle: string, recipeName: string, baseUrl: U
       title: decodedName,
       imageUrl,
       ingredients: ingredients.slice(0, 80),
-      steps: Array.from(new Set(steps)).slice(0, 60),
+      ingredientSections: [],
+      steps: Array.from(new Set(steps))
+        .slice(0, 60)
+        .map((text) => ({ text })),
     };
   }
 

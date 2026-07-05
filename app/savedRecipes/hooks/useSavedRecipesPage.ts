@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../AuthContext';
 import type {
   CustomRecipe,
-  EditableIngredient,
   FolderWithResolvedRecipes,
   Recipe,
   ResolvedFolderRecipe,
@@ -13,10 +12,11 @@ import type {
   UserFolder,
   UserRecipes,
 } from '../types';
+import { normalizeSteps } from '../types';
 import type { SavedRecipesHookResult } from './types';
 import { mapCustomRecipeToRecipe } from '../utils';
+import { useRecipeEditForm } from '../../hooks/useRecipeEditForm';
 import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
-import { parseQuantityInput } from '../../utils/parseQuantity';
 import type { FolderSortOption } from '../../components/recipeFolders/types';
 import { useFolderSearch } from '../../components/recipeFolders/useFolderSearch';
 import { useFolderOrdering } from '../../components/recipeFolders/useFolderOrdering';
@@ -73,14 +73,13 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const [folderSort, setFolderSort] = useState<FolderSortOption>('custom');
 
   const [editRecipeId, setEditRecipeId] = useState('');
-  const [editTitle, setEditTitle] = useState('');
-  const [editImageUrl, setEditImageUrl] = useState('');
-  const [editIngredients, setEditIngredients] = useState<EditableIngredient[]>([]);
-  const [editSteps, setEditSteps] = useState<string[]>([]);
-  const [ingredientNameInput, setIngredientNameInput] = useState('');
-  const [ingredientQuantityInput, setIngredientQuantityInput] = useState('');
-  const [ingredientMeasurementInput, setIngredientMeasurementInput] = useState('cups');
-  const [stepInput, setStepInput] = useState('');
+  const {
+    resetForm,
+    handleEditImageChange,
+    stepsEditor,
+    ingredientsEditor,
+    editForm: { editTitle, setEditTitle, editImageUrl },
+  } = useRecipeEditForm();
 
   const visibleFolders = useFolderSearch({
     folders,
@@ -577,22 +576,13 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const openEditModal = (recipe: CustomRecipe) => {
     const currentRecipeId = recipe.recipeId || recipe.id || '';
     setEditRecipeId(currentRecipeId);
-    setEditTitle(recipe.name || '');
-    setEditImageUrl(recipe.imageUrl || '');
-    setEditIngredients(
-      Array.isArray(recipe.ingredients)
-        ? recipe.ingredients.map((ingredient) => ({
-            name: ingredient.name,
-            quantity: Number(ingredient.quantity) || 0,
-            measurement: ingredient.measurement || 'cups',
-          }))
-        : []
-    );
-    setEditSteps(Array.isArray(recipe.steps) ? [...recipe.steps] : []);
-    setIngredientNameInput('');
-    setIngredientQuantityInput('');
-    setIngredientMeasurementInput('cups');
-    setStepInput('');
+    resetForm({
+      title: recipe.name,
+      imageUrl: recipe.imageUrl,
+      ingredients: Array.isArray(recipe.ingredients) ? recipe.ingredients : [],
+      ingredientSections: recipe.ingredientSections,
+      steps: normalizeSteps(recipe.steps),
+    });
     setIsEditOpen(true);
   };
 
@@ -601,61 +591,23 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     setIsEditOpen(false);
   };
 
-  const handleEditImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setEditImageUrl((reader.result as string) || '');
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const addEditIngredient = () => {
-    const parsedQuantity = parseQuantityInput(ingredientQuantityInput);
-    if (!ingredientNameInput.trim() || parsedQuantity === null) {
-      alert('Please fill in ingredient name and a valid quantity (e.g. 0.25 or 1/4)');
-      return;
-    }
-
-    setEditIngredients((prev) => [
-      ...prev,
-      {
-        name: ingredientNameInput.trim(),
-        quantity: parsedQuantity,
-        measurement: ingredientMeasurementInput,
-      },
-    ]);
-    setIngredientNameInput('');
-    setIngredientQuantityInput('');
-    setIngredientMeasurementInput('cups');
-  };
-
-  const removeEditIngredient = (index: number) => {
-    setEditIngredients((prev) => prev.filter((_ingredient, i) => i !== index));
-  };
-
-  const addEditStep = () => {
-    if (!stepInput.trim()) return;
-    setEditSteps((prev) => [...prev, stepInput.trim()]);
-    setStepInput('');
-  };
-
-  const removeEditStep = (index: number) => {
-    setEditSteps((prev) => prev.filter((_step, i) => i !== index));
-  };
-
   const handleSaveEdit = async () => {
     if (!editRecipeId) return;
+
+    const ingredientsResult = ingredientsEditor.validateAndParse();
+    if ('errors' in ingredientsResult) return;
+
+    const stepsResult = stepsEditor.validateSteps();
+    if ('errors' in stepsResult) return;
 
     setIsSavingEdit(true);
     try {
       const payload = {
         name: editTitle.trim(),
         imageUrl: editImageUrl,
-        ingredients: editIngredients,
-        steps: editSteps,
+        ingredients: ingredientsResult.ingredients,
+        ingredientSections: ingredientsResult.sections,
+        steps: stepsResult.steps,
       };
 
       await updateMyRecipe(editRecipeId, payload);
@@ -1077,12 +1029,8 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     editRecipeId,
     editTitle,
     editImageUrl,
-    editIngredients,
-    editSteps,
-    ingredientNameInput,
-    ingredientQuantityInput,
-    ingredientMeasurementInput,
-    stepInput,
+    stepsEditor,
+    ingredientsEditor,
     visibleFolders,
     singleSelectionKey,
     activeFolder,
@@ -1094,14 +1042,6 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     closeEditModal,
     handleEditImageChange,
     setEditTitle,
-    setIngredientNameInput,
-    setIngredientQuantityInput,
-    setIngredientMeasurementInput,
-    setStepInput,
-    addEditIngredient,
-    removeEditIngredient,
-    addEditStep,
-    removeEditStep,
     handleSaveEdit,
     openDeleteModal,
     closeDeleteModal,

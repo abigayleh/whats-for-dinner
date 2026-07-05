@@ -1,29 +1,14 @@
 "use client";
 
-import { useRef } from 'react';
 import Image from 'next/image';
 import { Modal } from '@mui/material';
 import type { SavedRecipesModalsProps } from './types';
-import StepSymbolsFooter from '../../components/recipeForm/StepSymbolsFooter';
-import { insertSymbolAtCursor } from '../../components/recipeForm/insertSymbolAtCursor';
+import StepsEditor from '../../../components/StepsEditor/StepsEditor';
+import IngredientLinesEditor from '../../../components/IngredientLinesEditor/IngredientLinesEditor';
 import styles from './styles.module.scss';
 import appStyles from '../../styles.module.scss';
 
 export default function SavedRecipesModals({ viewModel }: SavedRecipesModalsProps) {
-  const stepTextareaRef = useRef<HTMLTextAreaElement | null>(null);
-
-  const insertStepSymbol = (symbol: string) => {
-    const { nextValue, nextCursor } = insertSymbolAtCursor(stepTextareaRef.current, viewModel.stepInput, symbol);
-    viewModel.setStepInput(nextValue);
-
-    const textarea = stepTextareaRef.current;
-    if (!textarea) return;
-    requestAnimationFrame(() => {
-      textarea.focus();
-      textarea.setSelectionRange(nextCursor, nextCursor);
-    });
-  };
-
   return (
     <>
       <Modal open={viewModel.isEditOpen} onClose={viewModel.closeEditModal}>
@@ -48,69 +33,29 @@ export default function SavedRecipesModals({ viewModel }: SavedRecipesModalsProp
             </div>
 
             <div className={styles.editContainer}>
-              <h3>Ingredients:</h3>
-              <div className={styles.editInputBox}>
-                <input
-                  type="text"
-                  placeholder="Ingredient name"
-                  value={viewModel.ingredientNameInput}
-                  onChange={(event) => viewModel.setIngredientNameInput(event.target.value)}
-                />
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="Quantity (e.g. 1/4)"
-                  value={viewModel.ingredientQuantityInput}
-                  onChange={(event) => viewModel.setIngredientQuantityInput(event.target.value)}
-                />
-                <select
-                  value={viewModel.ingredientMeasurementInput}
-                  onChange={(event) => viewModel.setIngredientMeasurementInput(event.target.value)}
+              <div className={styles.sectionHeaderRow}>
+                <h3>Ingredients:</h3>
+                <button
+                  type="button"
+                  className={styles.addSectionButton}
+                  onClick={viewModel.ingredientsEditor.addSectionHeader}
                 >
-                  <option value="cups">cups</option>
-                  <option value="tablespoons">tablespoons</option>
-                  <option value="teaspoons">teaspoons</option>
-                  <option value="grams">grams</option>
-                  <option value="ml">ml</option>
-                  <option value="liters">liters</option>
-                  <option value="oz">oz</option>
-                  <option value="lbs">lbs</option>
-                  <option value="whole">whole</option>
-                </select>
-                <button type="button" onClick={viewModel.addEditIngredient}>Add</button>
+                  + Add Section
+                </button>
               </div>
-              <ul>
-                {viewModel.editIngredients.map((ingredient, index) => (
-                  <li key={`${ingredient.name}-${index}`}>
-                    {ingredient.name} - {ingredient.quantity} {ingredient.measurement}
-                    <button type="button" onClick={() => viewModel.removeEditIngredient(index)}>❌</button>
-                  </li>
-                ))}
-              </ul>
+              <IngredientLinesEditor editor={viewModel.ingredientsEditor} />
 
-              <h3>Instructions:</h3>
-              <div className={styles.editInputBox}>
-                <textarea
-                  ref={stepTextareaRef}
-                  placeholder="Add step"
-                  value={viewModel.stepInput}
-                  onChange={(event) => viewModel.setStepInput(event.target.value)}
-                />
-                <button type="button" onClick={viewModel.addEditStep}>Add</button>
+              <div className={styles.sectionHeaderRow}>
+                <h3>Instructions:</h3>
+                <button
+                  type="button"
+                  className={styles.addSectionButton}
+                  onClick={viewModel.stepsEditor.addSectionHeader}
+                >
+                  + Add Section
+                </button>
               </div>
-              <StepSymbolsFooter
-                onInsert={insertStepSymbol}
-                className={styles.symbolsFooter}
-                buttonClassName={styles.symbolButton}
-              />
-              <ul>
-                {viewModel.editSteps.map((step, index) => (
-                  <li key={`${step}-${index}`}>
-                    {step}
-                    <button type="button" onClick={() => viewModel.removeEditStep(index)}>❌</button>
-                  </li>
-                ))}
-              </ul>
+              <StepsEditor editor={viewModel.stepsEditor} />
             </div>
           </div>
 

@@ -38,12 +38,8 @@ export function useForkRecipe(recipe: Recipe | null) {
   const {
     resetForm,
     handleEditImageChange,
-    addEditIngredient,
-    removeEditIngredient,
-    editEditIngredient,
-    addEditStep,
-    removeEditStep,
-    editEditStep,
+    stepsEditor,
+    ingredientsEditor,
     editForm,
   } = useRecipeEditForm();
 
@@ -75,13 +71,20 @@ export function useForkRecipe(recipe: Recipe | null) {
   const handleSaveFork = async () => {
     if (!recipe) return;
 
+    const ingredientsResult = ingredientsEditor.validateAndParse();
+    if ('errors' in ingredientsResult) return;
+
+    const stepsResult = stepsEditor.validateSteps();
+    if ('errors' in stepsResult) return;
+
     setIsSaving(true);
     try {
       const payload = {
         name: editForm.editTitle.trim(),
         imageUrl: editForm.editImageUrl,
-        ingredients: editForm.editIngredients,
-        steps: editForm.editSteps,
+        ingredients: ingredientsResult.ingredients,
+        ingredientSections: ingredientsResult.sections,
+        steps: stepsResult.steps,
       };
 
       const { recipeId } = await convertSpoonacularToMyRecipe(recipe.id, payload);
@@ -101,12 +104,8 @@ export function useForkRecipe(recipe: Recipe | null) {
     openEditModal,
     closeEditModal,
     handleEditImageChange,
-    addEditIngredient,
-    removeEditIngredient,
-    editEditIngredient,
-    addEditStep,
-    removeEditStep,
-    editEditStep,
+    stepsEditor,
+    ingredientsEditor,
     handleSaveFork,
     editForm,
   };

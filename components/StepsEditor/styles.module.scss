@@ -1,0 +1,171 @@
+.stepsEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stepsList {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  padding: 4px 10px;
+}
+
+.stepRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+
+  & + & {
+    border-top: 1px solid var(--line);
+  }
+}
+
+.stepRowIndented {
+  padding-left: 20px;
+}
+
+.stepRowHeader {
+  padding-left: 0;
+}
+
+.dragHandle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  padding-top: 8px;
+  border: none;
+  background: none;
+  color: #9ba99f;
+  cursor: grab;
+  touch-action: none;
+
+  &:hover {
+    color: #6b7c70;
+  }
+}
+
+.stepNumber {
+  flex-shrink: 0;
+  padding-top: 8px;
+  font-weight: 700;
+  color: #6b7c70;
+  min-width: 22px;
+}
+
+.stepMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.stepTextarea {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 8px 0;
+  font: inherit;
+  line-height: 1.5;
+  color: #22302a;
+  resize: none;
+  overflow: hidden;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.stepTextareaHeader {
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--text);
+}
+
+.stepTextareaError {
+  color: #9f1239;
+}
+
+.stepError {
+  display: block;
+  padding-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #9f1239;
+}
+
+.stepImagePreview {
+  position: relative;
+  display: inline-block;
+  margin: 0 0 8px;
+
+  img {
+    border-radius: 8px;
+    object-fit: cover;
+  }
+}
+
+.stepImageRemove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #9f1239;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.stepRowActions {
+  flex-shrink: 0;
+  display: flex;
+  gap: 4px;
+  padding-top: 4px;
+}
+
+.stepIconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #425348;
+  cursor: pointer;
+  padding: 0;
+
+  &:hover {
+    background: #ecfdf5;
+    border-color: var(--brand);
+  }
+}
+
+.symbolsFooter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.symbolButton {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #1f4f49;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    background: #ecfdf5;
+  }
+}

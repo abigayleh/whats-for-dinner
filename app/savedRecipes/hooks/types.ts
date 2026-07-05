@@ -1,12 +1,13 @@
 import type { ChangeEvent } from 'react';
 import type {
   CustomRecipe,
-  EditableIngredient,
   FolderWithResolvedRecipes,
   Recipe,
   ResolvedFolderRecipe,
 } from '../types';
 import type { FolderSortOption } from '../../components/recipeFolders/types';
+import type { StepsEditorState } from '../../hooks/useStepsEditor';
+import type { IngredientLinesEditorState } from '../../hooks/useIngredientLinesEditor';
 
 export type { FolderSortOption };
 
@@ -42,12 +43,8 @@ export interface SavedRecipesHookState {
   editRecipeId: string;
   editTitle: string;
   editImageUrl: string;
-  editIngredients: EditableIngredient[];
-  editSteps: string[];
-  ingredientNameInput: string;
-  ingredientQuantityInput: string;
-  ingredientMeasurementInput: string;
-  stepInput: string;
+  stepsEditor: StepsEditorState;
+  ingredientsEditor: IngredientLinesEditorState;
   visibleFolders: FolderWithResolvedRecipes[];
   singleSelectionKey: string | null;
   activeFolder: FolderWithResolvedRecipes | null;
@@ -63,14 +60,6 @@ export interface SavedRecipesHookActions {
   closeEditModal: () => void;
   handleEditImageChange: (event: ChangeEvent<HTMLInputElement>) => void;
   setEditTitle: (value: string) => void;
-  setIngredientNameInput: (value: string) => void;
-  setIngredientQuantityInput: (value: string) => void;
-  setIngredientMeasurementInput: (value: string) => void;
-  setStepInput: (value: string) => void;
-  addEditIngredient: () => void;
-  removeEditIngredient: (index: number) => void;
-  addEditStep: () => void;
-  removeEditStep: (index: number) => void;
   handleSaveEdit: () => Promise<void>;
   openDeleteModal: (recipe: CustomRecipe) => void;
   closeDeleteModal: () => void;

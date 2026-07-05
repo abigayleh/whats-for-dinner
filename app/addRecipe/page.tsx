@@ -2,16 +2,15 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import React, { useRef, useState, useEffect } from 'react';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import React, { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {useFieldArray, useForm} from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { useAuth } from '../AuthContext';
 import type { RecipeFormData } from './types';
-import { parseQuantityInput } from '../utils/parseQuantity';
-import StepSymbolsFooter from '../components/recipeForm/StepSymbolsFooter';
-import { insertSymbolAtCursor } from '../components/recipeForm/insertSymbolAtCursor';
-import UnitSelect from '../../components/UnitSelect/UnitSelect';
+import { useStepsEditor } from '../hooks/useStepsEditor';
+import { useIngredientLinesEditor, hydrateIngredientLines } from '../hooks/useIngredientLinesEditor';
+import StepsEditor from '../../components/StepsEditor/StepsEditor';
+import IngredientLinesEditor from '../../components/IngredientLinesEditor/IngredientLinesEditor';
 import styles from './styles.module.scss';
 
 export default function RecipePage() {
@@ -23,50 +22,21 @@ export default function RecipePage() {
   const [importError, setImportError] = useState('');
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, addMyRecipe, addRecipeToFolder } = useAuth();
+  const [importedSourceUrl, setImportedSourceUrl] = useState<string | null>(null);
+  const { user, addMyRecipe, addRecipeToFolder, updateRecipeNotes } = useAuth();
   const folderIdFromQuery = (searchParams.get('folderId') || '').trim();
   
-  const {register, handleSubmit, control, watch, setValue} = useForm<RecipeFormData>({
+  const {register, handleSubmit, watch, setValue} = useForm<RecipeFormData>({
     defaultValues: {
       title: "",
       servings: 2,
       image: null,
-      ingredients: [],
-      steps: [],
-      ingredientName: "",
-      ingredientQuantity: "",
-      ingredientUnit: "cups",
-      stepInput: ""
     }
   })
 
-  const { fields: ingredientFields, append: appendIngredient, remove: removeIngredient, replace: replaceIngredients } = useFieldArray({
-    control,
-    name: "ingredients",
-  });
-  const { fields: stepFields, append: appendStep, remove: removeStep, replace: replaceSteps } = useFieldArray({
-    control,
-    name: "steps",
-  });
-  const ingredientName = watch("ingredientName");
-  const ingredientQuantity = watch("ingredientQuantity");
-  const ingredientUnit = watch("ingredientUnit");
-  const stepInput = watch("stepInput");
+  const stepsEditor = useStepsEditor();
+  const ingredientsEditor = useIngredientLinesEditor();
   const imageFiles = watch("image");
-  const stepTextareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const { ref: registerStepRef, ...stepInputRegister } = register("stepInput");
-
-  const insertStepSymbol = (symbol: string) => {
-    const { nextValue, nextCursor } = insertSymbolAtCursor(stepTextareaRef.current, stepInput || '', symbol);
-    setValue("stepInput", nextValue);
-
-    const textarea = stepTextareaRef.current;
-    if (!textarea) return;
-    requestAnimationFrame(() => {
-      textarea.focus();
-      textarea.setSelectionRange(nextCursor, nextCursor);
-    });
-  };
 
   useEffect(() => {
     if (imageFiles && imageFiles.length > 0) {
@@ -86,7 +56,8 @@ export default function RecipePage() {
     servings?: number;
     imageUrl?: string;
     ingredients?: Array<{ name?: string; quantity?: number; unit?: string }>;
-    steps?: string[];
+    ingredientSections?: Array<{ title: string; startIndex: number }>;
+    steps?: Array<{ text: string; imageUrl?: string; isHeader?: boolean }>;
   }) => {
     if (payload.title?.trim()) {
       setValue('title', payload.title.trim());
@@ -101,29 +72,17 @@ export default function RecipePage() {
     }
 
     if (Array.isArray(payload.ingredients) && payload.ingredients.length > 0) {
-      replaceIngredients(
-        payload.ingredients
-          .map((ingredient) => ({
-            name: ingredient.name?.trim() || '',
-            quantity: Number(ingredient.quantity) > 0 ? Number(ingredient.quantity) : 1,
-            unit: ingredient.unit?.trim() || 'whole',
-          }))
-          .filter((ingredient) => Boolean(ingredient.name))
-      );
+      const mappedIngredients = payload.ingredients.map((ingredient) => ({
+        name: (ingredient.name || '').trim(),
+        quantity: Number(ingredient.quantity) > 0 ? Number(ingredient.quantity) : 1,
+        measurement: ingredient.unit?.trim() || 'whole',
+      }));
+      ingredientsEditor.resetLines(hydrateIngredientLines(mappedIngredients, payload.ingredientSections));
     }
 
     if (Array.isArray(payload.steps) && payload.steps.length > 0) {
-      replaceSteps(
-        payload.steps
-          .map((step) => ({ value: step.trim() }))
-          .filter((step) => Boolean(step.value))
-      );
+      stepsEditor.resetSteps(payload.steps);
     }
-
-    setValue('ingredientName', '');
-    setValue('ingredientQuantity', '');
-    setValue('ingredientUnit', 'cups');
-    setValue('stepInput', '');
   };
 
   const handleImportFromLink = async () => {
@@ -150,6 +109,7 @@ export default function RecipePage() {
       }
 
       applyImportedRecipe(payload);
+      setImportedSourceUrl(trimmedUrl);
       setImportStatus('Recipe imported. Review and adjust before saving.');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not import recipe from link.';
@@ -164,6 +124,7 @@ export default function RecipePage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    setImportedSourceUrl(null);
     setIsImporting(true);
     setImportError('');
     setImportStatus('Scanning photo for ingredients and instructions...');
@@ -297,18 +258,21 @@ export default function RecipePage() {
   };
 
   const onSubmit = async (data: RecipeFormData) => {
+    const ingredientsResult = ingredientsEditor.validateAndParse();
+    if ('errors' in ingredientsResult) return;
+
+    const stepsResult = stepsEditor.validateSteps();
+    if ('errors' in stepsResult) return;
+
     setIsSaving(true);
     try {
       const createdRecipe = await addMyRecipe({
         name: data.title,
         servings: Number.isFinite(data.servings) ? Math.max(1, Math.floor(data.servings)) : 2,
         imageUrl: imagePreview || "",
-        ingredients: data.ingredients.map((ingredient) => ({
-          name: ingredient.name,
-          quantity: ingredient.quantity,
-          measurement: ingredient.unit,
-        })),
-        steps: data.steps.map((step) => step.value),
+        ingredients: ingredientsResult.ingredients,
+        ingredientSections: ingredientsResult.sections,
+        steps: stepsResult.steps,
       });
 
       if (folderIdFromQuery && createdRecipe?.recipeId) {
@@ -316,6 +280,18 @@ export default function RecipePage() {
           recipeId: String(createdRecipe.recipeId),
           isMyRecipe: true,
         });
+      }
+
+      if (importedSourceUrl && createdRecipe?.recipeId) {
+        try {
+          await updateRecipeNotes(
+            String(createdRecipe.recipeId),
+            `View original recipe here: ${importedSourceUrl}`,
+            { isMyRecipe: true }
+          );
+        } catch (error) {
+          console.error('Failed to save source link to notes:', error);
+        }
       }
 
       if (typeof window !== 'undefined' && user?.uid) {
@@ -388,105 +364,20 @@ export default function RecipePage() {
             )}
           </div>
           <div className={styles.container}>
-            <h2>Ingredients:</h2>
-            <div className={styles.inputBox}>
-              <input type='text' placeholder="Ingredient name" {...register("ingredientName")} className={styles.nameInput} />
-              <input type='text' inputMode="decimal" placeholder="Quantity (e.g. 1/4)" {...register("ingredientQuantity")} className={styles.qtyInput} />
-              <UnitSelect registration={register("ingredientUnit")} className={styles.unitInput} />
-              <button
-                type="button"
-                onClick={() => {
-                  const quantity = parseQuantityInput(ingredientQuantity);
-                  if (ingredientName?.trim() && quantity !== null) {
-                    appendIngredient({ name: ingredientName, quantity, unit: ingredientUnit });
-                    setValue("ingredientName", "");
-                    setValue("ingredientQuantity", "");
-                    setValue("ingredientUnit", "cups");
-                  } else {
-                    alert("Please fill in ingredient name and a valid quantity (e.g. 0.25 or 1/4)");
-                  }
-                }}
-              >
-                Add
+            <div className={styles.sectionHeaderRow}>
+              <h2>Ingredients:</h2>
+              <button type="button" className={styles.addSectionButton} onClick={ingredientsEditor.addSectionHeader}>
+                + Add Section
               </button>
             </div>
-            <ul className={styles.editableList}>
-              {ingredientFields.map((item, index) => (
-                <li key={item.id} className={styles.ingredientRow}>
-                  <input
-                    type="text"
-                    placeholder="Ingredient name"
-                    defaultValue={item.name}
-                    {...register(`ingredients.${index}.name` as const)}
-                  />
-                  <input
-                    type="number"
-                    placeholder="Qty"
-                    step="0.01"
-                    defaultValue={item.quantity}
-                    {...register(`ingredients.${index}.quantity` as const, { valueAsNumber: true })}
-                  />
-                  <UnitSelect
-                    registration={register(`ingredients.${index}.unit` as const)}
-                    defaultValue={item.unit}
-                  />
-                  <button
-                    type="button"
-                    className={styles.removeIconButton}
-                    onClick={() => removeIngredient(index)}
-                    aria-label="Remove ingredient"
-                  >
-                    <DeleteOutlineIcon fontSize="small" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <h2>Instructions:</h2>
-            <div className={styles.inputBox}>
-              <textarea
-                placeholder="Add step"
-                {...stepInputRegister}
-                ref={(el) => {
-                  registerStepRef(el);
-                  stepTextareaRef.current = el;
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  if (stepInput?.trim()) {
-                    appendStep({ value: stepInput });
-                    setValue("stepInput", "");
-                  }
-                }}
-              >
-                Add
+            <IngredientLinesEditor editor={ingredientsEditor} />
+            <div className={styles.sectionHeaderRow}>
+              <h2>Instructions:</h2>
+              <button type="button" className={styles.addSectionButton} onClick={stepsEditor.addSectionHeader}>
+                + Add Section
               </button>
             </div>
-            <StepSymbolsFooter
-              onInsert={insertStepSymbol}
-              className={styles.symbolsFooter}
-              buttonClassName={styles.symbolButton}
-            />
-            <ul className={styles.editableList}>
-              {stepFields.map((item, index) => (
-                <li key={item.id} className={styles.stepRow}>
-                  <textarea
-                    placeholder="Step"
-                    defaultValue={item.value}
-                    {...register(`steps.${index}.value` as const)}
-                  />
-                  <button
-                    type="button"
-                    className={styles.removeIconButton}
-                    onClick={() => removeStep(index)}
-                    aria-label="Remove step"
-                  >
-                    <DeleteOutlineIcon fontSize="small" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <StepsEditor editor={stepsEditor} />
           </div>
           <button className={styles.saveButton} type="submit" disabled={isSaving}>
             {isSaving ? 'Saving Recipe...' : 'Save Recipe'}

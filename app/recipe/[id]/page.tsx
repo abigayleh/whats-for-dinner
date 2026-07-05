@@ -23,12 +23,8 @@ export default function RecipePage() {
     openEditModal,
     closeEditModal,
     handleEditImageChange,
-    addEditIngredient,
-    removeEditIngredient,
-    editEditIngredient,
-    addEditStep,
-    removeEditStep,
-    editEditStep,
+    stepsEditor,
+    ingredientsEditor,
     handleSaveFork,
     editForm,
   } = useForkRecipe(recipe);
@@ -79,12 +75,8 @@ export default function RecipePage() {
         form={editForm}
         onClose={closeEditModal}
         onImageChange={handleEditImageChange}
-        onAddIngredient={addEditIngredient}
-        onRemoveIngredient={removeEditIngredient}
-        onEditIngredient={editEditIngredient}
-        onAddStep={addEditStep}
-        onRemoveStep={removeEditStep}
-        onEditStep={editEditStep}
+        stepsEditor={stepsEditor}
+        ingredientsEditor={ingredientsEditor}
         onSave={handleSaveFork}
       />
     </div>
