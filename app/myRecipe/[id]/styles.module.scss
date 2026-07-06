@@ -565,4 +565,21 @@
   .hero {
     grid-template-columns: 1fr;
   }
+
+  .recipeImageAndIngredients {
+    flex-direction: column;
+    max-height: none;
+  }
+
+  .imageCard {
+    flex: none;
+    height: 240px;
+    max-height: none;
+  }
+
+  .ingredientsCard {
+    flex: none;
+    max-height: none;
+    overflow: visible;
+  }
 }

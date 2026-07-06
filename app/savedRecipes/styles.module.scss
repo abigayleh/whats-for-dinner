@@ -116,6 +116,61 @@
   border-color: var(--brand);
 }
 
+.folderTabSelectButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.folderTabActions {
+  padding: 0 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  margin-left: 0;
+  transition: max-width 0.25s ease, opacity 0.2s ease, margin-left 0.25s ease;
+}
+
+.folderTabActionsOpen {
+  max-width: 110px;
+  opacity: 1;
+  margin-left: 8px;
+}
+
+.folderTabIconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--brand-strong);
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    opacity: 0.7;
+  }
+}
+
+.folderTabIconButtonDanger {
+  color: #9f1239;
+
+  &:hover {
+    opacity: 0.7;
+  }
+}
+
 .createFolderTopButton {
   flex: 0 0 auto;
   border-color: var(--brand);
@@ -167,65 +222,6 @@
   letter-spacing: 0.05em;
   margin-right: 4px;
   text-wrap: nowrap;
-}
-
-.folderSummaryRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.folderActions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: nowrap;
-}
-
-.folderButton {
-  padding: 8px 12px;
-  border: 1px solid var(--brand);
-  background: var(--brand);
-  color: #fff;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 13px;
-  text-wrap: nowrap;
-
-  &:hover:not(:disabled) {
-    background: var(--brand-strong);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-}
-
-.folderDeleteButton {
-  padding: 8px 12px;
-  border: 1px solid #f87171;
-  background: #fecaca;
-  color: #991b1b;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 13px;
-  white-space: nowrap;
-
-  &:hover:not(:disabled) {
-    background: #f87171;
-    color: #fff;
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
 }
 
 .folderRecipeActions {
@@ -406,17 +402,6 @@
     min-width: 42px;
     justify-content: center;
     padding: 10px;
-  }
-
-  .folderActions {
-    width: fit-content;
-    max-width: 100%;
-  }
-
-  .folderAddButton,
-  .folderEditButton,
-  .folderDeleteButton {
-    flex: 0 1 auto;
   }
 
   .myRecipeActions {

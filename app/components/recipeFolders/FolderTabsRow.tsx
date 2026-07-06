@@ -19,7 +19,6 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
-import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import styles from '../../savedRecipes/styles.module.scss';
 
 export interface FolderTabItem {
@@ -34,6 +33,8 @@ interface FolderTabsRowProps {
   reorderEnabled?: boolean;
   onReorder?: (orderedKeys: string[]) => void;
   trailing?: ReactNode;
+  expandedKey?: string | null;
+  renderActions?: (item: FolderTabItem) => ReactNode;
 }
 
 function SortableFolderTab({
@@ -41,11 +42,15 @@ function SortableFolderTab({
   isActive,
   reorderEnabled,
   onSelect,
+  isExpanded,
+  renderActions,
 }: {
   item: FolderTabItem;
   isActive: boolean;
   reorderEnabled: boolean;
   onSelect: (key: string) => void;
+  isExpanded: boolean;
+  renderActions?: (item: FolderTabItem) => ReactNode;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.key,
@@ -63,19 +68,23 @@ function SortableFolderTab({
   };
 
   return (
-    <button
+    <div
       ref={setNodeRef}
       style={style}
-      type="button"
       className={`${styles.sectionSwitchButton} ${styles.userFolderButton} ${isActive ? styles.sectionSwitchButtonActive : ''}`}
-      onClick={() => onSelect(item.key)}
       {...(reorderEnabled ? attributes : {})}
       {...(reorderEnabled ? listeners : {})}
     >
-      {reorderEnabled && <DragIndicatorIcon className={styles.tabIcon} fontSize="small" />}
-      <FolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
-      {item.name}
-    </button>
+      <button type="button" className={styles.folderTabSelectButton} onClick={() => onSelect(item.key)}>
+        <FolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
+        {item.name}
+      </button>
+      {renderActions && (
+        <div className={`${styles.folderTabActions} ${isExpanded ? styles.folderTabActionsOpen : ''}`}>
+          {isExpanded ? renderActions(item) : null}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -86,7 +95,6 @@ function FolderTabPreview({ item }: { item: FolderTabItem }) {
       style={{ cursor: 'grabbing' }}
       className={`${styles.sectionSwitchButton} ${styles.userFolderButton}`}
     >
-      <DragIndicatorIcon className={styles.tabIcon} fontSize="small" />
       <FolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
       {item.name}
     </button>
@@ -100,6 +108,8 @@ export default function FolderTabsRow({
   reorderEnabled = false,
   onReorder,
   trailing,
+  expandedKey = null,
+  renderActions,
 }: FolderTabsRowProps) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   const [activeKeyBeingDragged, setActiveKeyBeingDragged] = useState<string | null>(null);
@@ -141,6 +151,8 @@ export default function FolderTabsRow({
                 isActive={isActive(item.key)}
                 reorderEnabled={reorderEnabled}
                 onSelect={onSelect}
+                isExpanded={item.key === expandedKey}
+                renderActions={renderActions}
               />
             ))}
           </SortableContext>

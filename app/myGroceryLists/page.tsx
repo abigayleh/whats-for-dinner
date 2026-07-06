@@ -152,13 +152,7 @@ export default function MyGroceryListsPage() {
                       <DeleteOutlineIcon fontSize="small" />
                     </button>
                   </div>
-                  {isExpanded && (
-                    itemCount === 0 ? (
-                      <p className={styles.statusText}>No items yet.</p>
-                    ) : (
-                      <GroceryListItems list={list} />
-                    )
-                  )}
+                  {isExpanded && <GroceryListItems list={list} />}
                 </article>
               );
             })}

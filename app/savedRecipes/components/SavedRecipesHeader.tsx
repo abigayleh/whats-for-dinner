@@ -1,10 +1,14 @@
 "use client";
 
 import Link from 'next/link';
+import { Tooltip } from '@mui/material';
 import CreateNewFolderOutlinedIcon from '@mui/icons-material/CreateNewFolderOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import StarOutlineIcon from '@mui/icons-material/StarOutline';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import type { SavedRecipesHeaderProps } from './types';
 import type { FolderWithResolvedRecipes } from '../types';
 import FolderSearchControls from '../../components/recipeFolders/FolderSearchControls';
@@ -74,30 +78,6 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
               Add Recipe
             </Link>
           )}
-          {activeFolder && (
-            <>
-              <Link
-                href={activeFolder.id ? `/addRecipe?folderId=${encodeURIComponent(activeFolder.id)}` : '/addRecipe'}
-                className={styles.folderButton}
-              >
-                Add Recipe
-              </Link>
-              <button
-                type="button"
-                className={styles.folderButton}
-                onClick={() => viewModel.openFolderEditModal(activeFolder)}
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                className={styles.folderDeleteButton}
-                onClick={() => viewModel.openFolderDeleteModal(activeFolder)}
-              >
-                Delete
-              </button>
-            </>
-          )}
           <button
             type="button"
             className={`${styles.sectionSwitchButton} ${styles.createFolderTopButton}`}
@@ -115,6 +95,42 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
           onSelect={(key) => viewModel.toggleFilterKey(key)}
           reorderEnabled={folderSort === 'custom' && !folderSearch.trim()}
           onReorder={handleReorder}
+          expandedKey={activeFolder ? singleSelectionKey : null}
+          renderActions={() =>
+            activeFolder && (
+              <>
+                <Tooltip title="Add recipe" arrow>
+                  <Link
+                    href={activeFolder.id ? `/addRecipe?folderId=${encodeURIComponent(activeFolder.id)}` : '/addRecipe'}
+                    className={styles.folderTabIconButton}
+                    aria-label="Add recipe"
+                  >
+                    <AddCircleOutlineIcon fontSize="small" />
+                  </Link>
+                </Tooltip>
+                <Tooltip title="Edit folder name" arrow>
+                  <button
+                    type="button"
+                    className={styles.folderTabIconButton}
+                    onClick={() => viewModel.openFolderEditModal(activeFolder)}
+                    aria-label="Edit folder name"
+                  >
+                    <EditOutlinedIcon fontSize="small" />
+                  </button>
+                </Tooltip>
+                <Tooltip title="Delete folder" arrow>
+                  <button
+                    type="button"
+                    className={`${styles.folderTabIconButton} ${styles.folderTabIconButtonDanger}`}
+                    onClick={() => viewModel.openFolderDeleteModal(activeFolder)}
+                    aria-label="Delete folder"
+                  >
+                    <DeleteOutlineIcon fontSize="small" />
+                  </button>
+                </Tooltip>
+              </>
+            )
+          }
         />
       </nav>
     </>
