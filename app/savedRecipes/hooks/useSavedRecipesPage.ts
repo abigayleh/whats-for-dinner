@@ -106,10 +106,12 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
 
   // Exactly one filter selected behaves like the old single-tab view (including drag-to-reorder).
   const singleSelectionKey = selectedFilterKeys.size === 1 ? Array.from(selectedFilterKeys)[0] : null;
-  const activeFolder =
-    singleSelectionKey && singleSelectionKey.startsWith('folder:')
-      ? folders.find((folder) => `folder:${folder.id || folder.name}` === singleSelectionKey) || null
-      : null;
+  // At most one folder can ever be selected (see toggleFilterKey), but it may still be combined
+  // with Favorites/Want to Try/My Recipes — so this stays set even when size > 1.
+  const activeFolderKey = Array.from(selectedFilterKeys).find((key) => key.startsWith('folder:')) || null;
+  const activeFolder = activeFolderKey
+    ? folders.find((folder) => `folder:${folder.id || folder.name}` === activeFolderKey) || null
+    : null;
 
   // Two or more filters combine as an intersection (AND) — a recipe must belong to every
   // selected set. Reordering doesn't apply here since no single list's order is authoritative.
@@ -220,6 +222,12 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
       if (next.has(key)) {
         next.delete(key);
       } else {
+        // Only one folder can be active at a time — selecting a new folder replaces any other.
+        if (key.startsWith('folder:')) {
+          Array.from(next)
+            .filter((existingKey) => existingKey.startsWith('folder:'))
+            .forEach((existingKey) => next.delete(existingKey));
+        }
         next.add(key);
       }
 

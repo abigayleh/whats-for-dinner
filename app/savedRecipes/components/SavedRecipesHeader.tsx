@@ -95,7 +95,7 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
           onSelect={(key) => viewModel.toggleFilterKey(key)}
           reorderEnabled={folderSort === 'custom' && !folderSearch.trim()}
           onReorder={handleReorder}
-          expandedKey={activeFolder ? singleSelectionKey : null}
+          expandedKey={activeFolder ? `folder:${activeFolder.id || activeFolder.name}` : null}
           renderActions={() =>
             activeFolder && (
               <>
