@@ -50,13 +50,11 @@ export default function RecipePage() {
       </div>
       <div>
         <div className={styles.hero}>
-          <div className={styles.imageColumn}>
-            <div className={styles.saveActionsRow}>
+          <div className={styles.imageCard}>
+            <div className={styles.saveActionsOverlay}>
               <RecipeSaveActions recipeId={recipeId} isMyRecipe={false} />
             </div>
-            <div className={styles.imageCard}>
-              <Image src={recipe.image} alt={recipe.title} width={550} height={380} />
-            </div>
+            <Image src={recipe.image} alt={recipe.title} width={550} height={380} />
           </div>
           <RecipeIngredientsCard
             recipe={recipe}
