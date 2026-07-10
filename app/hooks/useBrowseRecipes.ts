@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { BrowseRecipesCacheData, Recipe } from '../types';
+import type { BrowseRecipesCacheData, BrowseRecipesFiltersCacheData, Recipe } from '../types';
 import type { UseBrowseRecipesResult } from './types';
 const BROWSE_RECIPES_CACHE_KEY = 'browseRecipes:default';
+const BROWSE_RECIPES_FILTERS_KEY = 'browseRecipesFilters:default';
 const BROWSE_RECIPES_CACHE_TTL_MS = 5 * 60 * 1000;
 const MIN_API_REQUEST_INTERVAL_MS = 2000;
 
@@ -41,6 +42,7 @@ export function useBrowseRecipes(): UseBrowseRecipesResult {
   const [mealTypes, setMealTypes] = useState<string[]>([]);
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearchQuery, setAppliedSearchQuery] = useState('');
+  const [filtersHydrated, setFiltersHydrated] = useState(false);
 
   const updateProtein = (_event: Event, newValue: number | number[]) => {
     if (Array.isArray(newValue)) setProtein(newValue);
@@ -192,10 +194,60 @@ export function useBrowseRecipes(): UseBrowseRecipesResult {
     }
   }, [protein, carbs, fat, sugar, cookingTime, price, ingredients, cuisines, diets, blacklists, mealTypes, appliedSearchQuery, throttleApiRequest]);
 
+  // Restore persisted filters + applied search once on mount, then unblock the initial fetch.
   useEffect(() => {
+    if (typeof window === 'undefined') {
+      setFiltersHydrated(true);
+      return;
+    }
+    const raw = sessionStorage.getItem(BROWSE_RECIPES_FILTERS_KEY);
+    if (raw) {
+      try {
+        const saved = JSON.parse(raw) as BrowseRecipesFiltersCacheData;
+        const isRange = (value: unknown): value is number[] =>
+          Array.isArray(value) && value.length === 2 && value.every((n) => typeof n === 'number');
+        const isStringList = (value: unknown): value is string[] =>
+          Array.isArray(value) && value.every((s) => typeof s === 'string');
+        if (isRange(saved.protein)) setProtein(saved.protein);
+        if (isRange(saved.carbs)) setCarbs(saved.carbs);
+        if (isRange(saved.fat)) setFat(saved.fat);
+        if (isRange(saved.sugar)) setSugar(saved.sugar);
+        if (isRange(saved.cookingTime)) setCookingTime(saved.cookingTime);
+        if (isRange(saved.price)) setPrice(saved.price);
+        if (isStringList(saved.ingredients)) setIngredients(saved.ingredients);
+        if (isStringList(saved.cuisines)) setCuisines(saved.cuisines);
+        if (isStringList(saved.diets)) setDiets(saved.diets);
+        if (isStringList(saved.blacklists)) setBlacklists(saved.blacklists);
+        if (isStringList(saved.mealTypes)) setMealTypes(saved.mealTypes);
+        if (typeof saved.search === 'string') {
+          setSearchInput(saved.search);
+          setAppliedSearchQuery(saved.search);
+        }
+      } catch (error) {
+        console.error('Error reading browse filters cache:', error);
+      }
+    }
+    setFiltersHydrated(true);
+  }, []);
+
+  // Persist filters + applied search on change, but only after hydration so defaults never
+  // clobber the stored blob before it's read.
+  useEffect(() => {
+    if (!filtersHydrated || typeof window === 'undefined') return;
+    const payload: BrowseRecipesFiltersCacheData = {
+      protein, carbs, fat, sugar, cookingTime, price,
+      ingredients, cuisines, diets, blacklists, mealTypes,
+      search: appliedSearchQuery,
+    };
+    sessionStorage.setItem(BROWSE_RECIPES_FILTERS_KEY, JSON.stringify(payload));
+  }, [filtersHydrated, protein, carbs, fat, sugar, cookingTime, price, ingredients, cuisines, diets, blacklists, mealTypes, appliedSearchQuery]);
+
+  // Gated on hydration so a default fetch and a restored fetch don't both fire on load.
+  useEffect(() => {
+    if (!filtersHydrated) return;
     setHasMore(true);
     fetchRecipes(false, false);
-  }, [fetchRecipes]);
+  }, [fetchRecipes, filtersHydrated]);
 
   const handleRefreshRecipes = useCallback(() => {
     skipNextAutoLoadRef.current = true;
