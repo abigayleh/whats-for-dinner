@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import BackButton from '../../../components/BackButton/BackButton';
 import RecipeNotes from '../../../components/RecipeNotes/RecipeNotes';
+import RecipeSaveActions from '../../../components/RecipeRating/RecipeSaveActions';
 import EditRecipeModal from '../../myRecipe/[id]/components/EditRecipeModal';
 import RecipeIngredientsCard from './components/RecipeIngredientsCard';
 import { useRecipeDetails } from './hooks/useRecipeDetails';
@@ -49,8 +50,13 @@ export default function RecipePage() {
       </div>
       <div>
         <div className={styles.hero}>
-          <div className={styles.imageCard}>
-            <Image src={recipe.image} alt={recipe.title} width={550} height={380} />
+          <div className={styles.imageColumn}>
+            <div className={styles.saveActionsRow}>
+              <RecipeSaveActions recipeId={recipeId} isMyRecipe={false} />
+            </div>
+            <div className={styles.imageCard}>
+              <Image src={recipe.image} alt={recipe.title} width={550} height={380} />
+            </div>
           </div>
           <RecipeIngredientsCard
             recipe={recipe}
