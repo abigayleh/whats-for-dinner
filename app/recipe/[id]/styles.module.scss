@@ -160,7 +160,14 @@
 
 @media (max-width: 880px) {
   .hero {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    max-height: none;
+  }
+
+  .imageCard,
+  .ingredientsCard,
+  .stepsCard {
+    overflow: visible;
   }
 }
 
