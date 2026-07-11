@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/app/firebaseConfig';
-import { collection, query, where, getDocs, doc, getDoc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 
 export async function POST(request: NextRequest) {
   try {
@@ -36,58 +36,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if user exists with this email
+    // Check if a user already exists with this email. The actual family join happens
+    // client-side after the user authenticates (existing) or signs up (new) — see
+    // acceptInvitation/page.tsx + joinFamily — so this route is a pure lookup.
     const usersRef = collection(db, 'users');
     const userQuery = query(usersRef, where('email', '==', email));
     const userSnapshot = await getDocs(userQuery);
 
-    if (userSnapshot.empty) {
-      // User doesn't exist - they need to sign up
-      return NextResponse.json({
-        success: true,
-        userExists: false,
-        email,
-        familyId,
-        inviterName,
-        invitationToken,
-      });
-    }
-
-    // User exists - add them to the family
-    const userDoc = userSnapshot.docs[0];
-    const userId = userDoc.id;
-
-    // Update user with familyId
-    await updateDoc(doc(db, 'users', userId), { familyId });
-
-    // Add user to family document
-    const familyRef = doc(db, 'families', familyId);
-    const familySnap = await getDoc(familyRef);
-    const familyData = familySnap.exists() ? familySnap.data() : {};
-    const currentUsers = Array.isArray(familyData.users) ? familyData.users : [];
-
-    const userData = userDoc.data();
-    const newMember = {
-      userId,
-      name: userData.name || 'Unnamed',
-      email: userData.email || email,
-    };
-
-    // Only add if not already in family
-    const alreadyInFamily = currentUsers.some((member) => member.userId === userId);
-    if (!alreadyInFamily) {
-      await updateDoc(familyRef, {
-        users: [...currentUsers, newMember],
-      });
-    }
-
     return NextResponse.json({
       success: true,
-      userExists: true,
+      userExists: !userSnapshot.empty,
       email,
       familyId,
       inviterName,
-      userId,
+      invitationToken,
     });
   } catch (error) {
     console.error('Accept invitation error:', error);

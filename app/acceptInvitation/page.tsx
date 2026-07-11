@@ -17,12 +17,14 @@ export default function AcceptInvitationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get('inviteToken');
-  const { signUpWithEmail, signInWithEmail } = useAuth();
+  const { signUpWithEmail, signInWithEmail, joinFamily } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [invitationState, setInvitationState] = useState<InvitationState | null>(null);
+  const [joined, setJoined] = useState(false);
 
+  const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isSigningUp, setIsSigningUp] = useState(false);
@@ -76,6 +78,11 @@ export default function AcceptInvitationPage() {
     event.preventDefault();
     setError('');
 
+    if (!name.trim()) {
+      setError('Name is required');
+      return;
+    }
+
     if (!password.trim()) {
       setError('Password is required');
       return;
@@ -91,16 +98,17 @@ export default function AcceptInvitationPage() {
       return;
     }
 
+    if (!invitationState?.email || !invitationState?.familyId) return;
+
     try {
       setIsSigningUp(true);
-      if (invitationState?.email) {
-        await signUpWithEmail(invitationState.email, password);
-        router.push('/');
-      }
+      await signUpWithEmail(invitationState.email, password);
+      await joinFamily(invitationState.familyId, { name: name.trim() });
+      setJoined(true);
     } catch (signupError) {
       const err = signupError as { message?: string; code?: string };
       if (err.code === 'auth/email-already-in-use') {
-        setError('This email is already registered. Please log in instead.');
+        setError('This email is already registered. Please log in with your password instead.');
       } else {
         setError(err?.message || 'Could not create account. Please try again.');
       }
@@ -118,12 +126,13 @@ export default function AcceptInvitationPage() {
       return;
     }
 
+    if (!invitationState?.email || !invitationState?.familyId) return;
+
     try {
       setIsLoggingIn(true);
-      if (invitationState?.email) {
-        await signInWithEmail(invitationState.email, loginPassword);
-        router.push('/');
-      }
+      await signInWithEmail(invitationState.email, loginPassword);
+      await joinFamily(invitationState.familyId);
+      setJoined(true);
     } catch (loginError) {
       const err = loginError as { message?: string };
       setError(err?.message || 'Could not log in. Please try again.');
@@ -170,7 +179,7 @@ export default function AcceptInvitationPage() {
     );
   }
 
-  if (invitationState.userExists) {
+  if (joined) {
     return (
       <div className={styles.page}>
         <div className={styles.card}>
@@ -188,6 +197,45 @@ export default function AcceptInvitationPage() {
           >
             Go to Home
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (invitationState.userExists) {
+    return (
+      <div className={styles.page}>
+        <div className={styles.card}>
+          <h1 className={styles.title}>Join the Family</h1>
+          <p className={styles.subtitle}>
+            You&apos;ve been invited by <strong>{invitationState.inviterName}</strong> to join What&apos;s for Dinner! Enter your password to join.
+          </p>
+
+          {error && <p className={styles.statusError}>{error}</p>}
+
+          <form onSubmit={handleLogin}>
+            <div className={styles.field}>
+              <label htmlFor="email">Email</label>
+              <input id="email" type="email" value={invitationState.email} disabled />
+              <p className={styles.fieldHint}>This email cannot be changed</p>
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="loginPassword">Password</label>
+              <input
+                id="loginPassword"
+                type="password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="Enter your password"
+                required
+              />
+            </div>
+
+            <button type="submit" className={styles.primaryBtn} disabled={isLoggingIn}>
+              {isLoggingIn ? 'Joining...' : 'Log In & Join Family'}
+            </button>
+          </form>
         </div>
       </div>
     );
@@ -219,6 +267,18 @@ export default function AcceptInvitationPage() {
           </div>
 
           <div className={styles.field}>
+            <label htmlFor="name">Name</label>
+            <input
+              id="name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your name"
+              required
+            />
+          </div>
+
+          <div className={styles.field}>
             <label htmlFor="password">Password</label>
             <input
               id="password"
@@ -246,28 +306,6 @@ export default function AcceptInvitationPage() {
             {isSigningUp ? 'Creating Account...' : 'Create Account & Join Family'}
           </button>
         </form>
-
-        <div className={styles.invitationDivider}>
-          <p className={styles.invitationDividerText}>
-            Already have an account?
-          </p>
-          <form onSubmit={handleLogin}>
-            <div className={styles.field}>
-              <label htmlFor="loginPassword">Password</label>
-              <input
-                id="loginPassword"
-                type="password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="Enter your password"
-                required
-              />
-            </div>
-            <button type="submit" className={styles.primaryBtn} disabled={isLoggingIn}>
-              {isLoggingIn ? 'Logging In...' : 'Log In & Join Family'}
-            </button>
-          </form>
-        </div>
       </div>
     </div>
   );

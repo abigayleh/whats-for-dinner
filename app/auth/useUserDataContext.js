@@ -13,6 +13,23 @@ const generateUUID = () => {
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 };
 
+// Family `users` may hold plain UID strings (normal path) or legacy {userId,...} objects
+// (from older invite writes) — always resolve to a deduped list of UID strings.
+const normalizeFamilyUserIds = (users) => {
+  if (!Array.isArray(users)) return [];
+  return Array.from(new Set(
+    users
+      .map((member) => {
+        if (typeof member === 'string') return member.trim();
+        if (member && typeof member === 'object' && typeof member.userId === 'string') {
+          return member.userId.trim();
+        }
+        return '';
+      })
+      .filter((id) => id.length > 0)
+  ));
+};
+
 export function useUserDataContext(user) {
   const [currentUserProfile, setCurrentUserProfile] = useState(null);
   const [familyUserIds, setFamilyUserIds] = useState([]);
@@ -38,12 +55,12 @@ export function useUserDataContext(user) {
       familyData = familySnap.exists() ? familySnap.data() : null;
     }
 
-    const ids = Array.isArray(familyData?.users) ? familyData.users : []
+    const ids = normalizeFamilyUserIds(familyData?.users);
     if (ids.length === 0) {
       return normalizedCurrentUserId ? [normalizedCurrentUserId] : [];
     }
 
-    return Array.from(new Set(ids));
+    return ids;
   };
 
   const refreshGlobalUserContext = async (targetUser = auth.currentUser) => {
@@ -363,20 +380,7 @@ export function useUserDataContext(user) {
     const familySnap = await getDoc(familyRef);
     const familyData = familySnap.exists() ? familySnap.data() : null;
 
-    const existingMembers = Array.isArray(familyData?.users) ? familyData.users : [];
-    const existingMemberIds = Array.from(new Set(
-      existingMembers
-        .map((member) => {
-          if (typeof member === 'string') {
-            return member.trim();
-          }
-          if (member && typeof member === 'object') {
-            return typeof member.userId === 'string' ? member.userId.trim() : '';
-          }
-          return '';
-        })
-        .filter((id) => id.length > 0)
-    ));
+    const existingMemberIds = normalizeFamilyUserIds(familyData?.users);
     const nextMembers = existingMemberIds.filter((id) => id !== normalizedMemberUserId);
 
     // 1) Update current family by removing the selected user.
@@ -411,12 +415,58 @@ export function useUserDataContext(user) {
     };
   };
 
+  // Join the authenticated user to an existing family (from an accepted invitation).
+  // Replaces any previous familyId; creates the profile if it doesn't exist yet (new accounts).
+  const joinFamily = async (familyId, { name } = {}) => {
+    const currentUser = auth.currentUser;
+    if (!currentUser?.uid) {
+      throw new Error('User not authenticated');
+    }
+
+    const normalizedFamilyId = String(familyId || '').trim();
+    if (!normalizedFamilyId) {
+      throw new Error('Missing family to join.');
+    }
+
+    const userRef = doc(db, 'users', currentUser.uid);
+    const userSnap = await getDoc(userRef);
+    const existing = userSnap.exists() ? userSnap.data() : {};
+    const email = String(currentUser.email || existing.email || '').trim().toLowerCase();
+    const resolvedName = String(name || existing.name || '').trim() || 'Family member';
+
+    await setDoc(userRef, {
+      userId: currentUser.uid,
+      name: resolvedName,
+      email,
+      signupEmail: existing.signupEmail || email,
+      permission: existing.permission || 'MEMBER',
+      familyId: normalizedFamilyId,
+    }, { merge: true });
+
+    const familyRef = doc(db, 'families', normalizedFamilyId);
+    const familySnap = await getDoc(familyRef);
+    const existingUsers = normalizeFamilyUserIds(familySnap.exists() ? familySnap.data().users : []);
+    const nextUsers = existingUsers.includes(currentUser.uid)
+      ? existingUsers
+      : [...existingUsers, currentUser.uid];
+
+    await setDoc(familyRef, {
+      familyId: normalizedFamilyId,
+      users: nextUsers,
+    }, { merge: true });
+
+    await refreshGlobalUserContext(currentUser);
+
+    return { familyId: normalizedFamilyId };
+  };
+
   return {
     currentUserProfile,
     familyUserIds,
     userContextLoading,
     refreshGlobalUserContext,
     createUserProfile,
+    joinFamily,
     inviteFamilyMember,
     removeFamilyMember,
     getCurrentUserProfile,
