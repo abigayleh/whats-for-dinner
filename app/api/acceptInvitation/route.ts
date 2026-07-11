@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/app/firebaseConfig';
 import { collection, query, where, getDocs } from 'firebase/firestore';
+import { adminAuth } from '@/app/lib/firebaseAdmin';
 
 export async function POST(request: NextRequest) {
   try {
@@ -36,16 +37,23 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if a user already exists with this email. The actual family join happens
-    // client-side after the user authenticates (existing) or signs up (new) — see
+    // Check if a user already exists with this email. Firebase Auth is the source of
+    // truth for "already registered" (a users-collection lookup can miss an Auth account
+    // whose profile doc was never written). The actual family join happens client-side
+    // after the user authenticates (existing) or signs up (new) — see
     // acceptInvitation/page.tsx + joinFamily — so this route is a pure lookup.
-    const usersRef = collection(db, 'users');
-    const userQuery = query(usersRef, where('email', '==', email));
-    const userSnapshot = await getDocs(userQuery);
+    let userExists = false;
+    try {
+      await adminAuth.getUserByEmail(email);
+      userExists = true;
+    } catch (lookupError) {
+      const code = (lookupError as { code?: string })?.code;
+      if (code !== 'auth/user-not-found') throw lookupError;
+    }
 
     return NextResponse.json({
       success: true,
-      userExists: !userSnapshot.empty,
+      userExists,
       email,
       familyId,
       inviterName,
