@@ -207,7 +207,7 @@ const renderEmailShell = ({ heading, bodyHtml, ctaLabel, ctaLink }: EmailShellOp
             <h1 class="card-title">${heading}</h1>
             ${bodyHtml}
             <div class="cta-wrapper">
-              <a href="${ctaLink}" class="cta-button">${ctaLabel}</a>
+              <a href="${ctaLink}" class="cta-button" style="display:inline-block; background:#15604A; color:#FFFFFF; padding:13px 36px; text-decoration:none; border-radius:40px; font-weight:600; font-size:15px;">${ctaLabel}</a>
             </div>
           </div>
           <p class="fallback-link">If the button doesn't open, paste this link: ${ctaLink}</p>

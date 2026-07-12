@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
                   </ul>
 
                   <div class="cta-wrapper">
-                    <a href="${appLink}" class="cta-button">Start exploring recipes</a>
+                    <a href="${appLink}" class="cta-button" style="display:inline-block; background:#15604A; color:#FFFFFF; padding:14px 40px; text-decoration:none; border-radius:40px; font-weight:600; font-size:15px;">Start exploring recipes</a>
                   </div>
 
                   <p class="closing-italic">Enjoy cooking, eating, and sharing meals together ❤️</p>

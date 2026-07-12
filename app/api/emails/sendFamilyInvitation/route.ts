@@ -174,7 +174,7 @@ export async function POST(request: NextRequest) {
                   </p>
 
                   <div class="cta-wrapper">
-                    <a href="${acceptLink}" class="cta-button">Accept invitation</a>
+                    <a href="${acceptLink}" class="cta-button" style="display:inline-block; background:#15604A; color:#FFFFFF; padding:14px 40px; text-decoration:none; border-radius:40px; font-weight:600; font-size:15px;">Accept invitation</a>
                   </div>
 
                   <div class="link-section">
