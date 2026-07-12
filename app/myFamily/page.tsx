@@ -174,7 +174,10 @@ export default function MyFamilyPage() {
     };
 
     loadFamily();
-  }, [user, getCurrentUserProfile, getFamilyForCurrentUser, getUsersByIds, getFamilyInvitations]);
+    // Context helpers are recreated every render; depend only on `user` so the
+    // family loads once per visit instead of re-firing in a loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const openInviteModal = () => {
     setError('');

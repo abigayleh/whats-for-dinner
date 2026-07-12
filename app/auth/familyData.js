@@ -35,16 +35,15 @@ export const resolveFamilyUserIds = async (db, familyId, currentUserId) => {
   const normalizedFamilyId = String(familyId || '').trim();
   if (!normalizedFamilyId) return fallback;
 
-  const familyQuerySnap = await getDocs(
-    query(collection(db, 'families'), where('familyId', '==', normalizedFamilyId))
-  );
-
-  let familyData = null;
-  if (!familyQuerySnap.empty) {
-    familyData = familyQuerySnap.docs[0].data();
-  } else {
-    const familySnap = await getDoc(doc(db, 'families', normalizedFamilyId));
-    familyData = familySnap.exists() ? familySnap.data() : null;
+  // Families are keyed by familyId as the doc id — read it directly first,
+  // fall back to a collection scan only for any legacy docs that aren't.
+  const familySnap = await getDoc(doc(db, 'families', normalizedFamilyId));
+  let familyData = familySnap.exists() ? familySnap.data() : null;
+  if (!familyData) {
+    const familyQuerySnap = await getDocs(
+      query(collection(db, 'families'), where('familyId', '==', normalizedFamilyId))
+    );
+    familyData = familyQuerySnap.empty ? null : familyQuerySnap.docs[0].data();
   }
 
   const ids = normalizeFamilyUserIds(familyData?.users);
@@ -85,14 +84,15 @@ export const joinFamilyCore = async (db, { userId, email, name, targetFamilyId }
   const resolvedEmail = String(email || existing.email || '').trim().toLowerCase();
   const resolvedName = String(name || existing.name || '').trim() || 'Family member';
 
-  await setDoc(userRef, {
+  const userData = {
     userId: normalizedUserId,
     name: resolvedName,
     email: resolvedEmail,
     signupEmail: existing.signupEmail || resolvedEmail,
     permission: existing.permission || 'MEMBER',
     familyId: normalizedFamilyId,
-  }, { merge: true });
+  };
+  await setDoc(userRef, userData, { merge: true });
 
   const targetRef = doc(db, 'families', normalizedFamilyId);
   const targetSnap = await getDoc(targetRef);
@@ -120,5 +120,5 @@ export const joinFamilyCore = async (db, { userId, email, name, targetFamilyId }
     }
   }
 
-  return { familyId: normalizedFamilyId, previousFamilyId };
+  return { familyId: normalizedFamilyId, previousFamilyId, profile: { id: normalizedUserId, ...userData } };
 };

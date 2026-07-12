@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
+import { collection, doc, documentId, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
 import { auth, db } from '../firebaseConfig';
 import {
   normalizeFamilyUserIds,
@@ -26,7 +26,9 @@ export function useUserDataContext(user) {
   const resolveFamilyUserIds = (profile, currentUserId) =>
     resolveFamilyUserIdsForFamily(db, profile?.familyId, currentUserId);
 
-  const refreshGlobalUserContext = async (targetUser = auth.currentUser) => {
+  // Pass `knownProfile` to skip re-reading the user doc when the caller just
+  // wrote it (create-account / join-family) — saves a redundant round-trip.
+  const refreshGlobalUserContext = async (targetUser = auth.currentUser, knownProfile) => {
     if (!targetUser?.uid) {
       setCurrentUserProfile(null);
       setFamilyUserIds([]);
@@ -35,9 +37,11 @@ export function useUserDataContext(user) {
 
     setUserContextLoading(true);
     try {
-      const userRef = doc(db, 'users', targetUser.uid);
-      const userSnap = await getDoc(userRef);
-      const profile = userSnap.exists() ? { id: userSnap.id, ...userSnap.data() } : null;
+      let profile = knownProfile;
+      if (profile === undefined) {
+        const userSnap = await getDoc(doc(db, 'users', targetUser.uid));
+        profile = userSnap.exists() ? { id: userSnap.id, ...userSnap.data() } : null;
+      }
       const nextFamilyUserIds = await resolveFamilyUserIds(profile, targetUser.uid);
 
       setCurrentUserProfile(profile);
@@ -116,14 +120,12 @@ export function useUserDataContext(user) {
     }
 
     const profile = await getCurrentUserProfile();
-    console.log(profile)
     if (!profile?.familyId) {
       setFamilyUserIds([currentUser.uid]);
       return [currentUser.uid];
     }
 
     const nextFamilyUserIds = await resolveFamilyUserIds(profile, currentUser.uid);
-    console.log(nextFamilyUserIds)
     setFamilyUserIds(nextFamilyUserIds);
     return nextFamilyUserIds;
   };
@@ -156,50 +158,39 @@ export function useUserDataContext(user) {
   };
 
   const getUsersByIds = async (userIds = []) => {
-    if (userIds.length === 0) {
+    const ids = Array.from(new Set(userIds.map((id) => String(id || '').trim()).filter(Boolean)));
+    if (ids.length === 0) {
       return [];
     }
 
-    const users = await Promise.all(
-      userIds.map(async (id) => {
-        console.log('Searching for:', id);
+    // User docs are keyed by UID as the doc id — fetch in batched `in` queries
+    // (30 ids/chunk) instead of one round-trip per member.
+    const found = new Map();
+    const usersRef = collection(db, 'users');
+    for (let i = 0; i < ids.length; i += 30) {
+      const chunk = ids.slice(i, i + 30);
+      const snap = await getDocs(query(usersRef, where(documentId(), 'in', chunk)));
+      snap.forEach((docSnap) => found.set(docSnap.id, { ...docSnap.data(), id: docSnap.id }));
+    }
 
-        try {
-          const userRef = doc(db, 'users', id);
-          const userSnap = await getDoc(userRef);
-
-          if (userSnap.exists()) {
-            console.log(userSnap.data())
-            return {
-              ...userSnap.data(),
-              id: userSnap.id,
-            };
+    // Fall back to a userId-field lookup for any legacy docs not keyed by UID.
+    const missing = ids.filter((id) => !found.has(id));
+    if (missing.length > 0) {
+      await Promise.all(
+        missing.map(async (id) => {
+          try {
+            const snap = await getDocs(query(usersRef, where('userId', '==', id)));
+            if (snap.empty) return;
+            const match = snap.docs[0];
+            found.set(id, { ...match.data(), id: match.id });
+          } catch (error) {
+            console.error('Error resolving user by id:', id, error);
           }
+        })
+      );
+    }
 
-          const usersRef = collection(db, 'users');
-          const q = query(usersRef, where('userId', '==', id));
-          const querySnapshot = await getDocs(q);
-
-          if (querySnapshot.empty) {
-            return null;
-          }
-
-          const firstMatch = querySnapshot.docs[0];
-
-          return {
-            ...firstMatch.data(),
-            id: firstMatch.id,
-          };
-        } catch (error) {
-          console.error('Error resolving user by id:', id, error);
-          return null;
-        }
-      })
-    );
-
-    console.log(users);
-
-    return users.filter(Boolean);
+    return ids.map((id) => found.get(id)).filter(Boolean);
   };
 
   const createUserProfile = async (name) => {
@@ -247,9 +238,8 @@ export function useUserDataContext(user) {
       users: nextUsers,
     }, { merge: true });
 
-    await refreshGlobalUserContext(currentUser);
-
-    return {
+    const profile = {
+      id: currentUser.uid,
       userId: currentUser.uid,
       name: trimmedName,
       email: normalizedEmail,
@@ -257,6 +247,9 @@ export function useUserDataContext(user) {
       permission: 'ADMIN',
       familyId,
     };
+    await refreshGlobalUserContext(currentUser, profile);
+
+    return profile;
   };
 
   const inviteFamilyMember = async (email) => {
@@ -396,7 +389,7 @@ export function useUserDataContext(user) {
       targetFamilyId: familyId,
     });
 
-    await refreshGlobalUserContext(currentUser);
+    await refreshGlobalUserContext(currentUser, result.profile);
 
     return { familyId: result.familyId };
   };
