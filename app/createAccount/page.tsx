@@ -42,7 +42,7 @@ const CreateAccountPage = () => {
 
 const sendOnboardingEmail = async (name: string) => {
   try {
-    const response = await fetch('/api/sendOnboardingEmail', {
+    const response = await fetch('/api/emails/sendOnboardingEmail', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: user.email, name }),

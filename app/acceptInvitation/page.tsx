@@ -11,13 +11,14 @@ type InvitationState = {
   familyId: string;
   inviterName: string;
   userId?: string;
+  invitationId?: string;
 };
 
 export default function AcceptInvitationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get('inviteToken');
-  const { signUpWithEmail, signInWithEmail, joinFamily } = useAuth();
+  const { signUpWithEmail, signInWithEmail, joinFamily, markInvitationAccepted } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -62,6 +63,7 @@ export default function AcceptInvitationPage() {
           familyId: data.familyId,
           inviterName: data.inviterName,
           userId: data.userId,
+          invitationId: data.invitationId,
         });
       } catch (err) {
         const error = err as { message?: string };
@@ -73,6 +75,34 @@ export default function AcceptInvitationPage() {
 
     processInvitation();
   }, [inviteToken]);
+
+  // Best-effort onboarding email for new users joining via an invite (mirrors createAccount).
+  const sendOnboardingEmail = async (email: string, memberName: string) => {
+    try {
+      const response = await fetch('/api/emails/sendOnboardingEmail', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, name: memberName }),
+      });
+      if (!response.ok) {
+        console.error('Onboarding email failed:', await response.text());
+      }
+    } catch (emailError) {
+      console.error('Error sending onboarding email:', emailError);
+    }
+  };
+
+  // Marking the invitation accepted is best-effort; the join already succeeded.
+  const finalizeJoin = async () => {
+    if (invitationState?.invitationId) {
+      try {
+        await markInvitationAccepted(invitationState.invitationId);
+      } catch (markError) {
+        console.error('Failed to mark invitation accepted:', markError);
+      }
+    }
+    setJoined(true);
+  };
 
   const handleSignUp = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -104,7 +134,8 @@ export default function AcceptInvitationPage() {
       setIsSigningUp(true);
       await signUpWithEmail(invitationState.email, password);
       await joinFamily(invitationState.familyId, { name: name.trim() });
-      setJoined(true);
+      await sendOnboardingEmail(invitationState.email, name.trim());
+      await finalizeJoin();
     } catch (signupError) {
       const err = signupError as { message?: string; code?: string };
       if (err.code === 'auth/email-already-in-use') {
@@ -132,7 +163,7 @@ export default function AcceptInvitationPage() {
       setIsLoggingIn(true);
       await signInWithEmail(invitationState.email, loginPassword);
       await joinFamily(invitationState.familyId);
-      setJoined(true);
+      await finalizeJoin();
     } catch (loginError) {
       const err = loginError as { message?: string };
       setError(err?.message || 'Could not log in. Please try again.');

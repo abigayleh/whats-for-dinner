@@ -26,173 +26,175 @@ export async function POST(request: NextRequest) {
         <html>
           <head>
             <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <style>
               body {
                 font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
                 line-height: 1.6;
-                color: #333;
-                background-color: #f8f9fa;
+                color: #3A423D;
+                background-color: #FBEEE0;
                 margin: 0;
-                padding: 0;
+                padding: 24px 0;
               }
               .container {
                 max-width: 600px;
                 margin: 0 auto;
-                background-color: #ffffff;
-                border-radius: 12px;
+                background-color: #FBEEE0;
+                border-radius: 16px;
                 overflow: hidden;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.06);
+                box-shadow: 0 6px 20px rgba(18, 87, 74, 0.12);
               }
               .header {
-                background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
-                padding: 40px 30px;
-                text-align: center;
-                color: white;
+                background: linear-gradient(120deg, #12574A 0%, #2E8B40 100%);
+                padding: 32px 34px;
               }
               .header h1 {
                 margin: 0;
-                font-size: 32px;
+                font-size: 24px;
                 font-weight: 700;
-                letter-spacing: -0.5px;
+                color: #FFFFFF;
+                letter-spacing: -0.3px;
+              }
+              .header-subtitle {
+                font-size: 13px;
+                color: #B7DEC4;
+                margin-top: 4px;
               }
               .content {
-                padding: 40px 30px;
+                padding: 34px 30px;
               }
-              .greeting {
-                font-size: 16px;
-                margin: 0 0 24px 0;
-                color: #2c3e50;
+              .card {
+                background-color: #FFFFFF;
+                border-radius: 16px;
+                padding: 30px 28px;
+                box-shadow: 0 2px 10px rgba(18, 87, 74, 0.06);
+              }
+              .card-title {
+                margin: 0 0 8px;
+                font-size: 30px;
+                font-weight: 800;
+                color: #12574A;
+                letter-spacing: -0.5px;
               }
               .intro-text {
                 font-size: 15px;
-                color: #555;
-                margin: 0 0 20px 0;
                 line-height: 1.7;
+                color: #55605A;
+                margin: 0 0 26px;
               }
               .highlight {
-                color: #2c3e50;
+                color: #2E8B40;
                 font-weight: 600;
+              }
+              .cta-wrapper {
+                text-align: center;
+                margin: 0 0 26px;
               }
               .cta-button {
                 display: inline-block;
-                background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
-                color: white;
-                padding: 14px 32px;
+                background: #15604A;
+                color: #FFFFFF;
+                padding: 14px 40px;
                 text-decoration: none;
-                border-radius: 8px;
+                border-radius: 40px;
                 font-weight: 600;
-                margin: 32px 0;
-                border: none;
-                cursor: pointer;
                 font-size: 15px;
               }
-              .cta-button:hover {
-                background: linear-gradient(135deg, #229954 0%, #1e8449 100%);
-              }
               .link-section {
-                background-color: #f8f9fa;
-                padding: 16px;
-                border-radius: 8px;
-                margin: 24px 0;
+                background-color: #F7F1E8;
+                border-radius: 12px;
+                padding: 14px 16px;
+                margin: 0 0 28px;
                 word-break: break-all;
               }
               .link-section p {
-                margin: 0;
-                font-size: 13px;
-                color: #999;
+                margin: 0 0 4px;
+                font-size: 12px;
+                color: #A0937F;
               }
               .link-section a {
-                color: #2c3e50;
+                font-size: 13px;
+                color: #2E8B40;
                 text-decoration: none;
               }
-              .benefits {
-                margin: 32px 0;
-              }
               .benefits-title {
-                font-size: 14px;
+                font-size: 12px;
                 font-weight: 700;
                 text-transform: uppercase;
                 letter-spacing: 1px;
-                color: #2c3e50;
-                margin: 0 0 16px 0;
+                color: #12574A;
+                margin: 0 0 14px;
               }
               ul {
                 list-style: none;
                 padding: 0;
-                margin: 0;
+                margin: 0 0 6px;
               }
               li {
-                padding: 10px 0 10px 24px;
+                padding: 5px 0 5px 26px;
                 position: relative;
                 font-size: 15px;
-                color: #555;
+                color: #3A423D;
               }
               li:before {
                 content: "✓";
                 position: absolute;
                 left: 0;
-                color: #27ae60;
+                color: #2E8B40;
                 font-weight: bold;
               }
               .signature {
+                text-align: center;
                 font-size: 13px;
-                color: #999;
-                margin: 24px 0 0 0;
-                padding-top: 24px;
-                border-top: 1px solid #eee;
+                color: #A0937F;
+                margin: 24px 0 0;
               }
               .footer {
-                background-color: #f8f9fa;
-                padding: 20px 30px;
+                padding: 0 30px 26px;
                 text-align: center;
                 font-size: 12px;
-                color: #999;
+                color: #A0937F;
+              }
+              .footer p {
+                margin: 0;
               }
             </style>
           </head>
           <body>
             <div class="container">
               <div class="header">
-                <h1>You're Invited! 🍽️</h1>
+                <h1>What's for dinner? 🍽️</h1>
+                <div class="header-subtitle">The family meal planner</div>
               </div>
               <div class="content">
-                <p class="intro-text">
-                  Hi there!
-                </p>
+                <div class="card">
+                  <h1 class="card-title">You're invited!</h1>
+                  <p class="intro-text">
+                    <span class="highlight">${inviterName}</span> has invited you to join their family on <span class="highlight">What's for dinner?</span> Share saved recipes, plan meals together, and build grocery lists as a family.
+                  </p>
 
-                <p class="intro-text">
-                  You've been invited by <span class="highlight">${inviterName}</span> to join their family on <span class="highlight">What's for Dinner!</span> This means you'll be able to share saved recipes, meal plans, and grocery lists together.
-                </p>
+                  <div class="cta-wrapper">
+                    <a href="${acceptLink}" class="cta-button">Accept invitation</a>
+                  </div>
 
-                <p style="text-align: center;">
-                  <a href="${acceptLink}" class="cta-button">Accept Invitation</a>
-                </p>
+                  <div class="link-section">
+                    <p>Or paste this link into your browser</p>
+                    <a href="${acceptLink}">${acceptLink}</a>
+                  </div>
 
-                <div class="link-section">
-                  <p>Or copy and paste this link in your browser:</p>
-                  <a href="${acceptLink}">${acceptLink}</a>
-                </div>
-
-                <div class="benefits">
-                  <div class="benefits-title">By joining, you can:</div>
+                  <div class="benefits-title">What you'll get</div>
                   <ul>
                     <li>Share favorite recipes with your family</li>
-                    <li>Collaborate on meal planning</li>
-                    <li>Create grocery lists together</li>
+                    <li>Collaborate on weekly meal planning</li>
+                    <li>Build grocery lists together</li>
                     <li>Make more meaningful family dinners</li>
                   </ul>
                 </div>
 
-                <p class="intro-text">
-                  Looking forward to cooking together!
-                </p>
-
-                <div class="signature">
-                  — The What's for Dinner Team
-                </div>
+                <p class="signature">— The What's for dinner? Team</p>
               </div>
               <div class="footer">
-                <p style="margin: 0;">This invitation is for ${email}. If you didn't expect this, please ignore this email.</p>
+                <p>This invitation was sent to ${email}. If you weren't expecting it, you can safely ignore it.</p>
               </div>
             </div>
           </body>

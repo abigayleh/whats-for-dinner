@@ -14,6 +14,11 @@ type UserRecord = {
   email?: string;
 };
 
+type PendingInvitation = {
+  id: string;
+  email: string;
+};
+
 type ReminderType = 'mealPlan' | 'groceries';
 
 type WeekDateOption = {
@@ -74,6 +79,29 @@ const toFamilyUserIds = (familyUsers: unknown): string[] => {
   ));
 };
 
+// Only surface still-actionable invites: pending, with an expiresAt that hasn't passed.
+// Invites with no expiresAt (legacy) or already expired are hidden.
+const toPendingInvitations = (invitations: unknown): PendingInvitation[] => {
+  if (!Array.isArray(invitations)) {
+    return [];
+  }
+
+  const now = Date.now();
+  return invitations
+    .map((invite) => {
+      if (!invite || typeof invite !== 'object') return null;
+      const candidate = invite as { id?: unknown; email?: unknown; status?: unknown; expiresAt?: { toMillis?: () => number } };
+      if (candidate.status !== 'pending') return null;
+      const expiresAtMs = candidate.expiresAt?.toMillis?.() ?? null;
+      if (expiresAtMs === null || expiresAtMs < now) return null;
+      const id = String(candidate.id || '').trim();
+      const email = String(candidate.email || '').trim();
+      if (!id || !email) return null;
+      return { id, email };
+    })
+    .filter((invite): invite is PendingInvitation => invite !== null);
+};
+
 export default function MyFamilyPage() {
   const {
     user,
@@ -81,11 +109,13 @@ export default function MyFamilyPage() {
     getFamilyForCurrentUser,
     getUsersByIds,
     inviteFamilyMember,
+    getFamilyInvitations,
     removeFamilyMember,
   } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [familyUsers, setFamilyUsers] = useState<UserRecord[]>([]);
+  const [pendingInvitations, setPendingInvitations] = useState<PendingInvitation[]>([]);
   const [removingUserId, setRemovingUserId] = useState('');
   // Invite state
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
@@ -126,6 +156,7 @@ export default function MyFamilyPage() {
         setCurrentUserDisplayName(String(profile?.name || user.email || 'A family member'));
         if (!profile?.familyId) {
           setFamilyUsers([]);
+          setPendingInvitations([]);
           return;
         }
 
@@ -133,6 +164,7 @@ export default function MyFamilyPage() {
         const familyUserIds = toFamilyUserIds(familyData?.users);
         const resolvedUsers = await getUsersByIds(familyUserIds);
         setFamilyUsers(Array.isArray(resolvedUsers) ? resolvedUsers : []);
+        setPendingInvitations(toPendingInvitations(await getFamilyInvitations()));
       } catch (loadError) {
         const err = loadError as { message?: string };
         setError(err?.message || 'Could not load family information.');
@@ -142,7 +174,7 @@ export default function MyFamilyPage() {
     };
 
     loadFamily();
-  }, [user, getCurrentUserProfile, getFamilyForCurrentUser, getUsersByIds]);
+  }, [user, getCurrentUserProfile, getFamilyForCurrentUser, getUsersByIds, getFamilyInvitations]);
 
   const openInviteModal = () => {
     setError('');
@@ -168,6 +200,7 @@ export default function MyFamilyPage() {
       const familyUserIds = toFamilyUserIds(familyData?.users);
       const resolvedUsers = await getUsersByIds(familyUserIds);
       setFamilyUsers(Array.isArray(resolvedUsers) ? resolvedUsers : []);
+      setPendingInvitations(toPendingInvitations(await getFamilyInvitations()));
     } catch (inviteError) {
       const err = inviteError as { message?: string; code?: string };
       setError(err?.message || 'Could not add user to family.');
@@ -305,7 +338,7 @@ export default function MyFamilyPage() {
       setError('');
       setStatusSuccessMessage('');
 
-      const response = await fetch('/api/sendReminder', {
+      const response = await fetch('/api/emails/sendReminder', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -412,6 +445,22 @@ export default function MyFamilyPage() {
               </ul>
             ) : (
               <p>No listed members yet.</p>
+            )}
+
+            {pendingInvitations.length > 0 && (
+              <>
+                <p className={styles.pendingInvitesTitle}>Pending Invitations</p>
+                <ul className={styles.familyList}>
+                  {pendingInvitations.map((invite) => (
+                    <li key={invite.id} className={styles.familyItem}>
+                      <div className={styles.familyMemberInfo}>
+                        <p className={styles.familyMemberEmail}>{invite.email}</p>
+                      </div>
+                      <span className={styles.pendingBadge}>Pending</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </div>
         )}

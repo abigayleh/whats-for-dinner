@@ -28,11 +28,27 @@ export async function POST(request: NextRequest) {
 
     const invitationDoc = querySnapshot.docs[0];
     const invitationData = invitationDoc.data();
-    const { email, familyId, name: inviterName } = invitationData;
+    const { email, familyId, name: inviterName, status, expiresAt } = invitationData;
 
     if (!email || !familyId) {
       return NextResponse.json(
         { error: 'Invalid invitation data' },
+        { status: 400 }
+      );
+    }
+
+    if (status === 'accepted') {
+      return NextResponse.json(
+        { error: 'This invitation has already been accepted.' },
+        { status: 400 }
+      );
+    }
+
+    // Missing expiresAt (legacy invites) never expires; otherwise reject if past due.
+    const expiresAtMs = expiresAt?.toMillis?.() ?? (expiresAt ? new Date(expiresAt).getTime() : null);
+    if (expiresAtMs && expiresAtMs < Date.now()) {
+      return NextResponse.json(
+        { error: 'This invitation has expired.' },
         { status: 400 }
       );
     }
@@ -58,6 +74,7 @@ export async function POST(request: NextRequest) {
       familyId,
       inviterName,
       invitationToken,
+      invitationId: invitationDoc.id,
     });
   } catch (error) {
     console.error('Accept invitation error:', error);

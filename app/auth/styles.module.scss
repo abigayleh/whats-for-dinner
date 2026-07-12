@@ -220,6 +220,28 @@
   border: 1px solid #ccefd9;
 }
 
+.pendingInvitesTitle {
+  margin: 18px 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+}
+
+.pendingBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8a6d1b;
+  background: #fdf6e3;
+  border: 1px solid #f0e3bd;
+}
+
 .removeMemberBtn {
   color: #a11d2d !important;
 }
