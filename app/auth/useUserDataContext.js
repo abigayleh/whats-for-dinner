@@ -3,6 +3,11 @@
 import { useEffect, useState } from 'react';
 import { collection, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
 import { auth, db } from '../firebaseConfig';
+import {
+  normalizeFamilyUserIds,
+  resolveFamilyUserIds as resolveFamilyUserIdsForFamily,
+  joinFamilyCore,
+} from './familyData';
 
 // Generate a UUID v4
 const generateUUID = () => {
@@ -13,55 +18,13 @@ const generateUUID = () => {
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 };
 
-// Family `users` may hold plain UID strings (normal path) or legacy {userId,...} objects
-// (from older invite writes) — always resolve to a deduped list of UID strings.
-const normalizeFamilyUserIds = (users) => {
-  if (!Array.isArray(users)) return [];
-  return Array.from(new Set(
-    users
-      .map((member) => {
-        if (typeof member === 'string') return member.trim();
-        if (member && typeof member === 'object' && typeof member.userId === 'string') {
-          return member.userId.trim();
-        }
-        return '';
-      })
-      .filter((id) => id.length > 0)
-  ));
-};
-
 export function useUserDataContext(user) {
   const [currentUserProfile, setCurrentUserProfile] = useState(null);
   const [familyUserIds, setFamilyUserIds] = useState([]);
   const [userContextLoading, setUserContextLoading] = useState(false);
 
-  const resolveFamilyUserIds = async (profile, currentUserId) => {
-    const normalizedCurrentUserId = typeof currentUserId === 'string' ? currentUserId.trim() : '';
-    if (!profile?.familyId) {
-      return normalizedCurrentUserId ? [normalizedCurrentUserId] : [];
-    }
-
-    const familyId = String(profile.familyId).trim();
-    const familiesRef = collection(db, 'families');
-    const familyQuery = query(familiesRef, where('familyId', '==', familyId));
-    const familyQuerySnap = await getDocs(familyQuery);
-
-    let familyData = null;
-    if (!familyQuerySnap.empty) {
-      familyData = familyQuerySnap.docs[0].data();
-    } else {
-      const familyRef = doc(db, 'families', familyId);
-      const familySnap = await getDoc(familyRef);
-      familyData = familySnap.exists() ? familySnap.data() : null;
-    }
-
-    const ids = normalizeFamilyUserIds(familyData?.users);
-    if (ids.length === 0) {
-      return normalizedCurrentUserId ? [normalizedCurrentUserId] : [];
-    }
-
-    return ids;
-  };
+  const resolveFamilyUserIds = (profile, currentUserId) =>
+    resolveFamilyUserIdsForFamily(db, profile?.familyId, currentUserId);
 
   const refreshGlobalUserContext = async (targetUser = auth.currentUser) => {
     if (!targetUser?.uid) {
@@ -315,22 +278,25 @@ export function useUserDataContext(user) {
     // Generate invitation token
     const invitationToken = generateUUID();
 
-    // Create invitation in Firestore
+    // Create invitation in Firestore. Invitations expire 7 days after creation.
     const invitationsRef = collection(db, 'invitations');
     const invitationRef = doc(invitationsRef);
-    
+    const createdAt = new Date();
+    const expiresAt = new Date(createdAt.getTime() + 7 * 24 * 60 * 60 * 1000);
+
     await setDoc(invitationRef, {
       email: normalizedEmail,
       familyId: profile.familyId,
       invitationToken,
       name: profile.name || 'A family member',
-      createdAt: new Date(),
+      createdAt,
+      expiresAt,
       status: 'pending',
     });
 
     // Send invitation email
     try {
-      const response = await fetch('/api/sendFamilyInvitation', {
+      const response = await fetch('/api/emails/sendFamilyInvitation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -423,41 +389,35 @@ export function useUserDataContext(user) {
       throw new Error('User not authenticated');
     }
 
-    const normalizedFamilyId = String(familyId || '').trim();
-    if (!normalizedFamilyId) {
-      throw new Error('Missing family to join.');
-    }
-
-    const userRef = doc(db, 'users', currentUser.uid);
-    const userSnap = await getDoc(userRef);
-    const existing = userSnap.exists() ? userSnap.data() : {};
-    const email = String(currentUser.email || existing.email || '').trim().toLowerCase();
-    const resolvedName = String(name || existing.name || '').trim() || 'Family member';
-
-    await setDoc(userRef, {
+    const result = await joinFamilyCore(db, {
       userId: currentUser.uid,
-      name: resolvedName,
-      email,
-      signupEmail: existing.signupEmail || email,
-      permission: existing.permission || 'MEMBER',
-      familyId: normalizedFamilyId,
-    }, { merge: true });
-
-    const familyRef = doc(db, 'families', normalizedFamilyId);
-    const familySnap = await getDoc(familyRef);
-    const existingUsers = normalizeFamilyUserIds(familySnap.exists() ? familySnap.data().users : []);
-    const nextUsers = existingUsers.includes(currentUser.uid)
-      ? existingUsers
-      : [...existingUsers, currentUser.uid];
-
-    await setDoc(familyRef, {
-      familyId: normalizedFamilyId,
-      users: nextUsers,
-    }, { merge: true });
+      email: currentUser.email,
+      name,
+      targetFamilyId: familyId,
+    });
 
     await refreshGlobalUserContext(currentUser);
 
-    return { familyId: normalizedFamilyId };
+    return { familyId: result.familyId };
+  };
+
+  // Mark an invitation as accepted after the invited user joins the family.
+  const markInvitationAccepted = async (invitationId) => {
+    const id = String(invitationId || '').trim();
+    if (!id) return;
+    await setDoc(doc(db, 'invitations', id), {
+      status: 'accepted',
+      acceptedAt: new Date(),
+    }, { merge: true });
+  };
+
+  // All invitations for the current user's family (used to show pending invites).
+  const getFamilyInvitations = async () => {
+    const profile = await getCurrentUserProfile();
+    if (!profile?.familyId) return [];
+    const invitationsRef = collection(db, 'invitations');
+    const snap = await getDocs(query(invitationsRef, where('familyId', '==', profile.familyId)));
+    return snap.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
   };
 
   return {
@@ -468,6 +428,8 @@ export function useUserDataContext(user) {
     createUserProfile,
     joinFamily,
     inviteFamilyMember,
+    markInvitationAccepted,
+    getFamilyInvitations,
     removeFamilyMember,
     getCurrentUserProfile,
     getFamilyUserIdsForCurrentUser,

@@ -3,12 +3,10 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   addDoc,
   collection,
-  getDocs,
   getFirestore,
-  query,
   serverTimestamp,
-  where,
 } from 'firebase/firestore';
+import { fetchDocsForFamily } from '../../auth/familyData';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyA_0Tq8pYxdri8AhdgpcLXCAtpsYMZDiEg',
@@ -40,19 +38,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Missing userId(s).' }, { status: 400 });
     }
 
-    const groceryListRef = collection(db, 'groceryLists');
-    const snapshots = await Promise.all(
-      normalizedUserIds.map((userId) =>
-        getDocs(query(groceryListRef, where('userId', '==', userId)))
-      )
-    );
-
-    const groceryLists: Array<Record<string, unknown>> = [];
-    snapshots.forEach((snapshot) => {
-      snapshot.forEach((docSnap) => {
-        groceryLists.push({ id: docSnap.id, ...docSnap.data() });
-      });
-    });
+    const groceryLists = await fetchDocsForFamily(db, 'groceryLists', normalizedUserIds);
 
     return NextResponse.json({ groceryLists }, { status: 200 });
   } catch (error) {

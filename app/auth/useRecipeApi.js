@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, where, writeBatch } from 'firebase/firestore';
 import { auth, db } from '../firebaseConfig';
+import { fetchDocsForFamily } from './familyData';
 
 export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
   const queryClient = useQueryClient();
@@ -22,13 +23,6 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['myRecipes'] }),
       queryClient.invalidateQueries({ queryKey: ['myRecipeById'] }),
-    ]);
-  };
-
-  const invalidateMealPlanQueries = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['userMealPlans'] }),
-      queryClient.invalidateQueries({ queryKey: ['mealPlans'] }),
     ]);
   };
 
@@ -130,23 +124,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         const familyUserIds = await resolveFamilyUserIds(user.uid);
         return await queryClient.fetchQuery({
           queryKey: ['userRecipes', { userId: user.uid, familyUserIds }],
-          queryFn: async () => {
-            const userRecipesRef = collection(db, 'userRecipes');
-            const snapshots = await Promise.all(
-              familyUserIds.map((familyUserId) =>
-                getDocs(query(userRecipesRef, where('userId', '==', familyUserId)))
-              )
-            );
-
-            const recipes = [];
-            snapshots.forEach((querySnapshot) => {
-              querySnapshot.forEach((snapshotDoc) => {
-                recipes.push({ id: snapshotDoc.id, ...snapshotDoc.data() });
-              });
-            });
-
-            return recipes;
-          },
+          queryFn: () => fetchDocsForFamily(db, 'userRecipes', familyUserIds),
           staleTime: 60 * 1000,
         });
       } catch (error) {
@@ -159,37 +137,6 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
     }
   };
 
-  const getUserMealPlans = async () => {
-    const user = auth.currentUser;
-
-    if (user) {
-      try {
-        const userId = user.uid;
-        return await queryClient.fetchQuery({
-          queryKey: ['userMealPlans', { userId }],
-          queryFn: async () => {
-            const userMealPlansRef = collection(db, 'userMealPlans');
-            const q = query(userMealPlansRef, where('userId', '==', userId));
-            const querySnapshot = await getDocs(q);
-
-            const mealPlans = [];
-            querySnapshot.forEach((snapshotDoc) => {
-              mealPlans.push({ id: snapshotDoc.id, ...snapshotDoc.data() });
-            });
-            return mealPlans;
-          },
-          staleTime: 60 * 1000,
-        });
-      } catch (error) {
-        console.error('Error getting meal plans:', error);
-        return [];
-      }
-    } else {
-      console.error('User not authenticated');
-      return [];
-    }
-  };
-
   const getUserFolders = async () => {
     const user = auth.currentUser;
 
@@ -198,23 +145,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         const familyUserIds = await resolveFamilyUserIds(user.uid);
         return await queryClient.fetchQuery({
           queryKey: ['userFolders', { userId: user.uid, familyUserIds }],
-          queryFn: async () => {
-            const foldersRef = collection(db, 'folders');
-            const snapshots = await Promise.all(
-              familyUserIds.map((familyUserId) =>
-                getDocs(query(foldersRef, where('userId', '==', familyUserId)))
-              )
-            );
-
-            const folders = [];
-            snapshots.forEach((querySnapshot) => {
-              querySnapshot.forEach((folderDoc) => {
-                folders.push({ id: folderDoc.id, ...folderDoc.data() });
-              });
-            });
-
-            return folders;
-          },
+          queryFn: () => fetchDocsForFamily(db, 'folders', familyUserIds),
           staleTime: 60 * 1000,
         });
       } catch (error) {
@@ -533,23 +464,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         const familyUserIds = await resolveFamilyUserIds(user.uid);
         return await queryClient.fetchQuery({
           queryKey: ['myRecipes', { userId: user.uid, familyUserIds }],
-          queryFn: async () => {
-            const recipesRef = collection(db, 'recipes');
-            const snapshots = await Promise.all(
-              familyUserIds.map((familyUserId) =>
-                getDocs(query(recipesRef, where('userId', '==', familyUserId)))
-              )
-            );
-
-            const recipes = [];
-            snapshots.forEach((querySnapshot) => {
-              querySnapshot.forEach((recipeDoc) => {
-                recipes.push({ id: recipeDoc.id, ...recipeDoc.data() });
-              });
-            });
-
-            return recipes;
-          },
+          queryFn: () => fetchDocsForFamily(db, 'recipes', familyUserIds),
           staleTime: 60 * 1000,
         });
       } catch (error) {
@@ -771,35 +686,10 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
     }
   };
 
-  const addMealPlanToUser = async (data, mealPlanName, groceryList) => {
-    const user = auth.currentUser;
-
-    if (user) {
-      try {
-        const userId = user.uid;
-        const docId = `${userId}_${mealPlanName.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
-        const recipeRef = doc(db, 'userMealPlans', docId);
-
-        await setDoc(recipeRef, {
-          title: mealPlanName,
-          userId,
-          groceryList,
-          ...data,
-        }, { merge: true });
-        await invalidateMealPlanQueries();
-      } catch (error) {
-        console.error('Error adding meal plan:', error);
-      }
-    } else {
-      console.error('User not authenticated');
-    }
-  };
-
   return {
     addRecipeToUser,
     getUserRecipeById,
     getUserRecipes,
-    getUserMealPlans,
     getUserFolders,
     updateUserFolderName,
     createUserFolder,
@@ -818,6 +708,5 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
     convertSpoonacularToMyRecipe,
     updateMyRecipe,
     deleteMyRecipe,
-    addMealPlanToUser,
   };
 }

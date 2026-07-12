@@ -5,12 +5,10 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
   getFirestore,
-  query,
   serverTimestamp,
-  where,
 } from 'firebase/firestore';
+import { fetchDocsForFamily } from '../../auth/familyData';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyA_0Tq8pYxdri8AhdgpcLXCAtpsYMZDiEg',
@@ -42,19 +40,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Missing userId(s).' }, { status: 400 });
     }
 
-    const mealPlansRef = collection(db, 'mealPlans');
-    const snapshots = await Promise.all(
-      normalizedUserIds.map((userId) =>
-        getDocs(query(mealPlansRef, where('userId', '==', userId)))
-      )
-    );
-
-    const plans: Array<Record<string, unknown>> = [];
-    snapshots.forEach((snapshot) => {
-      snapshot.forEach((docSnap) => {
-        plans.push({ id: docSnap.id, ...docSnap.data() });
-      });
-    });
+    const plans = await fetchDocsForFamily(db, 'mealPlans', normalizedUserIds);
 
     return NextResponse.json({ plans }, { status: 200 });
   } catch (error) {
