@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import { Checkbox, IconButton, Modal } from '@mui/material';
+import { IconButton, Modal } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 
 import { useAutoGrowTextareas } from '../../hooks/useAutoGrowTextareas';
@@ -126,18 +126,24 @@ export default function QuickAddModal({ listName, onClose, onAdd }: QuickAddModa
           <div className={styles.quickAddList}>
             {rows.map((row) => (
               <div key={row.id} className={styles.quickAddRow}>
-                <Checkbox
-                  checked={selectedIds.has(row.id)}
-                  onChange={() => toggleSelected(row.id)}
-                  inputProps={{ 'aria-label': `Include ${row.name || 'item'}` }}
-                />
+                {/* The label wraps only the checkbox, never the text: wrapping both
+                    would toggle the checkbox every time you clicked in to edit. */}
+                <label className={styles.quickAddCheckboxHit}>
+                  <input
+                    type="checkbox"
+                    className={styles.quickAddCheckbox}
+                    checked={selectedIds.has(row.id)}
+                    onChange={() => toggleSelected(row.id)}
+                    aria-label={`Include ${row.name || 'item'}`}
+                  />
+                </label>
 
                 <textarea
                   ref={registerInput(row.id)}
                   rows={1}
                   className={styles.quickAddInput}
                   value={row.name}
-                  placeholder="Milk (2 gallons)"
+                  placeholder="e.g. Milk (2 gallons)"
                   aria-label="Quick add item"
                   onChange={(event) => updateRow(row.id, { name: event.target.value })}
                   onFocus={() => {
@@ -165,7 +171,7 @@ export default function QuickAddModal({ listName, onClose, onAdd }: QuickAddModa
                 {/* preventDefault on mousedown keeps focus in the field: a blur would
                     fire a save that could re-render this button out from under the click. */}
                 <IconButton
-                  className={styles.itemDeleteButton}
+                  className={styles.quickAddDeleteButton}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => handleDeleteRow(row.id)}
                   aria-label={`Delete ${row.name || 'item'}`}
@@ -188,7 +194,7 @@ export default function QuickAddModal({ listName, onClose, onAdd }: QuickAddModa
           </button>
           <button
             type="button"
-            className={styles.addButton}
+            className={styles.quickAddSubmitButton}
             onClick={handleAdd}
             disabled={selectedRows.length === 0}
           >
