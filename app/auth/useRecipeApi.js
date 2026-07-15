@@ -243,8 +243,10 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
 
     if (user) {
       try {
+        console.log('[addRecipeToFolder] 1/5 start', { folderId, recipeRef, uid: user.uid });
         const folderRef = doc(db, 'folders', folderId);
         const folderSnap = await getDoc(folderRef);
+        console.log('[addRecipeToFolder] 2/5 getDoc resolved', { exists: folderSnap.exists() });
 
         if (!folderSnap.exists()) {
           throw new Error('Folder not found');
@@ -261,9 +263,11 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         );
 
         if (alreadyExists) {
+          console.log('[addRecipeToFolder] 3/5 already in folder, returning early');
           return { alreadyExists: true };
         }
 
+        console.log('[addRecipeToFolder] 3/5 calling setDoc', { existingCount: existingRecipes.length });
         await setDoc(
           folderRef,
           {
@@ -272,8 +276,10 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
           },
           { merge: true }
         );
+        console.log('[addRecipeToFolder] 4/5 setDoc resolved, invalidating');
 
         await invalidateFolderQueries();
+        console.log('[addRecipeToFolder] 5/5 done');
 
         return { alreadyExists: false };
       } catch (error) {

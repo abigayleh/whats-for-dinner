@@ -49,6 +49,7 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
   const [saving, setSaving] = useState(false);
   const [pendingFocus, setPendingFocus] = useState<PendingFocus | null>(null);
   const inputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
+  const focusedNameRef = useRef<string>('');
 
   useEffect(() => {
     if (!pendingFocus) return;
@@ -106,9 +107,16 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
     setItems((prev) => prev.map((item, i) => (i === index ? { ...item, name } : item)));
   };
 
+  // Only persist when the name actually changed — a blur alone shouldn't fire a
+  // save (which would briefly disable the row's controls for no reason).
+  const handleNameFocus = (index: number) => {
+    focusedNameRef.current = items[index]?.name ?? '';
+  };
+
   const handleNameBlur = (index: number) => {
     const item = items[index];
     if (!item?.name.trim()) return;
+    if (item.name === focusedNameRef.current) return;
     void persistItems(items);
   };
 
@@ -181,6 +189,7 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
               value={item.name}
               placeholder="New item"
               onChange={(event) => handleNameChange(index, event.target.value)}
+              onFocus={() => handleNameFocus(index)}
               onBlur={() => handleNameBlur(index)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               disabled={saving}
@@ -188,6 +197,9 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
 
             <IconButton
               className={styles.itemDeleteButton}
+              // Keep focus in the input: a blur here would fire a save that disables
+              // this button mid-click, swallowing it (and could race the delete).
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => handleDeleteItem(index)}
               disabled={saving}
               aria-label={`Delete ${item.name || 'item'}`}

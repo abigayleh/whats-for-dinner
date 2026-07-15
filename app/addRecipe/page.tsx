@@ -275,11 +275,15 @@ export default function RecipePage() {
         steps: stepsResult.steps,
       });
 
+      console.log('[onSubmit] A addMyRecipe resolved', createdRecipe);
+
       if (folderIdFromQuery && createdRecipe?.recipeId) {
+        console.log('[onSubmit] B calling addRecipeToFolder', folderIdFromQuery);
         await addRecipeToFolder(folderIdFromQuery, {
           recipeId: String(createdRecipe.recipeId),
           isMyRecipe: true,
         });
+        console.log('[onSubmit] C addRecipeToFolder resolved');
       }
 
       if (importedSourceUrl && createdRecipe?.recipeId) {
@@ -301,6 +305,7 @@ export default function RecipePage() {
         }
       }
 
+      console.log('[onSubmit] D about to router.push');
       router.push('/savedRecipes');
     } catch (error) {
       console.error('Failed to save recipe:', error);
