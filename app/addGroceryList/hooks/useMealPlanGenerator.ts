@@ -172,7 +172,7 @@ export function useMealPlanGenerator({
       const plans = await queryClient.fetchQuery({
         queryKey: ['mealPlans', { userIds: normalizedUserIds.join(',') }],
         queryFn: async () => {
-          const response = await fetch(`/mealPlans?${params.toString()}`);
+          const response = await fetch(`/api/mealPlans?${params.toString()}`);
           if (!response.ok) throw new Error('Failed to load meal plans.');
 
           const payload = await response.json();
