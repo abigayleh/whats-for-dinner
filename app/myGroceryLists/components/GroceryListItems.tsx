@@ -2,17 +2,20 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Checkbox, IconButton } from '@mui/material';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import VerticalAlignTopIcon from '@mui/icons-material/VerticalAlignTop';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../AuthContext';
+import { useAutoSortItems } from '../hooks/useAutoSortItems';
 import SortableVerticalList from './SortableVerticalList';
 import styles from '../styles.module.scss';
 
 type GroceryListItem = {
   name: string;
   checked: boolean;
+  category?: string;
 };
 
 type GroceryListRecord = {
@@ -54,6 +57,7 @@ function autoGrow(el: HTMLTextAreaElement | null) {
 export default function GroceryListItems({ list }: GroceryListItemsProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const { autoSort, isSorting, sortError } = useAutoSortItems();
   const [items, setItems] = useState<EditableItem[]>(() => hydrateItems(list.items));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -108,7 +112,7 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
     setSaving(true);
     setError('');
     try {
-      await updateItemsMutation.mutateAsync(nextItems.map(({ name, checked }) => ({ name, checked })));
+      await updateItemsMutation.mutateAsync(nextItems.map(({ name, checked, category }) => ({ name, checked, category })));
       return true;
     } catch (requestError) {
       console.error('Failed to update grocery list:', requestError);
@@ -125,6 +129,13 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
     setItems(nextItems);
     const saved = await persistItems(nextItems);
     if (!saved) setItems(previousItems);
+  };
+
+  // Labels every item, then reorders into store-walk sequence. Items already in
+  // the right section keep their relative order, so a hand-tuned run survives.
+  const handleAutoSort = async () => {
+    const sorted = await autoSort(items);
+    if (sorted) await reorderItems(sorted);
   };
 
   const handleToggleItem = (index: number) => {
@@ -204,7 +215,20 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
 
   return (
     <div>
-      {error && <p className={styles.errorText}>{error}</p>}
+      {(error || sortError) && <p className={styles.errorText}>{error || sortError}</p>}
+      <div className={styles.itemsToolbar}>
+        <button
+          type="button"
+          className={styles.autoSortButton}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => void handleAutoSort()}
+          disabled={saving || isSorting || items.every((item) => !item.name.trim())}
+          title="Group items by grocery store section"
+        >
+          <AutoAwesomeIcon fontSize="small" />
+          {isSorting ? 'Sorting...' : 'Auto sort'}
+        </button>
+      </div>
       <SortableVerticalList
         items={items}
         getKey={(item) => item.id}
@@ -214,7 +238,7 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
           const index = items.findIndex((candidate) => candidate.id === item.id);
 
           return (
-            <div className={styles.itemRow}>
+            <div className={`${styles.itemRow} ${item.category ? styles.itemRowLabeled : ''}`}>
               <span className={styles.dragHandle} aria-label={`Reorder ${item.name || 'item'}`} {...handleProps}>
                 <DragIndicatorIcon fontSize="small" />
               </span>
@@ -248,6 +272,12 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
                 onKeyDown={(event) => handleKeyDown(event, index)}
                 disabled={saving}
               />
+
+              {item.category && (
+                <span className={styles.itemCategory} title={item.category}>
+                  {item.category}
+                </span>
+              )}
 
               {/* preventDefault on mousedown keeps focus in the field: a blur would fire a
                   save that disables these buttons mid-click, swallowing it. */}

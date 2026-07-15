@@ -30,6 +30,12 @@ const UNIT_ALIASES: Record<string, string> = {
   whole: 'whole',
 };
 
+export function canonicalizeUnit(unit: string): string {
+  const trimmed = (unit || '').trim().toLowerCase();
+  if (!trimmed) return 'whole';
+  return UNIT_ALIASES[trimmed] || trimmed;
+}
+
 export interface ParsedIngredientLine {
   quantity: number;
   measurement: string;
@@ -43,7 +49,7 @@ export interface IngredientLineError {
 
 // Pulls a leading quantity (mixed number, fraction, or decimal) off the start of a
 // string. Returns null if the string doesn't start with a recognizable quantity.
-function extractLeadingQuantity(text: string): { quantity: number; rest: string } | null {
+export function extractLeadingQuantity(text: string): { quantity: number; rest: string } | null {
   const mixedMatch = text.match(/^(\d+)\s+(\d+)\/(\d+)\s*(.*)$/);
   if (mixedMatch) {
     const [, whole, numerator, denominator, rest] = mixedMatch;

@@ -138,15 +138,69 @@
   gap: 10px;
 }
 
+.itemsToolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+%pill {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-alt);
+}
+
+.autoSortButton {
+  @extend %pill;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  color: var(--brand-strong);
+  font-size: 0.85rem;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--bg-soft);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
 .itemRow {
   border: 1px solid var(--line);
   background: var(--surface);
   border-radius: 12px;
   padding: 10px;
   display: grid;
-  grid-template-columns: auto auto 1fr auto auto;
+  // minmax(0, 1fr) lets the text column shrink past its content instead of
+  // pushing the row wider than the card on a phone.
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   gap: 10px;
   align-items: start;
+}
+
+// The chip column only exists once Auto sort has labelled the item, so an
+// unlabelled row keeps exactly its original five-column layout.
+.itemRowLabeled {
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
+}
+
+.itemCategory {
+  @extend %pill;
+  margin-top: 6px;
+  padding: 3px 9px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  // "Pasta, Rice & Cereal" is wide enough to squeeze the text field off a
+  // narrow screen, so cap it and ellipsize; the title carries the full label.
+  max-width: 7.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .itemInput {

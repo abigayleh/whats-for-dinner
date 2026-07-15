@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { initializeApp, getApps, getApp } from 'firebase/app';
+import { isGroceryCategory } from '../../../utils/groceryCategories';
 import {
   deleteDoc,
   doc,
@@ -57,12 +58,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const rawItems = Array.isArray(body?.items) ? body.items : [];
 
     const normalizedItems = rawItems
-      .map((item: { name?: unknown; checked?: unknown }) => {
+      .map((item: { name?: unknown; checked?: unknown; category?: unknown }) => {
         const name = String(item?.name || '').trim();
         const checked = Boolean(item?.checked);
-        return { name, checked };
+        // Firestore rejects undefined, so an unlabelled item omits the field
+        // entirely rather than storing a blank one.
+        if (!isGroceryCategory(item?.category)) return { name, checked };
+        return { name, checked, category: item.category };
       })
-      .filter((item: { name: string; checked: boolean }) => item.name.length > 0);
+      .filter((item: { name: string }) => item.name.length > 0);
 
     const docRef = doc(db, 'groceryLists', id);
     await updateDoc(docRef, { items: normalizedItems });

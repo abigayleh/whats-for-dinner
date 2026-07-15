@@ -14,6 +14,7 @@ import styles from './styles.module.scss';
 type GroceryListItem = {
   name: string;
   checked: boolean;
+  category?: string;
 };
 
 type GroceryListRecord = {
