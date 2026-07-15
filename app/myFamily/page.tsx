@@ -6,6 +6,7 @@ import { IconButton, Modal, Tooltip } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { useAuth } from '../AuthContext';
 import styles from '../auth/styles.module.scss';
+import { authedFetch } from '../utils/authedFetch';
 
 type UserRecord = {
   id?: string;
@@ -341,7 +342,7 @@ export default function MyFamilyPage() {
       setError('');
       setStatusSuccessMessage('');
 
-      const response = await fetch('/api/emails/sendReminder', {
+      const response = await authedFetch('/api/emails/sendReminder', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

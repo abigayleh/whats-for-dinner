@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../AuthContext';
 import styles from '../auth/styles.module.scss';
+import { authedFetch } from '../utils/authedFetch';
 
 type InvitationState = {
   userExists: boolean;
@@ -79,7 +80,7 @@ export default function AcceptInvitationPage() {
   // Best-effort onboarding email for new users joining via an invite (mirrors createAccount).
   const sendOnboardingEmail = async (email: string, memberName: string) => {
     try {
-      const response = await fetch('/api/emails/sendOnboardingEmail', {
+      const response = await authedFetch('/api/emails/sendOnboardingEmail', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, name: memberName }),

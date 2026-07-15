@@ -8,6 +8,7 @@ import {
   resolveFamilyUserIds as resolveFamilyUserIdsForFamily,
   joinFamilyCore,
 } from './familyData';
+import { authedFetch } from '../utils/authedFetch';
 
 // Generate a UUID v4
 const generateUUID = () => {
@@ -289,7 +290,7 @@ export function useUserDataContext(user) {
 
     // Send invitation email
     try {
-      const response = await fetch('/api/emails/sendFamilyInvitation', {
+      const response = await authedFetch('/api/emails/sendFamilyInvitation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

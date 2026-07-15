@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 
+import { requireUser, unauthorized } from '../../lib/requireUser';
+import { BlockedUrlError, fetchPublicText } from '../../lib/safeUrl';
+
 export const runtime = 'nodejs';
 
 type ParsedIngredient = {
@@ -637,17 +640,15 @@ async function importFromSpaAppShell(parsedUrl: URL, html: string): Promise<Reci
     return null;
   }
 
-  const bundleResponse = await fetch(bundleUrl.toString(), {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; ForkYeahRecipeImporter/1.0)',
-      Accept: 'application/javascript,text/javascript,*/*',
-    },
-    cache: 'no-store',
-  });
+  // The script src comes out of fetched HTML, so this is a second attacker-
+  // influenced url and needs the same guard as the page itself.
+  let bundle: string;
+  try {
+    bundle = await fetchPublicText(bundleUrl.toString(), 'application/javascript,text/javascript,*/*');
+  } catch {
+    return null;
+  }
 
-  if (!bundleResponse.ok) return null;
-
-  const bundle = await bundleResponse.text();
   return parseRecipeFromSpaBundle(bundle, recipeName, parsedUrl);
 }
 
@@ -666,22 +667,10 @@ async function importFromUrl(url: string): Promise<RecipeImportResult> {
   try {
     parsedUrl = new URL(url);
   } catch {
-    throw new Error('Invalid URL.');
+    throw new BlockedUrlError();
   }
 
-  const response = await fetch(parsedUrl.toString(), {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; ForkYeahRecipeImporter/1.0)',
-      Accept: 'text/html,application/xhtml+xml',
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    throw new Error(`Could not fetch recipe page (${response.status}).`);
-  }
-
-  const html = await response.text();
+  const html = await fetchPublicText(parsedUrl.toString(), 'text/html,application/xhtml+xml');
   const parsedFromSchema = parseRecipeFromJsonLd(html);
   if (parsedFromSchema) {
     return parsedFromSchema;
@@ -708,6 +697,8 @@ async function importFromUrl(url: string): Promise<RecipeImportResult> {
 
 export async function POST(request: Request) {
   try {
+    if (!(await requireUser(request))) return unauthorized();
+
     const body = (await request.json()) as {
       url?: string;
       imageDataUrl?: string;
@@ -732,6 +723,12 @@ export async function POST(request: Request) {
 
     return NextResponse.json(imported);
   } catch (error) {
+    // Parse failures are the user's business and say something useful. Network
+    // refusals all read the same, so the response can't be used to probe hosts.
+    if (error instanceof BlockedUrlError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
     const message = error instanceof Error ? error.message : 'Could not import recipe.';
     return NextResponse.json({ error: message }, { status: 400 });
   }

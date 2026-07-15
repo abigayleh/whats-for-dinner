@@ -1,21 +1,55 @@
 import { Resend } from 'resend';
 import { NextRequest, NextResponse } from 'next/server';
 
+import { escapeHtml } from '../../../lib/escapeHtml';
+import { adminDb } from '../../../lib/firebaseAdmin';
+import { loadFamilyAccess } from '../../../lib/familyAccess';
+import { forbidden, requireUser, unauthorized } from '../../../lib/requireUser';
+
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, inviterName, invitationToken } = await request.json();
+    const caller = await requireUser(request);
+    if (!caller) return unauthorized();
+
+    const { inviterName, invitationToken } = await request.json();
     const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
 
-    if (!email || !inviterName || !invitationToken) {
+    if (!inviterName || !invitationToken) {
       return NextResponse.json(
-        { error: 'Missing required fields: email, inviterName, invitationToken' },
+        { error: 'Missing required fields: inviterName, invitationToken' },
         { status: 400 }
       );
     }
 
-    const acceptLink = `https://whats-for-dinnner.netlify.app/acceptInvitation?inviteToken=${invitationToken}`;
+    // The recipient comes from the invitation the caller just wrote, never from
+    // the body. Taking it from the request is what made this an open relay: any
+    // signed-in account could address mail from this domain to anyone.
+    const matches = await adminDb
+      .collection('invitations')
+      .where('invitationToken', '==', String(invitationToken))
+      .limit(1)
+      .get();
+
+    const invitation = matches.docs[0]?.data();
+    if (!invitation) return forbidden();
+
+    // Only a confirmed member of the inviting family may trigger its mail.
+    const family = await loadFamilyAccess(caller);
+    if (!family.familyId || family.familyId !== String(invitation.familyId || '')) return forbidden();
+
+    const email = String(invitation.email || '').trim();
+    if (!email) return forbidden();
+
+    // Two separate jobs: encodeURIComponent keeps the token a token, escapeHtml
+    // keeps the finished link from breaking out of the href attribute around it.
+    const acceptLink = `https://whats-for-dinnner.netlify.app/acceptInvitation?inviteToken=${encodeURIComponent(
+      String(invitationToken)
+    )}`;
+    const safeAcceptLink = escapeHtml(acceptLink);
+    const safeInviterName = escapeHtml(inviterName);
+    const safeEmail = escapeHtml(email);
 
     const result = await resend.emails.send({
       from: FROM_EMAIL,
@@ -170,16 +204,16 @@ export async function POST(request: NextRequest) {
                 <div class="card">
                   <h1 class="card-title">You're invited!</h1>
                   <p class="intro-text">
-                    <span class="highlight">${inviterName}</span> has invited you to join their family on <span class="highlight">What's for dinner?</span> Share saved recipes, plan meals together, and build grocery lists as a family.
+                    <span class="highlight">${safeInviterName}</span> has invited you to join their family on <span class="highlight">What's for dinner?</span> Share saved recipes, plan meals together, and build grocery lists as a family.
                   </p>
 
                   <div class="cta-wrapper">
-                    <a href="${acceptLink}" class="cta-button" style="display:inline-block; background:#15604A; color:#FFFFFF; padding:14px 40px; text-decoration:none; border-radius:40px; font-weight:600; font-size:15px;">Accept invitation</a>
+                    <a href="${safeAcceptLink}" class="cta-button" style="display:inline-block; background:#15604A; color:#FFFFFF; padding:14px 40px; text-decoration:none; border-radius:40px; font-weight:600; font-size:15px;">Accept invitation</a>
                   </div>
 
                   <div class="link-section">
                     <p>Or paste this link into your browser</p>
-                    <a href="${acceptLink}">${acceptLink}</a>
+                    <a href="${safeAcceptLink}">${safeAcceptLink}</a>
                   </div>
 
                   <div class="benefits-title">What you'll get</div>
@@ -194,7 +228,7 @@ export async function POST(request: NextRequest) {
                 <p class="signature">— The What's for dinner? Team</p>
               </div>
               <div class="footer">
-                <p>This invitation was sent to ${email}. If you weren't expecting it, you can safely ignore it.</p>
+                <p>This invitation was sent to ${safeEmail}. If you weren't expecting it, you can safely ignore it.</p>
               </div>
             </div>
           </body>
@@ -203,7 +237,8 @@ export async function POST(request: NextRequest) {
     });
 
     if (result.error) {
-      return NextResponse.json({ error: result.error }, { status: 500 });
+      console.error('Resend rejected the invitation email:', result.error);
+      return NextResponse.json({ error: 'Failed to send email' }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, id: result.data?.id });

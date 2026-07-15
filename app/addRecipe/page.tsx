@@ -12,6 +12,7 @@ import { useIngredientLinesEditor, hydrateIngredientLines } from '../hooks/useIn
 import StepsEditor from '../../components/StepsEditor/StepsEditor';
 import IngredientLinesEditor from '../../components/IngredientLinesEditor/IngredientLinesEditor';
 import styles from './styles.module.scss';
+import { authedFetch } from '../utils/authedFetch';
 
 export default function RecipePage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -97,7 +98,7 @@ export default function RecipePage() {
     setImportStatus('Importing recipe from link...');
 
     try {
-      const response = await fetch('/api/recipeImport', {
+      const response = await authedFetch('/api/recipeImport', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: trimmedUrl }),
@@ -208,7 +209,7 @@ export default function RecipePage() {
 
       let response: Response;
       try {
-        response = await fetch('/api/recipeImport', {
+        response = await authedFetch('/api/recipeImport', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ imageDataUrl: resizedDataUrl, ocrText }),

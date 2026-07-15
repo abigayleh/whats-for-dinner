@@ -1,16 +1,30 @@
 import { Resend } from 'resend';
 import { NextRequest, NextResponse } from 'next/server';
 
+import { escapeHtml } from '../../../lib/escapeHtml';
+import { forbidden, requireUser, unauthorized } from '../../../lib/requireUser';
+
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(request: NextRequest) {
   try {
+    const caller = await requireUser(request);
+    if (!caller) return unauthorized();
+
     const { email, name } = await request.json();
     const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
 
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
     }
+
+    // Signed in is not the same as entitled to mail. A welcome note only ever
+    // goes to the account that just signed up, or this is a relay with a login.
+    if (String(email).trim().toLowerCase() !== String(caller.email || '').trim().toLowerCase()) {
+      return forbidden();
+    }
+
+    const safeName = escapeHtml(name || 'there');
 
     const appLink = 'https://whats-for-dinnner.netlify.app';
 
@@ -157,7 +171,7 @@ export async function POST(request: NextRequest) {
                 <div class="card">
                   <h1 class="card-title">Welcome aboard!</h1>
                   <p class="intro-text">
-                    Hi <span class="highlight">${name || 'there'}</span>, thanks for joining <span class="highlight">What's for dinner?</span> We're thrilled to have you at the table.
+                    Hi <span class="highlight">${safeName}</span>, thanks for joining <span class="highlight">What's for dinner?</span> We're thrilled to have you at the table.
                   </p>
                   <p class="intro-text">
                     This app was built from a genuine love of cooking, sharing meals, and time spent around the table with family and friends. Meaningful connections start with great food shared together.
@@ -190,7 +204,8 @@ export async function POST(request: NextRequest) {
     });
 
     if (result.error) {
-      return NextResponse.json({ error: result.error }, { status: 500 });
+      console.error('Resend rejected the onboarding email:', result.error);
+      return NextResponse.json({ error: 'Failed to send email' }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, id: result.data?.id });

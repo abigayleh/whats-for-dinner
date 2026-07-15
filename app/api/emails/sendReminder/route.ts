@@ -1,6 +1,9 @@
 import { Resend } from 'resend';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '../../../lib/firebaseAdmin';
+import { escapeHtml } from '../../../lib/escapeHtml';
+import { loadFamilyAccess } from '../../../lib/familyAccess';
+import { forbidden, requireUser, unauthorized } from '../../../lib/requireUser';
 
 type ReminderPayload = {
   reminderType: 'mealPlan' | 'groceries';
@@ -15,14 +18,6 @@ type ReminderPayload = {
 const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://whats-for-dinnner.netlify.app';
-
-const escapeHtml = (value: string) =>
-  value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
 
 type EmailShellOptions = {
   heading: string;
@@ -220,6 +215,9 @@ const renderEmailShell = ({ heading, bodyHtml, ctaLabel, ctaLink }: EmailShellOp
 
 export async function POST(request: NextRequest) {
   try {
+    const caller = await requireUser(request);
+    if (!caller) return unauthorized();
+
     if (!process.env.RESEND_API_KEY) {
       return NextResponse.json({ error: 'Email service is not configured' }, { status: 500 });
     }
@@ -234,6 +232,12 @@ export async function POST(request: NextRequest) {
     if (!targetEmail || !requesterName) {
       return NextResponse.json({ error: 'Missing required fields for reminder.' }, { status: 400 });
     }
+
+    // Being signed in only proves who you are. A reminder carries list contents
+    // to an address, so both the address and the list must belong to the family
+    // the server says this caller is in — never one named in the request.
+    const family = await loadFamilyAccess(caller);
+    if (!family.emails.has(targetEmail)) return forbidden();
 
     let subject = '';
     let html = '';
@@ -274,29 +278,33 @@ export async function POST(request: NextRequest) {
       const groceryListLink = `${APP_URL}/myGroceryLists`;
       const groceryListSnapshot = await adminDb.collection('groceryLists').doc(groceryListId).get();
 
-      let groceryItemsHtml = '<li class="pending">No items were found in this list.</li>';
-      if (groceryListSnapshot.exists) {
-        const groceryListData = groceryListSnapshot.data() as { items?: Array<{ name?: unknown; checked?: unknown }> };
-        const normalizedItems = Array.isArray(groceryListData?.items)
-          ? groceryListData.items
-              .map((item) => ({
-                name: String(item?.name || '').trim(),
-                checked: Boolean(item?.checked),
-              }))
-              .filter((item) => item.name.length > 0)
-          : [];
+      // adminDb ignores security rules, so this check is the only thing standing
+      // between a guessed list id and someone else's groceries in an inbox.
+      const groceryListOwner = String(groceryListSnapshot.data()?.userId || '');
+      if (!groceryListSnapshot.exists || !family.userIds.includes(groceryListOwner)) {
+        return forbidden();
+      }
 
-        if (normalizedItems.length > 0) {
-          groceryItemsHtml = normalizedItems
+      const groceryListData = groceryListSnapshot.data() as { items?: Array<{ name?: unknown; checked?: unknown }> };
+      const normalizedItems = Array.isArray(groceryListData?.items)
+        ? groceryListData.items
+            .map((item) => ({
+              name: String(item?.name || '').trim(),
+              checked: Boolean(item?.checked),
+            }))
+            .filter((item) => item.name.length > 0)
+        : [];
+
+      const groceryItemsHtml = normalizedItems.length
+        ? normalizedItems
             .map((item) => {
               const safeName = escapeHtml(item.name);
               return item.checked
                 ? `<li class="done"><span>${safeName}</span></li>`
                 : `<li class="pending">${safeName}</li>`;
             })
-            .join('');
-        }
-      }
+            .join('')
+        : '<li class="pending">No items were found in this list.</li>';
 
       subject = `${requesterName} asked for grocery pickup help`;
       html = renderEmailShell({

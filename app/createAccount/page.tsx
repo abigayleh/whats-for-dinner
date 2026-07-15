@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../AuthContext';
 import styles from '../auth/styles.module.scss';
+import { authedFetch } from '../utils/authedFetch';
 
 const CreateAccountPage = () => {
   const [name, setName] = useState('');
@@ -42,7 +43,7 @@ const CreateAccountPage = () => {
 
 const sendOnboardingEmail = async (name: string) => {
   try {
-    const response = await fetch('/api/emails/sendOnboardingEmail', {
+    const response = await authedFetch('/api/emails/sendOnboardingEmail', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: user.email, name }),
