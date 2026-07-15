@@ -71,58 +71,13 @@
   color: var(--muted);
 }
 
-.listOptions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.listOption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
+.input,
+.select,
+.ingredientInput {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
-  color: #22302a;
-  font-size: 14px;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover:not(:disabled) {
-    border-color: var(--brand);
-    background: #f8fff7;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-  }
-}
-
-.listOptionSelected {
-  border-color: var(--brand);
-  background: #ecfdf5;
-  color: var(--brand-strong);
-}
-
-.loadingLists {
-  margin: 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.input {
-  width: 100%;
-  margin-top: 8px;
-  padding: 9px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
+  font-family: inherit;
   font-size: 14px;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -130,6 +85,26 @@
   &:focus {
     border-color: var(--brand);
     box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+  }
+}
+
+.input,
+.select {
+  width: 100%;
+  padding: 9px 10px;
+}
+
+// Sits below the select, only when "+ New list..." is picked.
+.input {
+  margin-top: 8px;
+}
+
+.select {
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
   }
 }
 
@@ -195,27 +170,47 @@
   background: var(--surface);
 }
 
-.ingredientLabel {
+.ingredientRow {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 7px 8px;
   border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background 0.2s ease;
 
   &:hover {
     background: #f8fff7;
   }
+}
 
-  input {
-    flex-shrink: 0;
-    width: 16px;
-    height: 16px;
-    accent-color: var(--brand);
-    cursor: pointer;
-  }
+// Padding plus matching negative margin: a finger-sized target for a 16px box,
+// without changing the row's height.
+.ingredientCheckboxHit {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 6px;
+  margin: -6px;
+  cursor: pointer;
+}
+
+.ingredientCheckbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+
+// Wraps instead of scrolling: the quantity trails the name, so a clipped line
+// would hide the very thing being edited.
+.ingredientInput {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 7px;
+  border-radius: 6px;
+  line-height: 1.4;
+  resize: none;
+  overflow: hidden;
 }
 
 .ingredientExcluded {

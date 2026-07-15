@@ -94,6 +94,18 @@ export function extractItemName(line: string): string {
   return cleanName(parsed?.name ?? line);
 }
 
+// Inverse of ingredientToLine, for text the user has edited by hand. Text with no
+// readable quantity still adds — as a bare name, like a hand-typed item would.
+export function lineToIngredient(line: string): MergeableIngredient | null {
+  const cleaned = cleanName(line);
+  if (!cleaned) return null;
+
+  const parsed = parseLine(cleaned);
+  if (!parsed) return { name: cleaned, quantity: null, unit: '' };
+
+  return { name: parsed.name, quantity: parsed.quantity, unit: parsed.measurement };
+}
+
 function itemKey(line: string): string {
   const parsed = parseLine(line);
   if (!parsed) return `text:${line.trim().toLowerCase()}`;

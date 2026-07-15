@@ -5,6 +5,7 @@ import { Checkbox, IconButton } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import VerticalAlignTopIcon from '@mui/icons-material/VerticalAlignTop';
+import { useAutoGrowTextareas } from '../../hooks/useAutoGrowTextareas';
 import { isGroceryCategory } from '../../utils/groceryCategories';
 import { useAutoSortItems } from '../hooks/useAutoSortItems';
 import { useUpdateGroceryListItems, type GroceryListItem } from '../hooks/useUpdateGroceryListItems';
@@ -45,13 +46,6 @@ function hydrateItems(items: GroceryListItem[]): EditableItem[] {
   return hydrated.length > 0 ? hydrated : [{ id: makeId(), name: '', checked: false }];
 }
 
-// Grow the field to fit its text so an item is never visually truncated.
-function autoGrow(el: HTMLTextAreaElement | null) {
-  if (!el) return;
-  el.style.height = 'auto';
-  el.style.height = `${el.scrollHeight}px`;
-}
-
 export default function GroceryListItems({ list, autoSortSignal, onSortingChange }: GroceryListItemsProps) {
   const updateItemsMutation = useUpdateGroceryListItems();
   const { autoSort, isSorting, sortError } = useAutoSortItems();
@@ -59,7 +53,7 @@ export default function GroceryListItems({ list, autoSortSignal, onSortingChange
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [pendingFocus, setPendingFocus] = useState<PendingFocus | null>(null);
-  const inputRefs = useRef<Map<string, HTMLTextAreaElement>>(new Map());
+  const { register: registerInput, elements: inputRefs } = useAutoGrowTextareas<string>();
   const focusedNameRef = useRef<string>('');
 
   useEffect(() => {
@@ -70,14 +64,7 @@ export default function GroceryListItems({ list, autoSortSignal, onSortingChange
     el.focus();
     el.setSelectionRange(pendingFocus.caret, pendingFocus.caret);
     setPendingFocus(null);
-  }, [pendingFocus, items]);
-
-  // Text re-wraps when the row width changes, so heights measured at mount go stale.
-  useEffect(() => {
-    const handleResize = () => inputRefs.current.forEach((el) => autoGrow(el));
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  }, [pendingFocus, items, inputRefs]);
 
   const persistItems = async (nextItems: EditableItem[]): Promise<boolean> => {
     setSaving(true);
@@ -224,22 +211,12 @@ export default function GroceryListItems({ list, autoSortSignal, onSortingChange
               />
 
               <textarea
-                ref={(el) => {
-                  autoGrow(el);
-                  // The drag overlay is a duplicate of a live row: registering it would
-                  // clobber the real textarea's ref (and delete it again on drop).
-                  if (isOverlay) return;
-                  if (el) inputRefs.current.set(item.id, el);
-                  else inputRefs.current.delete(item.id);
-                }}
+                ref={registerInput(item.id, { track: !isOverlay })}
                 rows={1}
                 className={`${styles.itemInput} ${item.checked ? styles.itemInputChecked : ''}`}
                 value={item.name}
                 placeholder="New item"
-                onChange={(event) => {
-                  handleNameChange(index, event.target.value);
-                  autoGrow(event.currentTarget);
-                }}
+                onChange={(event) => handleNameChange(index, event.target.value)}
                 onFocus={() => handleNameFocus(index)}
                 onBlur={() => handleNameBlur(index)}
                 onKeyDown={(event) => handleKeyDown(event, index)}

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { mergeIngredientsIntoItems, type GroceryItem } from '../app/utils/groceryItemMerge';
+import {
+  ingredientToLine,
+  lineToIngredient,
+  mergeIngredientsIntoItems,
+  type GroceryItem,
+} from '../app/utils/groceryItemMerge';
 
 const item = (name: string, checked = false): GroceryItem => ({ name, checked });
 const ingredient = (name: string, quantity: number | null, unit = '') => ({ name, quantity, unit });
@@ -107,5 +112,37 @@ describe('mergeIngredientsIntoItems', () => {
   it('leaves a parenthetical that is not a quantity alone', () => {
     const result = mergeIngredientsIntoItems([item('milk (organic)', true)], [ingredient('bread', 1)]);
     expect(result).toEqual([item('milk (organic)', true), item('Bread (1)')]);
+  });
+});
+
+// Backs the editable rows in the Add to Grocery List modal: whatever the user
+// leaves in the field has to come back as something mergeIngredientsIntoItems takes.
+describe('lineToIngredient', () => {
+  it('reads back a line it produced', () => {
+    expect(lineToIngredient('Flour (2 cups)')).toEqual({ name: 'Flour', quantity: 2, unit: 'cups' });
+    expect(lineToIngredient('Eggs (3)')).toEqual({ name: 'Eggs', quantity: 3, unit: 'whole' });
+    expect(lineToIngredient('Butter (1/2 cup)')).toEqual({ name: 'Butter', quantity: 0.5, unit: 'cups' });
+  });
+
+  it('round-trips through ingredientToLine unchanged', () => {
+    ['Flour (2 cups)', 'Eggs (3)', 'Butter (1/2 cup)', 'Olive oil (1 1/4 cups)'].forEach((line) => {
+      const parsed = lineToIngredient(line);
+      expect(parsed && ingredientToLine(parsed)).toBe(line);
+    });
+  });
+
+  it('also reads the hand-typed shape', () => {
+    expect(lineToIngredient('2 cups flour')).toEqual({ name: 'flour', quantity: 2, unit: 'cups' });
+  });
+
+  it('keeps text with no readable quantity as a bare name', () => {
+    expect(lineToIngredient('a bag of flour')).toEqual({ name: 'a bag of flour', quantity: null, unit: '' });
+    // ...and that name still renders as a plain item rather than vanishing.
+    expect(ingredientToLine({ name: 'a bag of flour', quantity: null, unit: '' })).toBe('A bag of flour');
+  });
+
+  it('returns null for a row the user emptied', () => {
+    expect(lineToIngredient('')).toBeNull();
+    expect(lineToIngredient('   ')).toBeNull();
   });
 });

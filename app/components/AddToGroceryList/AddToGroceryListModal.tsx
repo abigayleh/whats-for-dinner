@@ -1,7 +1,8 @@
 "use client";
 
 import { Modal } from '@mui/material';
-import { ingredientToLine, type MergeableIngredient } from '../../utils/groceryItemMerge';
+import { useAutoGrowTextareas } from '../../hooks/useAutoGrowTextareas';
+import { type MergeableIngredient } from '../../utils/groceryItemMerge';
 import { NEW_LIST_OPTION, useAddToGroceryList } from './useAddToGroceryList';
 import styles from './styles.module.scss';
 
@@ -29,7 +30,8 @@ export default function AddToGroceryListModal({
     setNewListName,
     servings,
     adjustServings,
-    scaledIngredients,
+    lines,
+    editLine,
     excludedIndexes,
     selectedCount,
     toggleIngredient,
@@ -38,11 +40,7 @@ export default function AddToGroceryListModal({
     canSubmit,
     handleAdd,
   } = useAddToGroceryList({ open, ingredients, baseServings, initialServings, onClose });
-
-  const listOptions = [
-    ...lists.map((list) => ({ id: list.id, label: list.name })),
-    { id: NEW_LIST_OPTION, label: '+ New list...' },
-  ];
+  const { register: registerLine } = useAutoGrowTextareas<number>();
 
   return (
     <Modal open={open} onClose={isSaving ? undefined : onClose}>
@@ -54,23 +52,26 @@ export default function AddToGroceryListModal({
 
         <div className={styles.body}>
           <div className={styles.field}>
-            <span className={styles.fieldLabel} id="grocery-list-label">Grocery list</span>
-            <div className={styles.listOptions} aria-labelledby="grocery-list-label">
-              {isLoadingLists && <p className={styles.loadingLists}>Loading your lists...</p>}
-              {listOptions.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-pressed={selectedListId === option.id}
-                  className={`${styles.listOption} ${selectedListId === option.id ? styles.listOptionSelected : ''}`}
-                  onClick={() => setSelectedListId(option.id)}
-                  disabled={isSaving}
-                >
-                  <span>{option.label}</span>
-                  {selectedListId === option.id && <span aria-hidden="true">✓</span>}
-                </button>
+            <label className={styles.fieldLabel} htmlFor="grocery-list-select">Grocery list</label>
+            <select
+              id="grocery-list-select"
+              className={styles.select}
+              value={selectedListId}
+              onChange={(event) => setSelectedListId(event.target.value)}
+              disabled={isSaving || isLoadingLists}
+            >
+              {/* Nothing is selected until the lists load, and a select with no matching
+                  option would otherwise show its first entry as though it were chosen. */}
+              {!selectedListId && (
+                <option value="" disabled>
+                  {isLoadingLists ? 'Loading your lists...' : 'Select a list'}
+                </option>
+              )}
+              {lists.map((list) => (
+                <option key={list.id} value={list.id}>{list.name}</option>
               ))}
-            </div>
+              <option value={NEW_LIST_OPTION}>+ New list...</option>
+            </select>
 
             {selectedListId === NEW_LIST_OPTION && (
               <input
@@ -111,27 +112,40 @@ export default function AddToGroceryListModal({
           <div className={styles.listHeader}>
             <span className={styles.fieldLabel}>Ingredients</span>
             <span className={styles.count} aria-live="polite">
-              {selectedCount} of {scaledIngredients.length}
+              {selectedCount} of {lines.length}
             </span>
           </div>
 
           <ul className={styles.ingredientList}>
-            {scaledIngredients.length === 0 && (
+            {lines.length === 0 && (
               <li className={styles.emptyIngredients}>This recipe has no ingredients to add.</li>
             )}
-            {scaledIngredients.map((ingredient, index) => (
-              <li key={`${ingredient.name}-${index}`}>
-                <label
-                  className={`${styles.ingredientLabel} ${excludedIndexes.has(index) ? styles.ingredientExcluded : ''}`}
-                >
+            {/* The label wraps only the checkbox, never the text: wrapping both would
+                toggle the checkbox every time you clicked in to edit. */}
+            {lines.map((line, index) => (
+              <li key={index} className={styles.ingredientRow}>
+                <label className={styles.ingredientCheckboxHit}>
                   <input
                     type="checkbox"
+                    className={styles.ingredientCheckbox}
                     checked={!excludedIndexes.has(index)}
                     onChange={() => toggleIngredient(index)}
                     disabled={isSaving}
+                    aria-label={`Include ${line || 'ingredient'}`}
                   />
-                  <span>{ingredientToLine(ingredient)}</span>
                 </label>
+                <textarea
+                  ref={registerLine(index)}
+                  rows={1}
+                  className={`${styles.ingredientInput} ${excludedIndexes.has(index) ? styles.ingredientExcluded : ''}`}
+                  value={line}
+                  onChange={(event) => editLine(index, event.target.value)}
+                  // A grocery line is one line; Enter would only add whitespace to strip.
+                  onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
+                  disabled={isSaving}
+                  placeholder="Ingredient"
+                  aria-label="Ingredient"
+                />
               </li>
             ))}
           </ul>

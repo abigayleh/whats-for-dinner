@@ -2,7 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../AuthContext';
 import { useGroceryLists } from '../../hooks/useGroceryLists';
-import { mergeIngredientsIntoItems, type MergeableIngredient } from '../../utils/groceryItemMerge';
+import {
+  ingredientToLine,
+  lineToIngredient,
+  mergeIngredientsIntoItems,
+  type MergeableIngredient,
+} from '../../utils/groceryItemMerge';
 
 export const NEW_LIST_OPTION = '__new__';
 
@@ -30,6 +35,8 @@ export function useAddToGroceryList({
   const [newListName, setNewListName] = useState('');
   const [servings, setServings] = useState(initialServings);
   const [excludedIndexes, setExcludedIndexes] = useState<Set<number>>(new Set());
+  // Only holds rows the user actually typed in; the rest derive from the recipe.
+  const [editedLines, setEditedLines] = useState<Record<number, string>>({});
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -38,6 +45,7 @@ export function useAddToGroceryList({
     if (!open) return;
     setServings(initialServings > 0 ? initialServings : 1);
     setExcludedIndexes(new Set());
+    setEditedLines({});
     setNewListName('');
     setError('');
     setSelectedListId('');
@@ -69,10 +77,38 @@ export function useAddToGroceryList({
     [ingredients, multiplier]
   );
 
-  const selectedIngredients = scaledIngredients.filter((_ingredient, index) => !excludedIndexes.has(index));
+  const lines = useMemo(
+    () => scaledIngredients.map((ingredient, index) => editedLines[index] ?? ingredientToLine(ingredient)),
+    [scaledIngredients, editedLines]
+  );
+
+  // An untouched row keeps its structured data rather than round-tripping through
+  // text, so rescaling can't drift on the fraction formatting. Blank rows drop out.
+  const selectedIngredients = useMemo(
+    () =>
+      scaledIngredients
+        .map((ingredient, index) => {
+          if (excludedIndexes.has(index)) return null;
+          const edited = editedLines[index];
+          return edited === undefined ? ingredient : lineToIngredient(edited);
+        })
+        .filter((ingredient): ingredient is MergeableIngredient => ingredient !== null),
+    [scaledIngredients, excludedIndexes, editedLines]
+  );
+
   const canSubmit = selectedIngredients.length > 0 && Boolean(selectedListId);
 
-  const adjustServings = (delta: number) => setServings((prev) => Math.max(1, prev + delta));
+  // Servings recomputes every line from the recipe, so edits can't survive it.
+  // Guarded on an actual change: clamping at 1 must not silently wipe them.
+  const adjustServings = (delta: number) => {
+    const next = Math.max(1, servings + delta);
+    if (next === servings) return;
+    setServings(next);
+    setEditedLines({});
+  };
+
+  const editLine = (index: number, value: string) =>
+    setEditedLines((prev) => ({ ...prev, [index]: value }));
 
   const toggleIngredient = (index: number) => {
     setExcludedIndexes((prev) => {
@@ -150,7 +186,8 @@ export function useAddToGroceryList({
     setNewListName,
     servings,
     adjustServings,
-    scaledIngredients,
+    lines,
+    editLine,
     excludedIndexes,
     selectedCount: selectedIngredients.length,
     toggleIngredient,
