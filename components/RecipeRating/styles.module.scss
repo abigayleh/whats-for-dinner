@@ -69,6 +69,10 @@
 }
 
 .folderSelectButton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #fff;
@@ -85,6 +89,26 @@
     border-color: var(--mint-line);
     color: var(--brand);
   }
+}
+
+.folderSelectButtonActive {
+  background: var(--mint-bg);
+  border-color: var(--mint-line);
+  color: var(--brand);
+}
+
+.folderCheck,
+.folderStatus {
+  flex-shrink: 0;
+}
+
+.folderCheck {
+  color: var(--brand);
+}
+
+.folderStatus {
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .folderSelectButton:disabled,

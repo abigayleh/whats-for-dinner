@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { IconButton, Tooltip, Modal } from '@mui/material';
-import { Favorite, FolderOpen } from '@mui/icons-material';
+import { Check, Favorite, FolderOpen } from '@mui/icons-material';
 import { useAuth } from '../../app/AuthContext';
 import type { RecipeRatingProps, UserFolder } from './types';
 import styles from './styles.module.scss';
@@ -30,8 +30,22 @@ export default function RecipeSaveActions({
   const [loadingFolders, setLoadingFolders] = useState(false);
   const [savingFolderId, setSavingFolderId] = useState<string | null>(null);
 
-  const { user, addRecipeToUser, getUserRecipeById, getUserFolders, addRecipeToFolder } = useAuth();
+  const {
+    user,
+    addRecipeToUser,
+    getUserRecipeById,
+    getUserFolders,
+    addRecipeToFolder,
+    removeRecipeFromFolder,
+  } = useAuth();
   const actionsDisabled = !user;
+
+  // Same normalization as addRecipeToFolder/removeRecipeFromFolder — the pair is what
+  // identifies a recipe, so a numeric id or a missing flag must not read as a miss.
+  const matchesRecipe = (ref: UserFolder['recipes'][number]) =>
+    String(ref.recipeId) === String(recipeId) && Boolean(ref.isMyRecipe) === Boolean(isMyRecipe);
+
+  const isRecipeInFolder = (folder: UserFolder) => (folder.recipes ?? []).some(matchesRecipe);
 
   const clearSavedRecipesCache = () => {
     if (typeof window !== 'undefined' && user?.uid) {
@@ -90,21 +104,36 @@ export default function RecipeSaveActions({
     setIsFolderModalOpen(false);
   };
 
-  const handleSaveToFolder = async (folderId?: string) => {
-    if (!folderId) return;
+  const handleToggleFolder = async (folder: UserFolder) => {
+    const folderId = folder.id;
+    if (!folderId || savingFolderId) return;
 
+    const wasInFolder = isRecipeInFolder(folder);
     setSavingFolderId(folderId);
     try {
-      const result = await addRecipeToFolder(folderId, { recipeId, isMyRecipe });
-      clearSavedRecipesCache();
-      if (result?.alreadyExists) {
-        alert('Recipe is already in this folder.');
+      if (wasInFolder) {
+        await removeRecipeFromFolder(folderId, { recipeId, isMyRecipe });
       } else {
-        setIsFolderModalOpen(false);
+        await addRecipeToFolder(folderId, { recipeId, isMyRecipe });
       }
+      clearSavedRecipesCache();
+      // `folders` is a snapshot taken when the modal opened, so patch it here to keep
+      // the checkmarks honest without refetching.
+      setFolders((current) =>
+        current.map((item) => {
+          if (item.id !== folderId) return item;
+          const remaining = (item.recipes ?? []).filter((ref) => !matchesRecipe(ref));
+          return {
+            ...item,
+            recipes: wasInFolder
+              ? remaining
+              : [...remaining, { recipeId: String(recipeId), isMyRecipe: Boolean(isMyRecipe) }],
+          };
+        })
+      );
     } catch (error) {
-      console.error('Error saving to folder:', error);
-      alert('Could not save recipe to folder. Please try again.');
+      console.error('Error updating folder:', error);
+      alert(`Could not ${wasInFolder ? 'remove recipe from' : 'save recipe to'} folder. Please try again.`);
     } finally {
       setSavingFolderId(null);
     }
@@ -192,20 +221,31 @@ export default function RecipeSaveActions({
             <div className={styles.folderModalText}>No folders yet. Create one in Saved Recipes.</div>
           ) : (
             <div className={styles.folderList}>
-              {folders.map((folder) => (
-                <button
-                  key={folder.id}
-                  type="button"
-                  className={styles.folderSelectButton}
-                  onClick={(event) => {
-                    stopCardNavigation(event);
-                    void handleSaveToFolder(folder.id);
-                  }}
-                  disabled={savingFolderId === folder.id}
-                >
-                  {savingFolderId === folder.id ? 'Saving...' : folder.name}
-                </button>
-              ))}
+              {folders.map((folder) => {
+                const inFolder = isRecipeInFolder(folder);
+                const isSaving = savingFolderId === folder.id;
+                return (
+                  <button
+                    key={folder.id}
+                    type="button"
+                    className={`${styles.folderSelectButton} ${inFolder ? styles.folderSelectButtonActive : ''}`}
+                    onClick={(event) => {
+                      stopCardNavigation(event);
+                      void handleToggleFolder(folder);
+                    }}
+                    disabled={isSaving}
+                    aria-pressed={inFolder}
+                    title={inFolder ? 'Remove from this folder' : 'Add to this folder'}
+                  >
+                    <span>{folder.name}</span>
+                    {isSaving ? (
+                      <span className={styles.folderStatus}>{inFolder ? 'Removing...' : 'Saving...'}</span>
+                    ) : (
+                      inFolder && <Check className={styles.folderCheck} fontSize="small" />
+                    )}
+                  </button>
+                );
+              })}
             </div>
           )}
           <div className={styles.folderModalActions}>
