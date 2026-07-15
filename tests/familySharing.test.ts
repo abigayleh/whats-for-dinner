@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { clearEmulatorData, createTestUser, getTestEnv } from './helpers/emulator';
-import { fetchDocsForFamily, joinFamilyCore, resolveFamilyUserIds } from '../app/auth/familyData';
+import { fetchDocsForFamily, resolveFamilyUserIds } from '../app/auth/familyData';
+import { joinFamilyAndConsumeInvitation } from '../app/lib/familyJoin';
 
 const { db } = getTestEnv();
 
@@ -22,6 +23,18 @@ async function seedFamilyData(uid: string, label: string) {
 }
 
 const userIdsOf = (docs: Array<Record<string, unknown>>) => docs.map((d) => d.userId).sort();
+
+// Mirrors what PUT /api/acceptInvitation does once the caller's email checks out.
+const joinViaInvitation = async (uid: string, email: string, name: string, targetFamilyId: string) => {
+  const invitationId = `inv-${uid}-${targetFamilyId}`;
+  await setDoc(doc(db, 'invitations', invitationId), {
+    email,
+    familyId: targetFamilyId,
+    invitationToken: `tok-${invitationId}`,
+    status: 'pending',
+  });
+  return joinFamilyAndConsumeInvitation({ userId: uid, email, name, targetFamilyId, invitationId });
+};
 
 describe('family data sharing', () => {
   let uidA: string;
@@ -53,7 +66,7 @@ describe('family data sharing', () => {
   });
 
   it('shares every collection and deletes the emptied family when B joins A', async () => {
-    await joinFamilyCore(db, { userId: uidB, email: 'b@test.com', name: 'B', targetFamilyId: famA });
+    await joinViaInvitation(uidB, 'b@test.com', 'B', famA);
 
     // B moved into A's family.
     const bProfile = await getDoc(doc(db, 'users', uidB));
@@ -79,12 +92,36 @@ describe('family data sharing', () => {
     }
   });
 
+  // The invitation used to be marked accepted by a separate, best-effort client
+  // write, so a failure there left the link live for anyone holding it.
+  it('consumes the invitation in the same transaction as the join', async () => {
+    await joinViaInvitation(uidB, 'b@test.com', 'B', famA);
+
+    const invitation = await getDoc(doc(db, 'invitations', `inv-${uidB}-${famA}`));
+    expect(invitation.data()?.status).toBe('accepted');
+    expect(invitation.data()?.acceptedBy).toBe(uidB);
+  });
+
+  it('refuses to redeem an invitation twice', async () => {
+    await joinViaInvitation(uidB, 'b@test.com', 'B', famA);
+
+    await expect(
+      joinFamilyAndConsumeInvitation({
+        userId: uidB,
+        email: 'b@test.com',
+        name: 'B',
+        targetFamilyId: famA,
+        invitationId: `inv-${uidB}-${famA}`,
+      })
+    ).rejects.toThrow(/already been accepted/);
+  });
+
   it('does not delete the old family when other members remain', async () => {
     const uidC = await createTestUser('c@test.com');
     await setDoc(doc(db, 'users', uidC), { userId: uidC, email: 'c@test.com', familyId: famB });
     await setDoc(doc(db, 'families', famB), { familyId: famB, users: [uidB, uidC] });
 
-    await joinFamilyCore(db, { userId: uidB, email: 'b@test.com', name: 'B', targetFamilyId: famA });
+    await joinViaInvitation(uidB, 'b@test.com', 'B', famA);
 
     const famBDoc = await getDoc(doc(db, 'families', famB));
     expect(famBDoc.exists()).toBe(true);

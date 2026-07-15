@@ -6,7 +6,6 @@ import { auth, db } from '../firebaseConfig';
 import {
   normalizeFamilyUserIds,
   resolveFamilyUserIds as resolveFamilyUserIdsForFamily,
-  joinFamilyCore,
 } from './familyData';
 import { authedFetch } from '../utils/authedFetch';
 
@@ -264,29 +263,20 @@ export function useUserDataContext(user) {
       throw new Error('Email is required');
     }
 
-    const profile = await getCurrentUserProfile();
-    if (!profile?.familyId) {
-      throw new Error('You need a family ID before inviting members.');
+    // The invitation is written by the server, which takes familyId from the
+    // caller's verified membership. Writing it here let anyone mint an invite
+    // into any family and then redeem it as themselves.
+    const createResponse = await authedFetch('/api/invitations', {
+      method: 'POST',
+      body: JSON.stringify({ email: normalizedEmail }),
+    });
+
+    const created = await createResponse.json().catch(() => ({}));
+    if (!createResponse.ok) {
+      throw new Error(created?.error || 'Could not create the invitation.');
     }
 
-    // Generate invitation token
-    const invitationToken = generateUUID();
-
-    // Create invitation in Firestore. Invitations expire 7 days after creation.
-    const invitationsRef = collection(db, 'invitations');
-    const invitationRef = doc(invitationsRef);
-    const createdAt = new Date();
-    const expiresAt = new Date(createdAt.getTime() + 7 * 24 * 60 * 60 * 1000);
-
-    await setDoc(invitationRef, {
-      email: normalizedEmail,
-      familyId: profile.familyId,
-      invitationToken,
-      name: profile.name || 'A family member',
-      createdAt,
-      expiresAt,
-      status: 'pending',
-    });
+    const { invitationToken, inviterName } = created;
 
     // Send invitation email
     try {
@@ -295,7 +285,7 @@ export function useUserDataContext(user) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: normalizedEmail,
-          inviterName: profile.name || 'A family member',
+          inviterName,
           invitationToken,
         }),
       });
@@ -309,9 +299,9 @@ export function useUserDataContext(user) {
       throw new Error('Invitation created but email could not be sent. Please share the link manually.');
     }
 
-    return { 
-      invitedEmail: normalizedEmail, 
-      familyId: profile.familyId,
+    return {
+      invitedEmail: normalizedEmail,
+      familyId: created.familyId,
       invitationToken,
     };
   };
@@ -375,34 +365,30 @@ export function useUserDataContext(user) {
     };
   };
 
-  // Join the authenticated user to an existing family (from an accepted invitation).
-  // Replaces any previous familyId; creates the profile if it doesn't exist yet (new accounts).
-  const joinFamily = async (familyId, { name } = {}) => {
+  // Redeem an invitation and join its family. The membership write happens on the
+  // server (PUT /api/acceptInvitation), which checks the caller's verified email
+  // against the invitation. This deliberately takes a token rather than a familyId:
+  // the old client-side joinFamily(familyId) let any signed-in user join any family
+  // straight from the console, since nothing tied the caller to an invite.
+  const acceptInvitation = async (invitationToken, { name } = {}) => {
     const currentUser = auth.currentUser;
     if (!currentUser?.uid) {
       throw new Error('User not authenticated');
     }
 
-    const result = await joinFamilyCore(db, {
-      userId: currentUser.uid,
-      email: currentUser.email,
-      name,
-      targetFamilyId: familyId,
+    const response = await authedFetch('/api/acceptInvitation', {
+      method: 'PUT',
+      body: JSON.stringify({ invitationToken, name }),
     });
 
-    await refreshGlobalUserContext(currentUser, result.profile);
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(payload?.error || 'Could not join this family.');
+    }
 
-    return { familyId: result.familyId };
-  };
+    await refreshGlobalUserContext(currentUser, payload.profile);
 
-  // Mark an invitation as accepted after the invited user joins the family.
-  const markInvitationAccepted = async (invitationId) => {
-    const id = String(invitationId || '').trim();
-    if (!id) return;
-    await setDoc(doc(db, 'invitations', id), {
-      status: 'accepted',
-      acceptedAt: new Date(),
-    }, { merge: true });
+    return { familyId: payload.familyId };
   };
 
   // All invitations for the current user's family (used to show pending invites).
@@ -420,9 +406,8 @@ export function useUserDataContext(user) {
     userContextLoading,
     refreshGlobalUserContext,
     createUserProfile,
-    joinFamily,
+    acceptInvitation,
     inviteFamilyMember,
-    markInvitationAccepted,
     getFamilyInvitations,
     removeFamilyMember,
     getCurrentUserProfile,

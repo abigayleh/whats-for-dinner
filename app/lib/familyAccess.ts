@@ -2,7 +2,7 @@ import { adminAuth, adminDb } from './firebaseAdmin';
 
 // A family doc's users array holds plain UID strings, but older invite writes
 // stored { userId } objects — read both shapes or half a family goes missing.
-const normalizeUserIds = (users: unknown): string[] =>
+export const normalizeUserIds = (users: unknown): string[] =>
   Array.isArray(users)
     ? users
         .map((entry) =>

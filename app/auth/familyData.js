@@ -1,11 +1,9 @@
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
   query,
-  setDoc,
   where,
 } from 'firebase/firestore';
 
@@ -67,58 +65,4 @@ export const fetchDocsForFamily = async (db, collectionName, familyUserIds) => {
     });
   });
   return docs;
-};
-
-// Move a user into targetFamilyId and clean up the family they left: if that
-// family has no members afterwards it is deleted, otherwise the member is removed.
-export const joinFamilyCore = async (db, { userId, email, name, targetFamilyId }) => {
-  const normalizedUserId = String(userId || '').trim();
-  const normalizedFamilyId = String(targetFamilyId || '').trim();
-  if (!normalizedUserId) throw new Error('User not authenticated');
-  if (!normalizedFamilyId) throw new Error('Missing family to join.');
-
-  const userRef = doc(db, 'users', normalizedUserId);
-  const userSnap = await getDoc(userRef);
-  const existing = userSnap.exists() ? userSnap.data() : {};
-  const previousFamilyId = String(existing.familyId || '').trim();
-  const resolvedEmail = String(email || existing.email || '').trim().toLowerCase();
-  const resolvedName = String(name || existing.name || '').trim() || 'Family member';
-
-  const userData = {
-    userId: normalizedUserId,
-    name: resolvedName,
-    email: resolvedEmail,
-    signupEmail: existing.signupEmail || resolvedEmail,
-    permission: existing.permission || 'MEMBER',
-    familyId: normalizedFamilyId,
-  };
-  await setDoc(userRef, userData, { merge: true });
-
-  const targetRef = doc(db, 'families', normalizedFamilyId);
-  const targetSnap = await getDoc(targetRef);
-  const targetUsers = normalizeFamilyUserIds(targetSnap.exists() ? targetSnap.data().users : []);
-  const nextUsers = targetUsers.includes(normalizedUserId)
-    ? targetUsers
-    : [...targetUsers, normalizedUserId];
-
-  await setDoc(targetRef, {
-    familyId: normalizedFamilyId,
-    users: nextUsers,
-  }, { merge: true });
-
-  if (previousFamilyId && previousFamilyId !== normalizedFamilyId) {
-    const previousRef = doc(db, 'families', previousFamilyId);
-    const previousSnap = await getDoc(previousRef);
-    if (previousSnap.exists()) {
-      const remaining = normalizeFamilyUserIds(previousSnap.data().users)
-        .filter((id) => id !== normalizedUserId);
-      if (remaining.length === 0) {
-        await deleteDoc(previousRef);
-      } else {
-        await setDoc(previousRef, { familyId: previousFamilyId, users: remaining }, { merge: true });
-      }
-    }
-  }
-
-  return { familyId: normalizedFamilyId, previousFamilyId, profile: { id: normalizedUserId, ...userData } };
 };

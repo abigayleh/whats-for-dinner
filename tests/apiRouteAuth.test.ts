@@ -9,6 +9,7 @@ const userDocGet = vi.fn();
 const familyDocGet = vi.fn();
 
 const invitationQuery = vi.fn();
+const invitationSet = vi.fn();
 
 vi.mock('../app/lib/firebaseAdmin', () => ({
   adminAuth: {
@@ -17,12 +18,15 @@ vi.mock('../app/lib/firebaseAdmin', () => ({
   },
   adminDb: {
     collection: (name: string) => ({
-      doc: (id: string) => ({
+      doc: (id?: string) => ({
+        id: id ?? 'generated-invitation-id',
         get: () => {
           if (name === 'groceryLists') return groceryListGet(id);
           if (name === 'users') return userDocGet(id);
+          if (name === 'invitations') return invitationQuery();
           return familyDocGet(id);
         },
+        set: (...args: unknown[]) => invitationSet(...args),
       }),
       where: () => ({ limit: () => ({ get: () => invitationQuery() }) }),
     }),
@@ -34,6 +38,14 @@ vi.mock('resend', () => ({
   Resend: class {
     emails = { send: (...args: unknown[]) => sendEmail(...args) };
   },
+}));
+
+// The join itself runs against the real emulator in familySharing.test.ts; here
+// we only care whether the route lets a caller reach it at all.
+const joinFamily = vi.fn();
+vi.mock('../app/lib/familyJoin', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../app/lib/familyJoin')>()),
+  joinFamilyAndConsumeInvitation: (...args: unknown[]) => joinFamily(...args),
 }));
 
 // Real DNS would make the SSRF guard depend on the network. Hostnames resolve to
@@ -94,6 +106,9 @@ beforeEach(() => {
       .filter(Boolean),
     notFound: [],
   }));
+
+  joinFamily.mockResolvedValue({ familyId: 'family-1', previousFamilyId: '', profile: {} });
+  invitationSet.mockResolvedValue(undefined);
 
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network blocked in tests')));
 });
@@ -474,5 +489,145 @@ describe('recipeImport will not fetch what it should not', () => {
     expect(response.status).not.toBe(400);
     expect(response.status).not.toBe(401);
     expect(fetch).toHaveBeenCalled();
+  });
+});
+
+// SEC-04. The join used to happen in the browser: joinFamily(familyId) wrote the
+// membership directly, so any signed-in user could join any family from the
+// console. It is server-side now and keyed on the invitation, not a familyId the
+// caller picks — and the caller's verified email has to be the invited one.
+describe('joining a family is bound to the invitation', () => {
+  const put = (body: unknown, headers: Record<string, string> = {}) =>
+    new Request('http://localhost/api/acceptInvitation', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+
+  beforeEach(() => {
+    invitationQuery.mockResolvedValue({
+      docs: [
+        {
+          id: 'inv-1',
+          data: () => ({ email: 'invitee@example.com', familyId: 'family-9', status: 'pending' }),
+        },
+      ],
+    });
+  });
+
+  it('rejects an unauthenticated join outright', async () => {
+    const { PUT } = await import('../app/api/acceptInvitation/route');
+    const response = await PUT(put({ invitationToken: 'tok-1' }) as never);
+
+    expect(response.status).toBe(401);
+    expect(joinFamily).not.toHaveBeenCalled();
+  });
+
+  // The exact old exploit: a real account, a family they were never invited to.
+  it('refuses a caller who is not the invited address', async () => {
+    verifyIdToken.mockResolvedValue({ uid: OUTSIDER, email: 'attacker@evil.com' });
+
+    const { PUT } = await import('../app/api/acceptInvitation/route');
+    const response = await PUT(put({ invitationToken: 'tok-1' }, AUTH) as never);
+
+    expect(response.status).toBe(403);
+    expect(joinFamily).not.toHaveBeenCalled();
+  });
+
+  it('refuses a token that matches no invitation', async () => {
+    invitationQuery.mockResolvedValue({ docs: [] });
+    verifyIdToken.mockResolvedValue({ uid: OUTSIDER, email: 'invitee@example.com' });
+
+    const { PUT } = await import('../app/api/acceptInvitation/route');
+    const response = await PUT(put({ invitationToken: 'made-up' }, AUTH) as never);
+
+    expect(response.status).toBe(404);
+    expect(joinFamily).not.toHaveBeenCalled();
+  });
+
+  it('refuses an expired invitation', async () => {
+    invitationQuery.mockResolvedValue({
+      docs: [
+        {
+          id: 'inv-1',
+          data: () => ({
+            email: 'invitee@example.com',
+            familyId: 'family-9',
+            expiresAt: new Date('2020-01-01').toISOString(),
+          }),
+        },
+      ],
+    });
+    verifyIdToken.mockResolvedValue({ uid: OUTSIDER, email: 'invitee@example.com' });
+
+    const { PUT } = await import('../app/api/acceptInvitation/route');
+    const response = await PUT(put({ invitationToken: 'tok-1' }, AUTH) as never);
+
+    expect(response.status).toBe(400);
+    expect(joinFamily).not.toHaveBeenCalled();
+  });
+
+  it('lets the invited person in, and takes the family from the invitation', async () => {
+    verifyIdToken.mockResolvedValue({ uid: OUTSIDER, email: 'Invitee@Example.com' });
+
+    const { PUT } = await import('../app/api/acceptInvitation/route');
+    const response = await PUT(
+      put({ invitationToken: 'tok-1', name: 'New Member', familyId: 'family-i-want' }, AUTH) as never
+    );
+
+    expect(response.status).toBe(200);
+    expect(joinFamily).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: OUTSIDER, targetFamilyId: 'family-9', name: 'New Member' })
+    );
+  });
+});
+
+// The invitation is the thing the join trusts, so it is only worth as much as
+// the authorization on its creation. Written from the browser it was worth
+// nothing: mint one naming any family, address it to yourself, redeem it.
+describe('invitations can only be minted for your own family', () => {
+  const createInvite = (body: unknown, headers: Record<string, string> = {}) =>
+    post('http://localhost/api/invitations', body, headers);
+
+  it('rejects an unauthenticated caller', async () => {
+    const { POST } = await import('../app/api/invitations/route');
+    const response = await POST(createInvite({ email: 'someone@example.com' }) as never);
+
+    expect(response.status).toBe(401);
+  });
+
+  it('takes the family from the caller, never from the request', async () => {
+    const { POST } = await import('../app/api/invitations/route');
+    const response = await POST(
+      createInvite({ email: 'someone@example.com', familyId: 'victim-family' }, AUTH) as never
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    // family-1 is the caller's verified family; victim-family was ignored.
+    expect(body.familyId).toBe('family-1');
+    expect(invitationSet).toHaveBeenCalledWith(expect.objectContaining({ familyId: 'family-1' }));
+  });
+
+  it('refuses when the caller has no verified family', async () => {
+    // Claims a family on their own user doc that the family doc does not confirm.
+    verifyIdToken.mockResolvedValue({ uid: OUTSIDER, email: 'outsider@evil.com' });
+    userDocGet.mockResolvedValue({ exists: true, data: () => ({ familyId: 'family-1' }) });
+    familyDocGet.mockResolvedValue({ exists: true, data: () => ({ users: [OWNER] }) });
+
+    const { POST } = await import('../app/api/invitations/route');
+    const response = await POST(createInvite({ email: 'someone@example.com' }, AUTH) as never);
+
+    expect(response.status).toBe(400);
+    expect(invitationSet).not.toHaveBeenCalled();
+  });
+
+  it('mints a token the caller did not choose', async () => {
+    const { POST } = await import('../app/api/invitations/route');
+    await POST(createInvite({ email: 'someone@example.com', invitationToken: 'attacker-picked' }, AUTH) as never);
+
+    const written = invitationSet.mock.calls[0]?.[0] as { invitationToken?: string };
+    expect(written?.invitationToken).not.toBe('attacker-picked');
+    expect(written?.invitationToken).toMatch(/^[0-9a-f-]{36}$/);
   });
 });

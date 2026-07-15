@@ -11,6 +11,9 @@ type InvitationState = {
   email: string;
   familyId: string;
   inviterName: string;
+  // What the join is keyed on: the server resolves the family from the token so
+  // the browser never gets to name the family it wants to join.
+  invitationToken: string;
   userId?: string;
   invitationId?: string;
 };
@@ -19,7 +22,7 @@ export default function AcceptInvitationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get('inviteToken');
-  const { signUpWithEmail, signInWithEmail, joinFamily, markInvitationAccepted } = useAuth();
+  const { signUpWithEmail, signInWithEmail, acceptInvitation } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -63,6 +66,7 @@ export default function AcceptInvitationPage() {
           email: data.email,
           familyId: data.familyId,
           inviterName: data.inviterName,
+          invitationToken: data.invitationToken,
           userId: data.userId,
           invitationId: data.invitationId,
         });
@@ -91,18 +95,6 @@ export default function AcceptInvitationPage() {
     } catch (emailError) {
       console.error('Error sending onboarding email:', emailError);
     }
-  };
-
-  // Marking the invitation accepted is best-effort; the join already succeeded.
-  const finalizeJoin = async () => {
-    if (invitationState?.invitationId) {
-      try {
-        await markInvitationAccepted(invitationState.invitationId);
-      } catch (markError) {
-        console.error('Failed to mark invitation accepted:', markError);
-      }
-    }
-    setJoined(true);
   };
 
   const handleSignUp = async (event: React.FormEvent) => {
@@ -134,9 +126,9 @@ export default function AcceptInvitationPage() {
     try {
       setIsSigningUp(true);
       await signUpWithEmail(invitationState.email, password);
-      await joinFamily(invitationState.familyId, { name: name.trim() });
+      await acceptInvitation(invitationState.invitationToken, { name: name.trim() });
       await sendOnboardingEmail(invitationState.email, name.trim());
-      await finalizeJoin();
+      setJoined(true);
     } catch (signupError) {
       const err = signupError as { message?: string; code?: string };
       if (err.code === 'auth/email-already-in-use') {
@@ -163,8 +155,8 @@ export default function AcceptInvitationPage() {
     try {
       setIsLoggingIn(true);
       await signInWithEmail(invitationState.email, loginPassword);
-      await joinFamily(invitationState.familyId);
-      await finalizeJoin();
+      await acceptInvitation(invitationState.invitationToken);
+      setJoined(true);
     } catch (loginError) {
       const err = loginError as { message?: string };
       setError(err?.message || 'Could not log in. Please try again.');

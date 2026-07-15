@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/app/firebaseConfig';
 import { collection, query, where, getDocs } from 'firebase/firestore';
-import { adminAuth } from '@/app/lib/firebaseAdmin';
+import { adminAuth, adminDb } from '@/app/lib/firebaseAdmin';
+import { InvitationError, joinFamilyAndConsumeInvitation } from '@/app/lib/familyJoin';
+import { forbidden, requireUser, unauthorized } from '@/app/lib/requireUser';
 
 export async function POST(request: NextRequest) {
   try {
@@ -55,9 +57,8 @@ export async function POST(request: NextRequest) {
 
     // Check if a user already exists with this email. Firebase Auth is the source of
     // truth for "already registered" (a users-collection lookup can miss an Auth account
-    // whose profile doc was never written). The actual family join happens client-side
-    // after the user authenticates (existing) or signs up (new) — see
-    // acceptInvitation/page.tsx + joinFamily — so this route is a pure lookup.
+    // whose profile doc was never written). POST stays a pre-auth lookup so the page can
+    // render the invite before anyone signs in; PUT below performs the actual join.
     let userExists = false;
     try {
       await adminAuth.getUserByEmail(email);
@@ -82,5 +83,65 @@ export async function POST(request: NextRequest) {
       { error: 'Failed to process invitation' },
       { status: 500 }
     );
+  }
+}
+
+// The join itself. This used to happen in the browser via joinFamily(), which
+// meant nothing checked that the caller was the person who was invited — any
+// signed-in user could call joinFamily('<any-family-id>') from the console and
+// read that family's recipes, meal plans, and grocery lists. The membership
+// write now only ever happens here, behind a verified token whose email must
+// match the invitation.
+export async function PUT(request: NextRequest) {
+  try {
+    const caller = await requireUser(request);
+    if (!caller) return unauthorized();
+
+    const { invitationToken, name } = await request.json();
+    if (!invitationToken) {
+      return NextResponse.json({ error: 'Invitation token is required' }, { status: 400 });
+    }
+
+    const matches = await adminDb
+      .collection('invitations')
+      .where('invitationToken', '==', String(invitationToken))
+      .limit(1)
+      .get();
+
+    const invitationDoc = matches.docs[0];
+    const invitation = invitationDoc?.data();
+    if (!invitation?.email || !invitation?.familyId) {
+      return NextResponse.json({ error: 'Invitation not found or has expired' }, { status: 404 });
+    }
+
+    // Missing expiresAt (legacy invites) never expires; otherwise reject if past due.
+    const expiresAtMs =
+      invitation.expiresAt?.toMillis?.() ??
+      (invitation.expiresAt ? new Date(invitation.expiresAt).getTime() : null);
+    if (expiresAtMs && expiresAtMs < Date.now()) {
+      return NextResponse.json({ error: 'This invitation has expired.' }, { status: 400 });
+    }
+
+    // The one check the client-side join never made. caller.email comes from the
+    // verified token, so it cannot be claimed — unlike users/{uid}.email.
+    const invitedEmail = String(invitation.email).trim().toLowerCase();
+    const callerEmail = String(caller.email || '').trim().toLowerCase();
+    if (!callerEmail || callerEmail !== invitedEmail) return forbidden();
+
+    const result = await joinFamilyAndConsumeInvitation({
+      userId: caller.uid,
+      email: callerEmail,
+      name,
+      targetFamilyId: String(invitation.familyId),
+      invitationId: invitationDoc.id,
+    });
+
+    return NextResponse.json({ success: true, familyId: result.familyId, profile: result.profile });
+  } catch (error) {
+    if (error instanceof InvitationError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    console.error('Join family error:', error);
+    return NextResponse.json({ error: 'Failed to join family' }, { status: 500 });
   }
 }
