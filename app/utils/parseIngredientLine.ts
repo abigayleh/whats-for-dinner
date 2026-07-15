@@ -1,5 +1,9 @@
 import { formatQuantityAsFraction } from './parseQuantity';
 
+// Canonical form is plural. A word only counts as a unit if it is listed here —
+// otherwise "2 eggs" would read "eggs" as the unit and leave the name empty — so
+// a unit missing from this list parses as part of the name ("Cloves garlic") and
+// never merges with the same ingredient measured another way.
 const UNIT_ALIASES: Record<string, string> = {
   cup: 'cups',
   cups: 'cups',
@@ -7,6 +11,7 @@ const UNIT_ALIASES: Record<string, string> = {
   tablespoons: 'tablespoons',
   tbsp: 'tablespoons',
   tbsps: 'tablespoons',
+  tbs: 'tablespoons',
   teaspoon: 'teaspoons',
   teaspoons: 'teaspoons',
   tsp: 'teaspoons',
@@ -14,12 +19,24 @@ const UNIT_ALIASES: Record<string, string> = {
   gram: 'grams',
   grams: 'grams',
   g: 'grams',
+  kg: 'kg',
+  kilogram: 'kg',
+  kilograms: 'kg',
+  mg: 'mg',
+  milligram: 'mg',
+  milligrams: 'mg',
   ml: 'ml',
   milliliter: 'ml',
   milliliters: 'ml',
   liter: 'liters',
   liters: 'liters',
   l: 'liters',
+  pint: 'pints',
+  pints: 'pints',
+  quart: 'quarts',
+  quarts: 'quarts',
+  gallon: 'gallons',
+  gallons: 'gallons',
   oz: 'oz',
   ounce: 'oz',
   ounces: 'oz',
@@ -27,6 +44,36 @@ const UNIT_ALIASES: Record<string, string> = {
   lbs: 'lbs',
   pound: 'lbs',
   pounds: 'lbs',
+  clove: 'cloves',
+  cloves: 'cloves',
+  slice: 'slices',
+  slices: 'slices',
+  can: 'cans',
+  cans: 'cans',
+  package: 'packages',
+  packages: 'packages',
+  pkg: 'packages',
+  stick: 'sticks',
+  sticks: 'sticks',
+  piece: 'pieces',
+  pieces: 'pieces',
+  sprig: 'sprigs',
+  sprigs: 'sprigs',
+  stalk: 'stalks',
+  stalks: 'stalks',
+  bunch: 'bunches',
+  bunches: 'bunches',
+  ear: 'ears',
+  ears: 'ears',
+  loaf: 'loaves',
+  loaves: 'loaves',
+  // "head" and "leaf" are deliberately absent: they begin real ingredient names
+  // ("head cheese", "leaf lettuce"), and a unit always wins here, so listing them
+  // would silently rewrite those names on the next save.
+  pinch: 'pinches',
+  pinches: 'pinches',
+  dash: 'dashes',
+  dashes: 'dashes',
   whole: 'whole',
 };
 
@@ -101,7 +148,8 @@ export function parseIngredientLine(
     const canonicalUnit = UNIT_ALIASES[firstWord.toLowerCase()];
     if (canonicalUnit) {
       measurement = canonicalUnit;
-      name = remainder.trim();
+      // "2 cloves of garlic" is the ingredient garlic, not one called "of garlic".
+      name = remainder.trim().replace(/^of\s+/i, '');
     }
   }
 

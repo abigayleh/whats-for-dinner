@@ -113,6 +113,49 @@ describe('mergeIngredientsIntoItems', () => {
     const result = mergeIngredientsIntoItems([item('milk (organic)', true)], [ingredient('bread', 1)]);
     expect(result).toEqual([item('milk (organic)', true), item('Bread (1)')]);
   });
+
+  // Recipe units beyond the metric/imperial set used to miss each other and add a
+  // second row, because only aliased units canonicalize to one spelling.
+  it('merges a countable unit written singular into a plural row', () => {
+    expect(mergeIngredientsIntoItems([item('Garlic (2 cloves)')], [ingredient('garlic', 1, 'clove')])).toEqual([
+      item('Garlic (3 cloves)'),
+    ]);
+    expect(mergeIngredientsIntoItems([item('Bacon (2 slices)')], [ingredient('bacon', 1, 'slice')])).toEqual([
+      item('Bacon (3 slices)'),
+    ]);
+    expect(mergeIngredientsIntoItems([item('Salt (2 dashes)')], [ingredient('salt', 1, 'dash')])).toEqual([
+      item('Salt (3 dashes)'),
+    ]);
+  });
+
+  // The reverse direction also has to reformat: the stored row is singular, so the
+  // merged line must not read "3 clove".
+  it('pluralizes for display when merging into a singular row', () => {
+    expect(mergeIngredientsIntoItems([item('Garlic (1 clove)')], [ingredient('garlic', 2, 'cloves')])).toEqual([
+      item('Garlic (3 cloves)'),
+    ]);
+  });
+
+  it('handles a unit whose plural is irregular', () => {
+    expect(mergeIngredientsIntoItems([], [ingredient('bread', 3, 'loaf')])).toEqual([item('Bread (3 loaves)')]);
+    expect(mergeIngredientsIntoItems([], [ingredient('bread', 1, 'loaves')])).toEqual([item('Bread (1 loaf)')]);
+    expect(mergeIngredientsIntoItems([item('Bread (1 loaf)')], [ingredient('bread', 2, 'loaves')])).toEqual([
+      item('Bread (3 loaves)'),
+    ]);
+  });
+
+  // A unit nobody aliased still has to group, even if its display stays literal.
+  it('groups an unlisted unit across both spellings', () => {
+    expect(mergeIngredientsIntoItems([item('Nori (1 sheet)')], [ingredient('nori', 2, 'sheets')])).toEqual([
+      item('Nori (3 sheet)'),
+    ]);
+  });
+
+  it('merges into a hand-typed line that uses a countable unit', () => {
+    expect(mergeIngredientsIntoItems([item('2 cloves garlic')], [ingredient('garlic', 1, 'clove')])).toEqual([
+      item('Garlic (3 cloves)'),
+    ]);
+  });
 });
 
 // Backs the editable rows in the Add to Grocery List modal: whatever the user

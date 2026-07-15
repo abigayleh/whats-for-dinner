@@ -19,6 +19,7 @@ interface ParsedGroceryLine {
   name: string;
 }
 
+// Only for plurals singularizeWord gets wrong ("loaves" -> "loave").
 const UNIT_SINGULARS: Record<string, string> = {
   cups: 'cup',
   tablespoons: 'tablespoon',
@@ -26,6 +27,7 @@ const UNIT_SINGULARS: Record<string, string> = {
   grams: 'gram',
   liters: 'liter',
   lbs: 'lb',
+  loaves: 'loaf',
 };
 
 function singularizeWord(word: string): string {
@@ -46,10 +48,12 @@ const cleanName = (name: string) => name.trim().replace(/\s+/g, ' ');
 
 const sentenceCase = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 
+const singularizeUnit = (measurement: string) => UNIT_SINGULARS[measurement] || singularizeWord(measurement);
+
 // Units are stored canonically plural, but "1/2 cups" doesn't read like a recipe —
 // anything up to a single unit displays singular.
 const displayUnit = (measurement: string, quantity: number) =>
-  quantity > 1 ? measurement : UNIT_SINGULARS[measurement] || singularizeWord(measurement);
+  quantity > 1 ? measurement : singularizeUnit(measurement);
 
 function formatGroceryLine({ quantity, measurement, name }: ParsedGroceryLine): string {
   const label = sentenceCase(cleanName(name));
@@ -109,7 +113,9 @@ export function lineToIngredient(line: string): MergeableIngredient | null {
 function itemKey(line: string): string {
   const parsed = parseLine(line);
   if (!parsed) return `text:${line.trim().toLowerCase()}`;
-  return `${normalizeName(parsed.name)}:${parsed.measurement}`;
+  // Singularized so a unit missing from UNIT_ALIASES still groups both spellings
+  // rather than silently producing a second row.
+  return `${normalizeName(parsed.name)}:${singularizeUnit(parsed.measurement)}`;
 }
 
 export function mergeIngredientsIntoItems(
