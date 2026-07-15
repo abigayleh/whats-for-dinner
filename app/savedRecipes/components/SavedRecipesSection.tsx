@@ -4,14 +4,12 @@ import { IconButton, Tooltip } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import RecipeCard from '../../../components/RecipeCard/RecipeCard';
 import RecipeCardSkeletonGrid from '../../../components/RecipeCardSkeleton/RecipeCardSkeletonGrid';
-import RecipeSaveActions from '../../../components/RecipeRating/RecipeSaveActions';
 import SortableRecipeGrid from './SortableRecipeGrid';
 import type { CustomRecipe, Recipe } from '../types';
 import type { ResolvedFolderRecipe } from '../types';
 import type { SavedRecipesSectionProps } from './types';
 import { matchesRecipeSearch } from '../../components/recipeFolders/useFolderSearch';
-import { mapCustomRecipeToRecipe } from '../utils';
-import styles from '../styles.module.scss';
+import { mapCustomRecipeToRecipe, mapFolderRecipeToRecipe } from '../utils';
 import appStyles from '../../styles.module.scss';
 
 export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionProps) {
@@ -32,9 +30,15 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
     reorderActiveFolderRecipes,
     handleFavoriteToggled,
     handleWantToTryToggled,
+    getUserRating,
   } = viewModel;
 
   const normalizedRecipeSearch = recipeSearch.trim().toLowerCase();
+
+  // Your own rating wins; the community score is the fallback. A 0 from either means unrated —
+  // passing it through would draw an empty 5-star row instead of nothing.
+  const cardRating = (recipeId: string | number, isMyRecipe?: boolean, communityScore?: number) =>
+    getUserRating(recipeId, isMyRecipe) || communityScore || undefined;
 
   const filteredFolderRecipes = activeFolder
     ? activeFolder.resolvedRecipes.filter((recipe) => matchesRecipeSearch(recipeSearch, recipe.title, recipe.ingredients))
@@ -86,14 +90,12 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                       }}
                       href={recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`}
                       isMyRecipe={Boolean(recipe.isMyRecipe)}
-                      actions={
-                        <RecipeSaveActions
-                          recipeId={recipeId}
-                          isMyRecipe={Boolean(recipe.isMyRecipe)}
-                          onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
-                          onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, recipe)}
-                        />
-                      }
+                      showRating
+                      ratingRecipeId={recipeId}
+                      userRating={cardRating(recipeId, recipe.isMyRecipe, recipe.spoonacularScore)}
+                      cookTime={recipe.readyInMinutes}
+                      onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
+                      onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, recipe)}
                     />
                   );
                 })}
@@ -119,14 +121,11 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                     }}
                     href={recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`}
                     isMyRecipe={Boolean(recipe.isMyRecipe)}
-                    actions={
-                      <RecipeSaveActions
-                        recipeId={recipe.id}
-                        isMyRecipe={Boolean(recipe.isMyRecipe)}
-                        onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
-                        onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, recipe)}
-                      />
-                    }
+                    showRating
+                    userRating={cardRating(recipe.id, recipe.isMyRecipe, recipe.spoonacularScore)}
+                    cookTime={recipe.readyInMinutes}
+                    onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
+                    onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, recipe)}
                   />
                 ))}
               </div>
@@ -148,14 +147,12 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                   }}
                   href={`/myRecipe/${recipe.recipeId || recipe.id}`}
                   isMyRecipe={true}
-                  actions={
-                    <RecipeSaveActions
-                      recipeId={String(recipe.recipeId || recipe.id)}
-                      isMyRecipe={true}
-                      onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, mapCustomRecipeToRecipe(recipe))}
-                      onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, mapCustomRecipeToRecipe(recipe))}
-                    />
-                  }
+                  showRating
+                  ratingRecipeId={String(recipe.recipeId || recipe.id)}
+                  userRating={cardRating(recipe.recipeId || recipe.id || '', true)}
+                  cookTime={recipe.cookTime ?? 0}
+                  onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, mapCustomRecipeToRecipe(recipe))}
+                  onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, mapCustomRecipeToRecipe(recipe))}
                 />
               )}
             />
@@ -176,14 +173,11 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                   }}
                   href={recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`}
                   isMyRecipe={Boolean(recipe.isMyRecipe)}
-                  actions={
-                    <RecipeSaveActions
-                      recipeId={recipe.id}
-                      isMyRecipe={Boolean(recipe.isMyRecipe)}
-                      onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
-                      onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, recipe)}
-                    />
-                  }
+                  showRating
+                  userRating={cardRating(recipe.id, recipe.isMyRecipe, recipe.spoonacularScore)}
+                  cookTime={recipe.readyInMinutes}
+                  onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
+                  onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, recipe)}
                 />
               )}
             />
@@ -204,14 +198,11 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                   }}
                   href={recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`}
                   isMyRecipe={Boolean(recipe.isMyRecipe)}
-                  actions={
-                    <RecipeSaveActions
-                      recipeId={recipe.id}
-                      isMyRecipe={Boolean(recipe.isMyRecipe)}
-                      onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
-                      onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, recipe)}
-                    />
-                  }
+                  showRating
+                  userRating={cardRating(recipe.id, recipe.isMyRecipe, recipe.spoonacularScore)}
+                  cookTime={recipe.readyInMinutes}
+                  onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
+                  onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, recipe)}
                 />
               )}
             />
@@ -236,26 +227,32 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                       image: recipe.image,
                     }}
                     href={recipe.isMyRecipe ? `/myRecipe/${recipe.recipeId}` : `/recipe/${recipe.recipeId}`}
+                    isMyRecipe={recipe.isMyRecipe}
+                    showRating
+                    ratingRecipeId={recipe.recipeId}
+                    userRating={cardRating(recipe.recipeId, recipe.isMyRecipe, recipe.spoonacularScore)}
+                    cookTime={recipe.readyInMinutes}
+                    onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, mapFolderRecipeToRecipe(recipe))}
+                    onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, mapFolderRecipeToRecipe(recipe))}
                     actions={
-                      <div className={styles.folderRecipeActions}>
-                        <Tooltip title="Remove from folder" arrow>
-                          <span>
-                            <IconButton
-                              onClick={(e) => {
-                                e.preventDefault();
-                                viewModel.handleRemoveFolderRecipe(activeFolder, recipe);
-                              }}
-                              disabled={
-                                removingFolderRecipeKey ===
-                                `${activeFolder.id}:${recipe.recipeId}:${recipe.isMyRecipe ? 'mine' : 'ext'}`
-                              }
-                              size="small"
-                            >
-                              <DeleteOutlineIcon style={{ color: 'var(--danger)' }} />
-                            </IconButton>
-                          </span>
-                        </Tooltip>
-                      </div>
+                      <Tooltip title="Remove from folder" arrow>
+                        <span>
+                          <IconButton
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              viewModel.handleRemoveFolderRecipe(activeFolder, recipe);
+                            }}
+                            disabled={
+                              removingFolderRecipeKey ===
+                              `${activeFolder.id}:${recipe.recipeId}:${recipe.isMyRecipe ? 'mine' : 'ext'}`
+                            }
+                            size="small"
+                          >
+                            <DeleteOutlineIcon style={{ color: 'var(--danger)' }} />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
                     }
                     unoptimizedImage={recipe.isMyRecipe}
                   />

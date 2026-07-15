@@ -68,13 +68,20 @@ export interface UserRecipes {
   favoriteOrder?: number;
   wantToTryOrder?: number;
   notes?: string;
+  rating?: number | null;
+  userId?: string;
 }
+
+// The signed-in user's own 0–100 ratings, keyed by `userRatingKey`. Lives beside the
+// recipes rather than on them: it's per-user data, and myRecipes holds raw recipe docs.
+export type UserRatingMap = Record<string, number>;
 
 export interface SavedRecipesCacheData {
   savedRecipes: Recipe[];
   wantToTry: Recipe[];
   myRecipes: CustomRecipe[];
   folders: FolderWithResolvedRecipes[];
+  ratings?: UserRatingMap;
 }
 
 export interface FolderRecipeRef {
@@ -98,6 +105,8 @@ export interface ResolvedFolderRecipe {
   image: string;
   isMyRecipe: boolean;
   ingredients?: string[];
+  spoonacularScore?: number;
+  readyInMinutes?: number;
 }
 
 export interface FolderWithResolvedRecipes {

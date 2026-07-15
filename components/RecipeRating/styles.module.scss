@@ -154,12 +154,14 @@
     gap: 2px;
   }
 
-  .group:first-child {
+  // Direct children only — the actions group nests a second .group inside itself, which
+  // would otherwise match :first-child and get the rating group's overflow clipping.
+  .container > .group:first-child {
     flex: 1 1 auto;
     overflow: hidden;
   }
 
-  .group:last-child {
+  .container > .group:last-child {
     flex: 0 0 auto;
     margin-left: auto;
     gap: 2px;

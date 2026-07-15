@@ -6,7 +6,15 @@ import RecipeSaveActions from './RecipeSaveActions';
 import type { RecipeRatingProps } from './types';
 import styles from './styles.module.scss';
 
-export default function RecipeRating({ recipeId, userRating, cookTime = 0, isMyRecipe = false }: RecipeRatingProps) {
+export default function RecipeRating({
+  recipeId,
+  userRating,
+  cookTime = 0,
+  isMyRecipe = false,
+  onFavoriteChange,
+  onWantToTryChange,
+  actions,
+}: RecipeRatingProps) {
   const rating = typeof userRating === 'number' ? (userRating / 100) * 5 : null;
 
   return (
@@ -20,7 +28,15 @@ export default function RecipeRating({ recipeId, userRating, cookTime = 0, isMyR
           </div>
         )}
       </div>
-      <RecipeSaveActions recipeId={recipeId} isMyRecipe={isMyRecipe} />
+      <div className={styles.group}>
+        <RecipeSaveActions
+          recipeId={recipeId}
+          isMyRecipe={isMyRecipe}
+          onFavoriteChange={onFavoriteChange}
+          onWantToTryChange={onWantToTryChange}
+        />
+        {actions}
+      </div>
     </div>
   );
 }

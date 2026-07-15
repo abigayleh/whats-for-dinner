@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../AuthContext';
 import type {
   CustomRecipe,
@@ -13,7 +13,7 @@ import type {
   UserRecipes,
 } from '../types';
 import type { SavedRecipesHookResult } from './types';
-import { mapCustomRecipeToRecipe } from '../utils';
+import { buildUserRatingMap, mapCustomRecipeToRecipe, mapFolderRecipeToRecipe, userRatingKey } from '../utils';
 import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
 import type { FolderSortOption } from '../../components/recipeFolders/types';
 import { useFolderSearch } from '../../components/recipeFolders/useFolderSearch';
@@ -54,6 +54,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const [wantToTry, setWantToTry] = useState<Recipe[]>([]);
   const [myRecipes, setMyRecipes] = useState<CustomRecipe[]>([]);
   const [folders, setFolders] = useState<FolderWithResolvedRecipes[]>([]);
+  const [userRecipeDocs, setUserRecipeDocs] = useState<UserRecipes[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingRecipeId, setDeletingRecipeId] = useState<string | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -158,13 +159,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     folders.forEach((folder) => {
       const folderKey = `folder:${folder.id || folder.name}`;
       folder.resolvedRecipes.forEach((recipe) => {
-        track(`${recipe.recipeId}:${Boolean(recipe.isMyRecipe)}`, {
-          id: recipe.recipeId,
-          title: recipe.title,
-          image: recipe.image,
-          isMyRecipe: recipe.isMyRecipe,
-          ingredients: recipe.ingredients,
-        }, folderKey);
+        track(`${recipe.recipeId}:${Boolean(recipe.isMyRecipe)}`, mapFolderRecipeToRecipe(recipe), folderKey);
       });
     });
 
@@ -290,6 +285,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
           (a, b) => (a.order ?? Infinity) - (b.order ?? Infinity)
         );
         setMyRecipes(sortedCustomRecipeData);
+        setUserRecipeDocs(safeUserRecipeData as UserRecipes[]);
 
         const favoriteRecipeRefs = safeUserRecipeData
           .filter((d: UserRecipes) => d.favorite)
@@ -353,13 +349,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
               const myRecipe = myRecipeMap.get(ref.recipeId);
               if (!myRecipe) return null;
               return {
-                id: String(myRecipe.recipeId || myRecipe.id || ''),
-                title: myRecipe.name,
-                image: myRecipe.imageUrl || '',
-                spoonacularScore: 0,
-                readyInMinutes: 0,
-                isMyRecipe: true,
-                ingredients: (myRecipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
+                ...mapCustomRecipeToRecipe(myRecipe),
                 docId: ref.docId,
                 favoriteOrder: ref.order,
                 notes: ref.notes,
@@ -393,13 +383,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
               const myRecipe = myRecipeMap.get(ref.recipeId);
               if (!myRecipe) return null;
               return {
-                id: String(myRecipe.recipeId || myRecipe.id || ''),
-                title: myRecipe.name,
-                image: myRecipe.imageUrl || '',
-                spoonacularScore: 0,
-                readyInMinutes: 0,
-                isMyRecipe: true,
-                ingredients: (myRecipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
+                ...mapCustomRecipeToRecipe(myRecipe),
                 docId: ref.docId,
                 wantToTryOrder: ref.order,
                 notes: ref.notes,
@@ -440,6 +424,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
                     image: myRecipe.imageUrl || '',
                     isMyRecipe: true,
                     ingredients: (myRecipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
+                    readyInMinutes: myRecipe.cookTime ?? 0,
                   } as ResolvedFolderRecipe;
                 }
 
@@ -454,6 +439,8 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
                   image: spoonRecipe.image,
                   isMyRecipe: false,
                   ingredients: getSpoonacularIngredientNames(spoonRecipe),
+                  spoonacularScore: spoonRecipe.spoonacularScore,
+                  readyInMinutes: spoonRecipe.readyInMinutes,
                 } as ResolvedFolderRecipe;
               })
               .filter((recipe): recipe is ResolvedFolderRecipe => recipe !== null);
@@ -529,15 +516,8 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     );
     if (!matchingRecipe) return;
 
-    const mappedRecipe: Recipe = {
-      id: normalizedRecipeId,
-      title: matchingRecipe.name,
-      image: matchingRecipe.imageUrl || '',
-      spoonacularScore: 0,
-      readyInMinutes: 0,
-      isMyRecipe: true,
-      ingredients: (matchingRecipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
-    };
+    // Keep the id the caller resolved, per the stored-id rule in the folder resolve below.
+    const mappedRecipe: Recipe = { ...mapCustomRecipeToRecipe(matchingRecipe), id: normalizedRecipeId };
 
     const wasFavorite = savedRecipes.some(
       (recipe) => String(recipe.id) === normalizedRecipeId && Boolean(recipe.isMyRecipe)
@@ -924,11 +904,19 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     }
   };
 
+  // Derived, not stored: the fetch runs once on mount and `user` can still be null then,
+  // which would resolve every rating as a family member's instead of your own.
+  const ratings = useMemo(() => buildUserRatingMap(userRecipeDocs, user?.uid), [userRecipeDocs, user?.uid]);
+
+  const getUserRating = (recipeId: string | number, isMyRecipe?: boolean) =>
+    ratings[userRatingKey(recipeId, isMyRecipe)];
+
   return {
     savedRecipes,
     wantToTry,
     myRecipes,
     folders,
+    getUserRating,
     loading,
     deletingRecipeId,
     isDeleteOpen,

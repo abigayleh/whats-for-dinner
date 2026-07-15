@@ -78,6 +78,8 @@ export interface SavedRecipesHookActions {
   reorderFavoritesList: (nextOrder: Recipe[]) => Promise<void>;
   reorderWantToTryList: (nextOrder: Recipe[]) => Promise<void>;
   reorderActiveFolderRecipes: (nextOrder: ResolvedFolderRecipe[]) => Promise<void>;
+  // Your saved 0–100 rating for a recipe, or undefined if you haven't rated it.
+  getUserRating: (recipeId: string | number, isMyRecipe?: boolean) => number | undefined;
 }
 
 export interface SavedRecipesHookResult extends SavedRecipesHookState, SavedRecipesHookActions {}
