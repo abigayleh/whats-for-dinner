@@ -1,0 +1,89 @@
+// IngredientLinesEditor and StepsEditor render the same drag-to-reorder row:
+// handle, marker, auto-growing textarea, icon button. Only the marker differs
+// (bullet vs. number), so everything else is defined once here.
+
+@mixin list {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-alt);
+  padding: 4px 10px;
+}
+
+@mixin row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+
+  & + & {
+    border-top: 1px solid var(--line);
+  }
+}
+
+@mixin drag-handle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  padding-top: 8px;
+  border: none;
+  background: none;
+  color: var(--muted-soft);
+  cursor: grab;
+  touch-action: none;
+
+  &:hover {
+    color: var(--muted);
+  }
+}
+
+@mixin textarea {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 8px 0;
+  font: inherit;
+  line-height: 1.5;
+  color: var(--text);
+  resize: none;
+  overflow: hidden;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+@mixin textarea-header {
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--text);
+}
+
+@mixin error {
+  display: block;
+  padding-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+// 30x30 square affordance — not one of the pills in _buttons.scss.
+@mixin icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0;
+
+  &:hover {
+    background: var(--mint-bg);
+    border-color: var(--brand);
+  }
+}

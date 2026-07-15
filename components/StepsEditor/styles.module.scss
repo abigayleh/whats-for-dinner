@@ -1,3 +1,5 @@
+@use '../../app/styles/lineEditor' as editor;
+
 .stepsEditor {
   display: flex;
   flex-direction: column;
@@ -5,21 +7,11 @@
 }
 
 .stepsList {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-alt);
-  padding: 4px 10px;
+  @include editor.list;
 }
 
 .stepRow {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 8px 0;
-
-  & + & {
-    border-top: 1px solid var(--line);
-  }
+  @include editor.row;
 }
 
 .stepRowIndented {
@@ -31,21 +23,7 @@
 }
 
 .dragHandle {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  padding-top: 8px;
-  border: none;
-  background: none;
-  color: var(--muted-soft);
-  cursor: grab;
-  touch-action: none;
-
-  &:hover {
-    color: var(--muted);
-  }
+  @include editor.drag-handle;
 }
 
 .stepNumber {
@@ -64,25 +42,11 @@
 }
 
 .stepTextarea {
-  width: 100%;
-  border: none;
-  background: transparent;
-  padding: 8px 0;
-  font: inherit;
-  line-height: 1.5;
-  color: var(--text);
-  resize: none;
-  overflow: hidden;
-
-  &:focus {
-    outline: none;
-  }
+  @include editor.textarea;
 }
 
 .stepTextareaHeader {
-  font-weight: 700;
-  font-size: 20px;
-  color: var(--text);
+  @include editor.textarea-header;
 }
 
 .stepTextareaError {
@@ -90,11 +54,7 @@
 }
 
 .stepError {
-  display: block;
-  padding-bottom: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--danger);
+  @include editor.error;
 }
 
 .stepImagePreview {
@@ -133,22 +93,7 @@
 }
 
 .stepIconButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: #fff;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 0;
-
-  &:hover {
-    background: var(--mint-bg);
-    border-color: var(--brand);
-  }
+  @include editor.icon-button;
 }
 
 .symbolsFooter {
