@@ -1,0 +1,44 @@
+// The design's −/+ number stepper: recipe detail's servings, and Add Recipe's.
+// $size varies because the detail page shows a larger value than the form does.
+
+@mixin control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@mixin button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: var(--brand);
+  color: #fff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+
+  &:hover {
+    background: var(--brand-strong);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+}
+
+@mixin value($size: 26px, $min-width: 28px) {
+  min-width: $min-width;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: $size;
+  color: var(--text-strong);
+}

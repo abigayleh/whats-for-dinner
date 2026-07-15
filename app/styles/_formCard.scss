@@ -1,0 +1,97 @@
+@use 'buttons' as btn;
+
+// The design's form card — Add Recipe's sections and the edit modal's columns.
+//
+// The field selectors are deliberately scoped to direct children: both cards
+// host IngredientLinesEditor/StepsEditor, whose rows style their own textareas
+// and icon buttons via single classes. An unscoped `textarea` here would be
+// `.card textarea` (0,1,1) and outrank `.lineTextarea` (0,1,0), repainting the
+// editor's borderless rows as bordered fields.
+
+@mixin form-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+  padding: 24px 26px;
+
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--brand-strong);
+    margin: 0;
+  }
+
+  > input,
+  > textarea,
+  > select {
+    @include btn.form-field;
+  }
+
+  > textarea {
+    min-height: 100px;
+  }
+}
+
+// A field's caption. Kept a class rather than a `label` rule inside form-card,
+// so it can't outrank labels that are styled as something else entirely (the
+// dashed file-drop target being one).
+@mixin field-label {
+  font-weight: 800;
+  font-size: 13.5px;
+  color: var(--text-label);
+}
+
+@mixin add-section-button {
+  @include btn.mint-pill;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+// For a file input whose <label> supplies the visuals. `display: none` would
+// look identical but drops the input out of the tab order and the a11y tree —
+// this keeps it focusable, so the label needs a :focus-within ring to match.
+@mixin visually-hidden-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Thumbnail of the chosen cover photo, under the file picker.
+@mixin image-preview {
+  margin-top: 6px;
+
+  img {
+    max-width: 100%;
+    max-height: 320px;
+    border-radius: 12px;
+  }
+}
+
+@mixin card-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+// The "2 added" / "3 steps" counter sitting opposite a card's heading.
+@mixin card-header-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted-soft);
+}

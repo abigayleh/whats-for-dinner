@@ -1,6 +1,25 @@
 @use '../../styles/recipeDetail' as detail;
+@use '../../styles/recipeRows' as rows;
 
 @include detail.recipe-detail-shell;
+
+.ingredientsList {
+  @include rows.list;
+}
+
+.ingredientRow {
+  @include rows.ingredient-row;
+}
+
+.ingredientCheck {
+  @include rows.check-box;
+}
+
+// Spoonacular gives one pre-joined "2 tbsp soy sauce" string per ingredient, so
+// these rows have no separate amount column like /myRecipe/[id]'s do.
+.ingredientName {
+  @include rows.name;
+}
 
 .hero {
   display: flex;

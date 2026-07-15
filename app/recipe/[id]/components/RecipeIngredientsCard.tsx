@@ -1,5 +1,4 @@
 import React from 'react';
-import { Checkbox } from '@mui/material';
 import AddToGroceryListButton from '../../../components/AddToGroceryList/AddToGroceryListButton';
 import type { Ingredient, Recipe } from '../types';
 import styles from '../styles.module.scss';
@@ -27,7 +26,7 @@ export default function RecipeIngredientsCard({
   return (
     <div className={styles.ingredientsCard}>
       <div className={styles.servingsRow}>
-        <h2 className={styles.sectionTitle}>Number of servings</h2>
+        <h2 className={styles.servingsLabel}>Number of servings</h2>
         <div className={styles.servingsControl}>
           <button className={styles.servingsBtn} onClick={() => onAdjustServings(-1)} aria-label="Decrease servings">
             −
@@ -39,6 +38,7 @@ export default function RecipeIngredientsCard({
         </div>
       </div>
 
+      <div className={styles.cardDivider} />
       <div className={styles.ingredientsHeaderRow}>
         <h2 className={styles.sectionTitle}>Ingredients</h2>
         <AddToGroceryListButton
@@ -47,11 +47,11 @@ export default function RecipeIngredientsCard({
           currentServings={currentServings}
         />
       </div>
-      <ul>
+      <ul className={styles.ingredientsList}>
         {recipe.extendedIngredients.map((ingredient: Ingredient) => (
-          <li key={ingredient.id}>
-            <Checkbox color="primary" />
-            {getAdjustedAmount(ingredient)}
+          <li key={ingredient.id} className={styles.ingredientRow}>
+            <span className={styles.ingredientCheck} aria-hidden="true" />
+            <span className={styles.ingredientName}>{getAdjustedAmount(ingredient)}</span>
           </li>
         ))}
       </ul>

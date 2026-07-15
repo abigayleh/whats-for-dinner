@@ -1,7 +1,6 @@
 "use client";
 
 import Image from 'next/image';
-import Link from 'next/link';
 import React, { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form'
@@ -11,6 +10,7 @@ import { useStepsEditor } from '../hooks/useStepsEditor';
 import { useIngredientLinesEditor, hydrateIngredientLines } from '../hooks/useIngredientLinesEditor';
 import StepsEditor from '../../components/StepsEditor/StepsEditor';
 import IngredientLinesEditor from '../../components/IngredientLinesEditor/IngredientLinesEditor';
+import BackButton from '../../components/BackButton/BackButton';
 import styles from './styles.module.scss';
 import { authedFetch } from '../utils/authedFetch';
 
@@ -38,6 +38,16 @@ export default function RecipePage() {
   const stepsEditor = useStepsEditor();
   const ingredientsEditor = useIngredientLinesEditor();
   const imageFiles = watch("image");
+  const servings = watch('servings');
+
+  // Section headers share the editors' line lists but aren't ingredients/steps themselves.
+  const ingredientCount = ingredientsEditor.lines.filter((line) => !line.isHeader).length;
+  const stepCount = stepsEditor.steps.filter((step) => !step.isHeader).length;
+
+  const adjustServings = (delta: number) => {
+    const current = Number.isFinite(servings) ? Number(servings) : 2;
+    setValue('servings', Math.max(1, current + delta));
+  };
 
   useEffect(() => {
     if (imageFiles && imageFiles.length > 0) {
@@ -316,80 +326,124 @@ export default function RecipePage() {
   }
  
   return (
-    <div>
-      <div className={styles.pageContainer}>
-        <div className={styles.headerRow}>
-          <Link href="/savedRecipes" className={styles.backButton}>Back</Link>
-          <h1>Add Recipe</h1>
-          <div className={styles.headerSpacer} aria-hidden="true" />
-        </div>
-        <form className={styles.formContainer} onSubmit={handleSubmit(onSubmit)}>
-          <div className={styles.container}>
-            <div className={styles.importPanel}>
-              <h2>Quick Import</h2>
-              <div className={styles.inputBox}>
-                <input
-                  type="url"
-                  placeholder="Paste recipe URL"
-                  value={importUrl}
-                  onChange={(event) => setImportUrl(event.target.value)}
-                />
-                <button type="button" onClick={handleImportFromLink} disabled={isImporting}>
-                  {isImporting ? 'Importing...' : 'Import from Link'}
+    <div className={styles.pageContainer}>
+      <div className={styles.headerBack}>
+        <BackButton fallbackHref="/savedRecipes" />
+      </div>
+
+      <header className={styles.pageHeader}>
+        <p className={styles.eyebrow}>New recipe</p>
+        <h1>Add a Recipe</h1>
+        <p className={styles.subtitle}>Start from a link, or fill it in yourself. One step at a time.</p>
+      </header>
+
+      <form className={styles.formContainer} onSubmit={handleSubmit(onSubmit)}>
+        <section className={styles.importPanel}>
+          <div className={styles.importTitleRow}>
+            <h2>Quick import</h2>
+            <span className={styles.optionalBadge}>optional</span>
+          </div>
+          <p className={styles.importHelper}>
+            Paste a recipe URL and we&apos;ll fill in the ingredients and steps for you. This replaces anything
+            you&apos;ve already entered.
+          </p>
+          <div className={styles.importRow}>
+            <input
+              type="url"
+              className={styles.importInput}
+              placeholder="https://..."
+              value={importUrl}
+              onChange={(event) => setImportUrl(event.target.value)}
+            />
+            <button type="button" className={styles.importButton} onClick={handleImportFromLink} disabled={isImporting}>
+              {isImporting ? 'Importing...' : 'Import'}
+            </button>
+          </div>
+          <p className={styles.scanLine}>
+            or{' '}
+            <label className={styles.scanLink}>
+              scan a recipe photo
+              <input type="file" accept="image/*" onChange={handleImportFromPhoto} disabled={isImporting} />
+            </label>
+          </p>
+          {importStatus ? <p className={styles.importStatus}>{importStatus}</p> : null}
+          {importError ? <p className={styles.importError}>{importError}</p> : null}
+        </section>
+
+        <section className={styles.card}>
+          <h2>The basics</h2>
+          <label className={styles.fieldLabel} htmlFor="recipe-title">Recipe title</label>
+          <input id="recipe-title" type="text" placeholder="e.g. Grandma's Sunday roast" {...register('title')} />
+          <div className={styles.basicsRow}>
+            <div className={styles.basicsField}>
+              <span className={styles.fieldLabel}>Servings</span>
+              <div className={styles.servingsControl}>
+                <button
+                  type="button"
+                  className={styles.servingsBtn}
+                  onClick={() => adjustServings(-1)}
+                  aria-label="Decrease servings"
+                >
+                  −
+                </button>
+                <span className={styles.servingsValue}>{servings}</span>
+                <button
+                  type="button"
+                  className={styles.servingsBtn}
+                  onClick={() => adjustServings(1)}
+                  aria-label="Increase servings"
+                >
+                  +
                 </button>
               </div>
-              <div className={styles.importRow}>
-                <label htmlFor="recipe-photo-import">Or upload a recipe photo to scan:</label>
-                <input
-                  id="recipe-photo-import"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImportFromPhoto}
-                  disabled={isImporting}
-                />
             </div>
-              <p className={styles.importHelper}>Imported data will replace current ingredients and instructions.</p>
-              {importStatus ? <p className={styles.importStatus}>{importStatus}</p> : null}
-              {importError ? <p className={styles.importError}>{importError}</p> : null}
+            <div className={styles.basicsPhoto}>
+              <span className={styles.fieldLabel}>Cover photo</span>
+              <label className={styles.fileDrop}>
+                Choose an image...
+                <input type="file" accept="image/*" {...register('image')} />
+              </label>
             </div>
-            <input type="text" placeholder="Recipe Title" {...register("title")} />
-            <label htmlFor="recipe-servings">Number of servings</label>
-            <input
-              id="recipe-servings"
-              type="number"
-              min={1}
-              step={1}
-              placeholder="Servings"
-              {...register('servings', { valueAsNumber: true, min: 1 })}
-            />
-            <input type="file" accept="image/*" {...register("image")} />
-            {imagePreview && (
-              <div className={styles.preview}>
-                <Image src={imagePreview} alt="Recipe preview" width={300} height={300} unoptimized />
-              </div>
-            )}
           </div>
-          <div className={styles.container}>
-            <div className={styles.sectionHeaderRow}>
-              <h2>Ingredients:</h2>
+          {imagePreview && (
+            <div className={styles.preview}>
+              <Image src={imagePreview} alt="Recipe preview" width={300} height={300} unoptimized />
+            </div>
+          )}
+        </section>
+
+        <section className={styles.card}>
+          <div className={styles.sectionHeaderRow}>
+            <h2>Ingredients</h2>
+            <div className={styles.sectionHeaderMeta}>
+              <span className={styles.countLabel}>{ingredientCount} added</span>
               <button type="button" className={styles.addSectionButton} onClick={ingredientsEditor.addSectionHeader}>
                 + Add Section
               </button>
             </div>
-            <IngredientLinesEditor editor={ingredientsEditor} />
-            <div className={styles.sectionHeaderRow}>
-              <h2>Instructions:</h2>
+          </div>
+          <IngredientLinesEditor editor={ingredientsEditor} />
+        </section>
+
+        <section className={styles.card}>
+          <div className={styles.sectionHeaderRow}>
+            <h2>Instructions</h2>
+            <div className={styles.sectionHeaderMeta}>
+              <span className={styles.countLabel}>{stepCount === 1 ? '1 step' : `${stepCount} steps`}</span>
               <button type="button" className={styles.addSectionButton} onClick={stepsEditor.addSectionHeader}>
                 + Add Section
               </button>
             </div>
-            <StepsEditor editor={stepsEditor} />
           </div>
+          <StepsEditor editor={stepsEditor} />
+        </section>
+
+        <div className={styles.saveRow}>
           <button className={styles.saveButton} type="submit" disabled={isSaving}>
             {isSaving ? 'Saving Recipe...' : 'Save Recipe'}
           </button>
-        </form>
-      </div>
+        </div>
+      </form>
     </div>
   );
 }

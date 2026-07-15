@@ -1,7 +1,7 @@
 "use client";
 
 import Image from 'next/image';
-import { Checkbox, Tooltip } from '@mui/material';
+import { Tooltip } from '@mui/material';
 import { useState } from 'react';
 import BackButton from '../../../../components/BackButton/BackButton';
 import RecipeNotes from '../../../../components/RecipeNotes/RecipeNotes';
@@ -81,7 +81,7 @@ export default function RecipeDetails({ recipe, onEdit, onDelete, onConvertIngre
           </div>
           <div className={styles.ingredientsCard}>
             <div className={styles.servingsRow}>
-              <h2 className={styles.sectionTitle}>Number of servings</h2>
+              <h2 className={styles.servingsLabel}>Number of servings</h2>
               <div className={styles.servingsControl}>
                 <button 
                   className={styles.servingsBtn} 
@@ -100,6 +100,7 @@ export default function RecipeDetails({ recipe, onEdit, onDelete, onConvertIngre
                 </button>
               </div>
             </div>
+            <div className={styles.cardDivider} />
             <div className={styles.ingredientsHeaderRow}>
               <h2 className={styles.sectionTitle}>Ingredients</h2>
               <div className={styles.ingredientsHeaderActions}>
@@ -118,28 +119,31 @@ export default function RecipeDetails({ recipe, onEdit, onDelete, onConvertIngre
             {groupIngredientsBySections(recipe.ingredients || [], recipe.ingredientSections).map((section, sectionIndex) => (
               <div key={`${section.title}-${sectionIndex}`} className={section.title ? styles.sectionedGroup : undefined}>
                 {section.title && <h3 className={styles.sectionHeaderLabel}>{section.title}</h3>}
-                <ul className={section.title ? styles.indentedList : undefined}>
+                <ul className={`${styles.ingredientsList} ${section.title ? styles.indentedList : ''}`}>
                   {section.items.map(({ ingredient, index }) => {
                     const adjustedQuantity = getAdjustedQuantity(ingredient.quantity, ingredient.measurement);
                     const isConvertible = getUnitType(ingredient.measurement) !== 'count';
 
                     return (
-                      <li key={`${ingredient.name}-${index}`}>
-                        <Checkbox color="primary" />
-                        {isConvertible ? (
-                          <Tooltip title="Click to convert" arrow>
-                            <button
-                              type="button"
-                              className={styles.ingredientQuantity}
-                              onClick={() => setConvertingIndex(index)}
-                            >
-                              {formatQuantityAsFraction(adjustedQuantity, ingredient.measurement)}
-                            </button>
-                          </Tooltip>
-                        ) : (
-                          formatQuantityAsFraction(adjustedQuantity, ingredient.measurement)
-                        )}{' '}
-                        {ingredient.measurement} {ingredient.name}
+                      <li key={`${ingredient.name}-${index}`} className={styles.ingredientRow}>
+                        <span className={styles.ingredientCheck} aria-hidden="true" />
+                        <span className={styles.ingredientAmount}>
+                          {isConvertible ? (
+                            <Tooltip title="Click to convert" arrow>
+                              <button
+                                type="button"
+                                className={styles.ingredientQuantity}
+                                onClick={() => setConvertingIndex(index)}
+                              >
+                                {formatQuantityAsFraction(adjustedQuantity, ingredient.measurement)}
+                              </button>
+                            </Tooltip>
+                          ) : (
+                            formatQuantityAsFraction(adjustedQuantity, ingredient.measurement)
+                          )}{' '}
+                          {ingredient.measurement}
+                        </span>
+                        <span className={styles.ingredientName}>{ingredient.name}</span>
                       </li>
                     );
                   })}
@@ -156,13 +160,16 @@ export default function RecipeDetails({ recipe, onEdit, onDelete, onConvertIngre
               {section.title && <h3 className={styles.sectionHeaderLabel}>{section.title}</h3>}
               <ol className={`${styles.stepsList} ${section.title ? styles.indentedList : ''}`}>
                 {section.steps.map((step, index) => (
-                  <li key={`${step.text}-${index}`}>
-                    {step.text}
-                    {step.imageUrl && (
-                      <div className={styles.stepImage}>
-                        <Image src={step.imageUrl} alt="" width={220} height={160} unoptimized />
-                      </div>
-                    )}
+                  <li key={`${step.text}-${index}`} className={styles.stepRow}>
+                    <span className={styles.stepBadge}>{index + 1}</span>
+                    <div className={styles.stepBody}>
+                      {step.text}
+                      {step.imageUrl && (
+                        <div className={styles.stepImage}>
+                          <Image src={step.imageUrl} alt="" width={220} height={160} unoptimized />
+                        </div>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ol>

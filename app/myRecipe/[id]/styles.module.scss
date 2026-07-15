@@ -1,6 +1,8 @@
 @use '../../styles/recipeDetail' as detail;
 @use '../../styles/buttons' as btn;
 @use '../../styles/modal' as modal;
+@use '../../styles/formCard' as card;
+@use '../../styles/recipeRows' as rows;
 
 @include detail.recipe-detail-shell;
 
@@ -33,26 +35,35 @@
 
 .ingredientsList,
 .stepsList {
-  list-style-type: decimal;
-  list-style-position: outside;
-  margin: 0;
-  padding-left: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-
-  li {
-    color: var(--text);
-    font-weight: 500;
-    line-height: 1.6;
-    margin: 0;
-    padding-left: 6px;
-  }
+  @include rows.list;
 }
 
-.stepsList li::marker {
-  color: var(--accent);
-  font-weight: 800;
+.ingredientRow {
+  @include rows.ingredient-row;
+}
+
+.ingredientCheck {
+  @include rows.check-box;
+}
+
+.ingredientAmount {
+  @include rows.amount;
+}
+
+.ingredientName {
+  @include rows.name;
+}
+
+.stepRow {
+  @include rows.step-row;
+}
+
+.stepBadge {
+  @include rows.step-badge;
+}
+
+.stepBody {
+  @include rows.step-body;
 }
 
 .sectionedGroup + .sectionedGroup {
@@ -119,80 +130,19 @@
 }
 
 .editContainer {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  background: var(--surface);
-  border-radius: 18px;
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-card);
-  padding: 24px 26px;
+  @include card.form-card;
+}
 
-  h3 {
-    font-family: var(--font-display);
-    font-size: 21px;
-    font-weight: 700;
-    color: var(--brand-strong);
-    margin: 0;
-  }
+.sectionHeaderRow {
+  @include card.card-header-row;
+}
 
-  .sectionHeaderRow {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 6px;
-
-    h3 {
-      margin: 0;
-    }
-  }
-
-  .addSectionButton {
-    @include btn.mint-pill;
-    flex-shrink: 0;
-    padding: 6px 12px;
-    font-size: 13px;
-  }
-
-  ul {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 0;
-    padding-left: 18px;
-  }
-
-  li {
-    line-height: 1.35;
-  }
-
-  input,
-  textarea,
-  select {
-    @include btn.form-field;
-  }
-
-  textarea {
-    min-height: 100px;
-  }
-
-  button {
-    @include btn.mint-pill;
-    border-radius: 12px;
-    padding: 11px 20px;
-  }
+.addSectionButton {
+  @include card.add-section-button;
 }
 
 .editPreview {
-  margin-top: 6px;
-
-  img {
-    max-width: 100%;
-    max-height: 320px;
-    border-radius: 12px;
-  }
+  @include card.image-preview;
 }
 
 .editModalActions {

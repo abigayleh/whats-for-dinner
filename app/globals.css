@@ -14,6 +14,10 @@
   --surface-mint: #f3f7f2;
   --line: #eee1cc;
   --line-input: #e6d9c1;
+  --line-soft: #efe6d4;
+  --line-check: #c9c2b0;
+  --line-badge: #e7cbb6;
+  --line-dashed: #d8c8a8;
 
   /* Brand green */
   --brand: #1f5c47;
@@ -22,6 +26,14 @@
   --mint-bg: #e9f3ec;
   --mint-line: #cfe5d7;
   --mint-hover: #dcedde;
+
+  /* Quick-import panel: a mint card with its own field/badge/text greens */
+  --mint-panel-line: #dcebe0;
+  --mint-panel-field: #cfe0d6;
+  --mint-badge-bg: #e2efe6;
+  --mint-badge-text: #7a9384;
+  --mint-helper: #6f8375;
+  --mint-muted: #8a9b8e;
 
   /* Terracotta accent */
   --accent: #c96a3a;
@@ -33,6 +45,8 @@
   --muted: #6f6d5f;
   --muted-soft: #9a9683;
   --placeholder: #a9a48f;
+  --text-label: #4a4a40;
+  --file-drop-text: #8a8674;
 
   /* Danger */
   --danger: #c0463f;
@@ -50,6 +64,7 @@
   /* Elevation */
   --shadow: 0 14px 34px -22px rgba(60, 50, 30, 0.4);
   --shadow-card: var(--shadow);
+  --shadow-hero: 0 18px 40px -22px rgba(60, 50, 30, 0.5);
   --shadow-lift: 0 26px 48px -26px rgba(60, 50, 30, 0.6);
   --shadow-modal: 0 24px 42px rgba(60, 50, 30, 0.2);
 }
