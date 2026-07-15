@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../AuthContext';
-import { useRecipeEditForm } from '../../../hooks/useRecipeEditForm';
+import { useRecipeForm } from '../../../hooks/useRecipeForm';
 import type { Recipe } from '../types';
 
 function stripHtmlTags(html: string): string {
@@ -35,19 +35,14 @@ export function useForkRecipe(recipe: Recipe | null) {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const {
-    resetForm,
-    handleEditImageChange,
-    stepsEditor,
-    ingredientsEditor,
-    editForm,
-  } = useRecipeEditForm();
+  const { form, resetForm, buildPayload } = useRecipeForm();
 
   const openEditModal = () => {
     if (!recipe) return;
 
     resetForm({
       title: recipe.title,
+      servings: recipe.servings,
       imageUrl: recipe.image,
       ingredients: (recipe.extendedIngredients || []).map((ingredient) => {
         const original = ingredient.original || '';
@@ -71,22 +66,11 @@ export function useForkRecipe(recipe: Recipe | null) {
   const handleSaveFork = async () => {
     if (!recipe) return;
 
-    const ingredientsResult = ingredientsEditor.validateAndParse();
-    if ('errors' in ingredientsResult) return;
-
-    const stepsResult = stepsEditor.validateSteps();
-    if ('errors' in stepsResult) return;
+    const payload = buildPayload();
+    if (!payload) return;
 
     setIsSaving(true);
     try {
-      const payload = {
-        name: editForm.editTitle.trim(),
-        imageUrl: editForm.editImageUrl,
-        ingredients: ingredientsResult.ingredients,
-        ingredientSections: ingredientsResult.sections,
-        steps: stepsResult.steps,
-      };
-
       const { recipeId } = await convertSpoonacularToMyRecipe(recipe.id, payload);
       setIsEditOpen(false);
       router.push(`/myRecipe/${recipeId}`);
@@ -103,10 +87,7 @@ export function useForkRecipe(recipe: Recipe | null) {
     isSaving,
     openEditModal,
     closeEditModal,
-    handleEditImageChange,
-    stepsEditor,
-    ingredientsEditor,
     handleSaveFork,
-    editForm,
+    form,
   };
 }

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { Tooltip } from '@mui/material';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import BackButton from '../../../../components/BackButton/BackButton';
 import RecipeNotes from '../../../../components/RecipeNotes/RecipeNotes';
 import AddToGroceryListButton from '../../../components/AddToGroceryList/AddToGroceryListButton';
@@ -17,6 +17,12 @@ import styles from '../styles.module.scss';
 export default function RecipeDetails({ recipe, onEdit, onDelete, onConvertIngredient, onConvertAll }: RecipeDetailsProps) {
   const [currentServings, setCurrentServings] = useState(recipe.servings || 2);
   const [convertingIndex, setConvertingIndex] = useState<number | null>(null);
+
+  // The edit modal can change the base servings — resync, or every quantity below
+  // would scale off the old base.
+  useEffect(() => {
+    setCurrentServings(recipe.servings || 2);
+  }, [recipe.servings]);
 
   const adjustServings = (delta: number) => {
     setCurrentServings((prev) => Math.max(1, prev + delta));

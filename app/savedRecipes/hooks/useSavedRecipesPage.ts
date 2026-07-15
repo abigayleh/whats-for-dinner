@@ -15,7 +15,7 @@ import type {
 import { normalizeSteps } from '../types';
 import type { SavedRecipesHookResult } from './types';
 import { mapCustomRecipeToRecipe } from '../utils';
-import { useRecipeEditForm } from '../../hooks/useRecipeEditForm';
+import { useRecipeForm } from '../../hooks/useRecipeForm';
 import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
 import type { FolderSortOption } from '../../components/recipeFolders/types';
 import { useFolderSearch } from '../../components/recipeFolders/useFolderSearch';
@@ -82,13 +82,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const [folderSort, setFolderSort] = useState<FolderSortOption>('custom');
 
   const [editRecipeId, setEditRecipeId] = useState('');
-  const {
-    resetForm,
-    handleEditImageChange,
-    stepsEditor,
-    ingredientsEditor,
-    editForm: { editTitle, setEditTitle, editImageUrl },
-  } = useRecipeEditForm();
+  const { form, resetForm, buildPayload } = useRecipeForm();
 
   const visibleFolders = useFolderSearch({
     folders,
@@ -593,6 +587,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     setEditRecipeId(currentRecipeId);
     resetForm({
       title: recipe.name,
+      servings: recipe.servings,
       imageUrl: recipe.imageUrl,
       ingredients: Array.isArray(recipe.ingredients) ? recipe.ingredients : [],
       ingredientSections: recipe.ingredientSections,
@@ -609,22 +604,11 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const handleSaveEdit = async () => {
     if (!editRecipeId) return;
 
-    const ingredientsResult = ingredientsEditor.validateAndParse();
-    if ('errors' in ingredientsResult) return;
-
-    const stepsResult = stepsEditor.validateSteps();
-    if ('errors' in stepsResult) return;
+    const payload = buildPayload();
+    if (!payload) return;
 
     setIsSavingEdit(true);
     try {
-      const payload = {
-        name: editTitle.trim(),
-        imageUrl: editImageUrl,
-        ingredients: ingredientsResult.ingredients,
-        ingredientSections: ingredientsResult.sections,
-        steps: stepsResult.steps,
-      };
-
       await updateMyRecipe(editRecipeId, payload);
 
       const updatedSavedRecipes = savedRecipes.map((recipe) =>
@@ -1042,10 +1026,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     setRecipeSearch,
     folderSort,
     editRecipeId,
-    editTitle,
-    editImageUrl,
-    stepsEditor,
-    ingredientsEditor,
+    form,
     visibleFolders,
     singleSelectionKey,
     activeFolder,
@@ -1055,8 +1036,6 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     setIsCreateFolderOpen,
     openEditModal,
     closeEditModal,
-    handleEditImageChange,
-    setEditTitle,
     handleSaveEdit,
     openDeleteModal,
     closeDeleteModal,

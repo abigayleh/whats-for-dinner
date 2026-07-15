@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../AuthContext';
 import type { CustomRecipe } from '../../../savedRecipes/types';
 import { normalizeSteps } from '../../../savedRecipes/types';
-import { useRecipeEditForm } from '../../../hooks/useRecipeEditForm';
+import { useRecipeForm } from '../../../hooks/useRecipeForm';
 import { convertToSystem, detectDominantSystem, type UnitSystem } from '../../../utils/unitConversion';
 
 export function useMyRecipePage(recipeId: string) {
@@ -25,13 +25,7 @@ export function useMyRecipePage(recipeId: string) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const {
-    resetForm,
-    handleEditImageChange,
-    stepsEditor,
-    ingredientsEditor,
-    editForm,
-  } = useRecipeEditForm();
+  const { form, resetForm, buildPayload } = useRecipeForm();
 
   useEffect(() => {
     const fetchRecipe = async () => {
@@ -58,6 +52,7 @@ export function useMyRecipePage(recipeId: string) {
 
     resetForm({
       title: recipe.name,
+      servings: recipe.servings,
       imageUrl: recipe.imageUrl,
       ingredients: Array.isArray(recipe.ingredients) ? recipe.ingredients : [],
       ingredientSections: recipe.ingredientSections,
@@ -77,22 +72,11 @@ export function useMyRecipePage(recipeId: string) {
     const currentRecipeId = recipe.recipeId || recipe.id || recipeId;
     if (!currentRecipeId) return;
 
-    const ingredientsResult = ingredientsEditor.validateAndParse();
-    if ('errors' in ingredientsResult) return;
-
-    const stepsResult = stepsEditor.validateSteps();
-    if ('errors' in stepsResult) return;
+    const payload = buildPayload();
+    if (!payload) return;
 
     setIsSavingEdit(true);
     try {
-      const payload = {
-        name: editForm.editTitle.trim(),
-        imageUrl: editForm.editImageUrl,
-        ingredients: ingredientsResult.ingredients,
-        ingredientSections: ingredientsResult.sections,
-        steps: stepsResult.steps,
-      };
-
       await updateMyRecipe(currentRecipeId, payload);
       clearSavedRecipesCache();
       setRecipe((prev) => (prev ? { ...prev, ...payload } : prev));
@@ -178,13 +162,10 @@ export function useMyRecipePage(recipeId: string) {
     setIsDeleteOpen,
     openEditModal,
     closeEditModal,
-    handleEditImageChange,
-    stepsEditor,
-    ingredientsEditor,
     handleSaveEdit,
     handleConfirmDelete,
     handleConvertIngredient,
     handleConvertAllIngredients,
-    editForm,
+    form,
   };
 }

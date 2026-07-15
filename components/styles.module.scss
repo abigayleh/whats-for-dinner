@@ -19,6 +19,15 @@
   }
 }
 
+.linkButtonActive {
+  color: #fff;
+  border-bottom-color: currentColor;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
 .disabledLinkButton {
   width: max-content;
   font-size: 14.5px;
@@ -178,6 +187,12 @@
   text-decoration: none;
   background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.mobileDrawerLinkActive {
+  background: rgba(255, 255, 255, 0.28);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #fff;
 }
 
 .mobileDrawerLinkButton {

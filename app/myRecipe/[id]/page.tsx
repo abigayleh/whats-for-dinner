@@ -22,14 +22,11 @@ export default function MyRecipePage() {
     setIsDeleteOpen,
     openEditModal,
     closeEditModal,
-    handleEditImageChange,
-    stepsEditor,
-    ingredientsEditor,
     handleSaveEdit,
     handleConfirmDelete,
     handleConvertIngredient,
     handleConvertAllIngredients,
-    editForm,
+    form,
   } = useMyRecipePage(recipeId);
 
   if (loading) {
@@ -66,11 +63,8 @@ export default function MyRecipePage() {
       <EditRecipeModal
         open={isEditOpen}
         isSaving={isSavingEdit}
-        form={editForm}
-        stepsEditor={stepsEditor}
-        ingredientsEditor={ingredientsEditor}
+        form={form}
         onClose={closeEditModal}
-        onImageChange={handleEditImageChange}
         onSave={handleSaveEdit}
       />
 

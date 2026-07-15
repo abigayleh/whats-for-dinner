@@ -23,11 +23,8 @@ export default function RecipePage() {
     isSaving,
     openEditModal,
     closeEditModal,
-    handleEditImageChange,
-    stepsEditor,
-    ingredientsEditor,
     handleSaveFork,
-    editForm,
+    form,
   } = useForkRecipe(recipe);
 
   if (loading) return <div className={styles.page}>Loading...</div>;
@@ -76,11 +73,8 @@ export default function RecipePage() {
       <EditRecipeModal
         open={isEditOpen}
         isSaving={isSaving}
-        form={editForm}
+        form={form}
         onClose={closeEditModal}
-        onImageChange={handleEditImageChange}
-        stepsEditor={stepsEditor}
-        ingredientsEditor={ingredientsEditor}
         onSave={handleSaveFork}
       />
     </div>

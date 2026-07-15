@@ -1,7 +1,6 @@
 @use '../../styles/recipeDetail' as detail;
 @use '../../styles/buttons' as btn;
 @use '../../styles/modal' as modal;
-@use '../../styles/formCard' as card;
 @use '../../styles/recipeRows' as rows;
 
 @include detail.recipe-detail-shell;
@@ -107,11 +106,18 @@
 }
 
 // ===== Edit modal (also used by /recipe/[id]'s fork flow) =====
+// The body is the shared RecipeForm — same cards as Add Recipe, so the 26px
+// shell padding is subtracted here to land them at Add Recipe's 724px.
 
 .editModalContent {
-  @include modal.shell(min(1120px, calc(100% - 24px)));
+  @include modal.shell(min(776px, calc(100% - 24px)));
   max-height: 88vh;
   overflow: auto;
+}
+
+.editModalHeader {
+  text-align: center;
+  margin-bottom: 20px;
 }
 
 .editModalTitle {
@@ -119,30 +125,13 @@
   font-size: clamp(24px, 3vw, 32px);
   font-weight: 800;
   color: var(--brand-strong);
-  margin-bottom: 12px;
+  margin: 0;
 }
 
-.editFormContainer {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-
-.editContainer {
-  @include card.form-card;
-}
-
-.sectionHeaderRow {
-  @include card.card-header-row;
-}
-
-.addSectionButton {
-  @include card.add-section-button;
-}
-
-.editPreview {
-  @include card.image-preview;
+.editModalSubtitle {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: var(--muted);
 }
 
 .editModalActions {
@@ -308,10 +297,6 @@
 }
 
 @media (max-width: 880px) {
-  .editFormContainer {
-    grid-template-columns: 1fr;
-  }
-
   .recipeImageAndIngredients {
     flex-direction: column;
     max-height: none;

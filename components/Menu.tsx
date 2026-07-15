@@ -2,11 +2,21 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '../app/AuthContext'
 import styles from './styles.module.scss';
- 
+
+const NAV_LINKS = [
+  { href: '/', label: 'Browse Recipes' },
+  { href: '/savedRecipes', label: 'Saved Recipes' },
+  { href: '/mealPlanner', label: 'Meal Planner' },
+  { href: '/myGroceryLists', label: 'My Grocery Lists' },
+  { href: '/myFamily', label: 'My Family' },
+];
+
 export default function Menu() {
   const { user, logOut } = useAuth()
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const closeMobileMenu = () => setMobileMenuOpen(false);
@@ -15,6 +25,10 @@ export default function Menu() {
     closeMobileMenu();
     logOut();
   };
+
+  // Browse Recipes is "/", so it must match exactly or it would light up everywhere.
+  const isActive = (href: string) =>
+    href === '/' ? pathname === '/' : pathname?.startsWith(href) ?? false;
 
   return (
     <div className={styles.menuRoot}>
@@ -33,26 +47,19 @@ export default function Menu() {
           <span className={styles.mobileMenuIcon} aria-hidden="true">☰</span>
         </button>
         <nav className={styles.navLinks}>
-          <Link href="/" className={styles.linkButton}>Browse Recipes</Link>
-          {user ? (
-            <Link href="/savedRecipes" className={styles.linkButton}>Saved Recipes</Link>
-          ) : (
-            <span className={styles.disabledLinkButton} aria-disabled="true">Saved Recipes</span>
-          )}
-          {user ? (
-            <Link href="/mealPlanner" className={styles.linkButton}>Meal Planner</Link>
-          ) : (
-            <span className={styles.disabledLinkButton} aria-disabled="true">Meal Planner</span>
-          )}
-          {user ? (
-            <Link href="/myGroceryLists" className={styles.linkButton}>My Grocery Lists</Link>
-          ) : (
-            <span className={styles.disabledLinkButton} aria-disabled="true">My Grocery Lists</span>
-          )}
-          {user ? (
-            <Link href="/myFamily" className={styles.linkButton}>My Family</Link>
-          ) : (
-            <span className={styles.disabledLinkButton} aria-disabled="true">My Family</span>
+          {NAV_LINKS.map(({ href, label }) =>
+            href === '/' || user ? (
+              <Link
+                key={href}
+                href={href}
+                className={`${styles.linkButton} ${isActive(href) ? styles.linkButtonActive : ''}`}
+                aria-current={isActive(href) ? 'page' : undefined}
+              >
+                {label}
+              </Link>
+            ) : (
+              <span key={href} className={styles.disabledLinkButton} aria-disabled="true">{label}</span>
+            )
           )}
           {user ? (
             <button className={styles.linkButton} onClick={logOut}>Logout</button>
@@ -76,26 +83,20 @@ export default function Menu() {
         </div>
 
         <nav className={styles.mobileDrawerNav}>
-          <Link href="/" className={styles.mobileDrawerLink} onClick={closeMobileMenu}>Browse Recipes</Link>
-          {user ? (
-            <Link href="/savedRecipes" className={styles.mobileDrawerLink} onClick={closeMobileMenu}>Saved Recipes</Link>
-          ) : (
-            <span className={styles.mobileDrawerDisabled} aria-disabled="true">Saved Recipes</span>
-          )}
-          {user ? (
-            <Link href="/mealPlanner" className={styles.mobileDrawerLink} onClick={closeMobileMenu}>Meal Planner</Link>
-          ) : (
-            <span className={styles.mobileDrawerDisabled} aria-disabled="true">Meal Planner</span>
-          )}
-          {user ? (
-            <Link href="/myGroceryLists" className={styles.mobileDrawerLink} onClick={closeMobileMenu}>My Grocery Lists</Link>
-          ) : (
-            <span className={styles.mobileDrawerDisabled} aria-disabled="true">My Grocery Lists</span>
-          )}
-          {user ? (
-            <Link href="/myFamily" className={styles.mobileDrawerLink} onClick={closeMobileMenu}>My Family</Link>
-          ) : (
-            <span className={styles.mobileDrawerDisabled} aria-disabled="true">My Family</span>
+          {NAV_LINKS.map(({ href, label }) =>
+            href === '/' || user ? (
+              <Link
+                key={href}
+                href={href}
+                className={`${styles.mobileDrawerLink} ${isActive(href) ? styles.mobileDrawerLinkActive : ''}`}
+                aria-current={isActive(href) ? 'page' : undefined}
+                onClick={closeMobileMenu}
+              >
+                {label}
+              </Link>
+            ) : (
+              <span key={href} className={styles.mobileDrawerDisabled} aria-disabled="true">{label}</span>
+            )
           )}
           {user ? (
             <button type="button" className={styles.mobileDrawerLinkButton} onClick={handleLogout}>Logout</button>

@@ -1,0 +1,205 @@
+@use '../../styles/buttons' as btn;
+@use '../../styles/formCard' as card;
+@use '../../styles/stepper';
+
+.formBody {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.card {
+  @include card.form-card;
+}
+
+.fieldLabel {
+  @include card.field-label;
+}
+
+.sectionHeaderRow {
+  @include card.card-header-row;
+}
+
+.sectionHeaderMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.countLabel {
+  @include card.card-header-count;
+}
+
+.addSectionButton {
+  @include card.add-section-button;
+}
+
+// ===== Quick import =====
+
+.importPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--mint-panel-line);
+  border-radius: 18px;
+  padding: 22px 24px;
+  background: var(--surface-mint);
+}
+
+.importTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  h2 {
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--brand-strong);
+    margin: 0;
+  }
+}
+
+.optionalBadge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--mint-badge-bg);
+  color: var(--mint-badge-text);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.importHelper {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--mint-helper);
+}
+
+.importRow {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.importInput {
+  @include btn.form-field;
+  flex: 1;
+  width: auto;
+  min-width: 240px;
+  background: #fff;
+  border-color: var(--mint-panel-field);
+}
+
+.importButton {
+  @include btn.primary-pill;
+  border-radius: 12px;
+  padding: 13px 24px;
+  font-size: 15px;
+  box-shadow: none;
+}
+
+.scanLine {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--mint-muted);
+}
+
+.scanLink {
+  position: relative;
+  color: var(--brand);
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:focus-within {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  input {
+    @include card.visually-hidden-input;
+  }
+}
+
+.importStatus {
+  margin: 0;
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.importError {
+  margin: 0;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+// ===== The basics =====
+
+.basicsRow {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.basicsField {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.basicsPhoto {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.servingsControl {
+  @include stepper.control;
+}
+
+.servingsBtn {
+  @include stepper.button;
+}
+
+.servingsValue {
+  @include stepper.value(22px, 26px);
+}
+
+.fileDrop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1.5px dashed var(--line-dashed);
+  border-radius: 12px;
+  padding: 13px 15px;
+  background: var(--surface-alt);
+  color: var(--file-drop-text);
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  &:focus-within {
+    border-color: var(--brand);
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  input {
+    @include card.visually-hidden-input;
+  }
+}
+
+.preview {
+  @include card.image-preview;
+}

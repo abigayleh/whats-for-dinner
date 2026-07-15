@@ -1,4 +1,3 @@
-import type { ChangeEvent } from 'react';
 import type {
   CustomRecipe,
   FolderWithResolvedRecipes,
@@ -6,8 +5,7 @@ import type {
   ResolvedFolderRecipe,
 } from '../types';
 import type { FolderSortOption } from '../../components/recipeFolders/types';
-import type { StepsEditorState } from '../../hooks/useStepsEditor';
-import type { IngredientLinesEditorState } from '../../hooks/useIngredientLinesEditor';
+import type { RecipeFormState } from '../../hooks/useRecipeForm';
 
 export type { FolderSortOption };
 
@@ -41,10 +39,7 @@ export interface SavedRecipesHookState {
   recipeSearch: string;
   folderSort: FolderSortOption;
   editRecipeId: string;
-  editTitle: string;
-  editImageUrl: string;
-  stepsEditor: StepsEditorState;
-  ingredientsEditor: IngredientLinesEditorState;
+  form: RecipeFormState;
   visibleFolders: FolderWithResolvedRecipes[];
   singleSelectionKey: string | null;
   activeFolder: FolderWithResolvedRecipes | null;
@@ -58,8 +53,6 @@ export interface SavedRecipesHookActions {
   setIsCreateFolderOpen: (value: boolean) => void;
   openEditModal: (recipe: CustomRecipe) => void;
   closeEditModal: () => void;
-  handleEditImageChange: (event: ChangeEvent<HTMLInputElement>) => void;
-  setEditTitle: (value: string) => void;
   handleSaveEdit: () => Promise<void>;
   openDeleteModal: (recipe: CustomRecipe) => void;
   closeDeleteModal: () => void;

@@ -1,7 +1,5 @@
-import type { ChangeEvent } from 'react';
 import type { CustomRecipe } from '../../../savedRecipes/types';
-import type { StepsEditorState } from '../../../hooks/useStepsEditor';
-import type { IngredientLinesEditorState } from '../../../hooks/useIngredientLinesEditor';
+import type { RecipeFormState } from '../../../hooks/useRecipeForm';
 
 export interface RecipeDetailsProps {
   recipe: CustomRecipe;
@@ -11,20 +9,11 @@ export interface RecipeDetailsProps {
   onConvertAll: () => void;
 }
 
-export interface EditFormState {
-  editTitle: string;
-  setEditTitle: (value: string) => void;
-  editImageUrl: string;
-}
-
 export interface EditRecipeModalProps {
   open: boolean;
   isSaving: boolean;
-  form: EditFormState;
-  stepsEditor: StepsEditorState;
-  ingredientsEditor: IngredientLinesEditorState;
+  form: RecipeFormState;
   onClose: () => void;
-  onImageChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onSave: () => void;
 }
 

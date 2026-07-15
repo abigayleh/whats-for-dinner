@@ -1,84 +1,20 @@
 "use client";
 
-import Image from 'next/image';
 import { Modal } from '@mui/material';
 import type { SavedRecipesModalsProps } from './types';
-import StepsEditor from '../../../components/StepsEditor/StepsEditor';
-import IngredientLinesEditor from '../../../components/IngredientLinesEditor/IngredientLinesEditor';
+import EditRecipeModal from '../../myRecipe/[id]/components/EditRecipeModal';
 import styles from './styles.module.scss';
-import appStyles from '../../styles.module.scss';
 
 export default function SavedRecipesModals({ viewModel }: SavedRecipesModalsProps) {
   return (
     <>
-      <Modal open={viewModel.isEditOpen} onClose={viewModel.closeEditModal}>
-        <div className={styles.editModalContent}>
-          <h2 className={styles.editModalTitle}>Edit Recipe</h2>
-          <div className={styles.editFormContainer}>
-            <div className={styles.editContainer}>
-              <input
-                type="text"
-                value={viewModel.editTitle}
-                onChange={(event) => viewModel.setEditTitle(event.target.value)}
-                placeholder="Recipe Title"
-              />
-              <input type="file" accept="image/*" onChange={viewModel.handleEditImageChange} />
-              {viewModel.editImageUrl ? (
-                <div className={styles.editPreview}>
-                  <Image src={viewModel.editImageUrl} alt="Recipe preview" width={300} height={300} unoptimized />
-                </div>
-              ) : (
-                <div className={appStyles.placeholderImage}>No image</div>
-              )}
-            </div>
-
-            <div className={styles.editContainer}>
-              <div className={styles.sectionHeaderRow}>
-                <h3>Ingredients:</h3>
-                <button
-                  type="button"
-                  className={styles.addSectionButton}
-                  onClick={viewModel.ingredientsEditor.addSectionHeader}
-                >
-                  + Add Section
-                </button>
-              </div>
-              <IngredientLinesEditor editor={viewModel.ingredientsEditor} />
-
-              <div className={styles.sectionHeaderRow}>
-                <h3>Instructions:</h3>
-                <button
-                  type="button"
-                  className={styles.addSectionButton}
-                  onClick={viewModel.stepsEditor.addSectionHeader}
-                >
-                  + Add Section
-                </button>
-              </div>
-              <StepsEditor editor={viewModel.stepsEditor} />
-            </div>
-          </div>
-
-          <div className={styles.editModalActions}>
-            <button
-              type="button"
-              className={styles.editCancelButton}
-              onClick={viewModel.closeEditModal}
-              disabled={viewModel.isSavingEdit}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className={styles.editSaveButton}
-              onClick={viewModel.handleSaveEdit}
-              disabled={viewModel.isSavingEdit}
-            >
-              {viewModel.isSavingEdit ? 'Saving Recipe...' : 'Save Recipe'}
-            </button>
-          </div>
-        </div>
-      </Modal>
+      <EditRecipeModal
+        open={viewModel.isEditOpen}
+        isSaving={viewModel.isSavingEdit}
+        form={viewModel.form}
+        onClose={viewModel.closeEditModal}
+        onSave={viewModel.handleSaveEdit}
+      />
 
       <Modal open={viewModel.isDeleteOpen} onClose={viewModel.closeDeleteModal}>
         <div className={styles.deleteModalContent}>
