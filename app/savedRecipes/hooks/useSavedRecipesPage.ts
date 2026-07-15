@@ -23,6 +23,15 @@ import { useFolderOrdering } from '../../components/recipeFolders/useFolderOrder
 import { useListOrdering } from './useListOrdering';
 import { getSpoonacularIngredientNames } from '../../components/recipeFolders/spoonacularIngredients';
 
+const isFolderKey = (key: string) => key.startsWith('folder:');
+
+// A selection is at most one core tab plus at most one folder; later keys of a kind win.
+const normalizeFilterKeys = (keys: string[]) => {
+  const core = keys.filter((key) => !isFolderKey(key)).slice(-1);
+  const folder = keys.filter(isFolderKey).slice(-1);
+  return new Set([...core, ...folder]);
+};
+
 export function useSavedRecipesPage(): SavedRecipesHookResult {
   const {
     user,
@@ -205,7 +214,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
       try {
         const parsed = JSON.parse(cachedRaw);
         if (Array.isArray(parsed)) {
-          setSelectedFilterKeys(new Set(parsed));
+          setSelectedFilterKeys(normalizeFilterKeys(parsed));
           return;
         }
       } catch {
@@ -222,12 +231,10 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
       if (next.has(key)) {
         next.delete(key);
       } else {
-        // Only one folder can be active at a time — selecting a new folder replaces any other.
-        if (key.startsWith('folder:')) {
-          Array.from(next)
-            .filter((existingKey) => existingKey.startsWith('folder:'))
-            .forEach((existingKey) => next.delete(existingKey));
-        }
+        // At most one core tab and one folder — a new selection replaces the other of its kind.
+        Array.from(next)
+          .filter((existingKey) => isFolderKey(existingKey) === isFolderKey(key))
+          .forEach((existingKey) => next.delete(existingKey));
         next.add(key);
       }
 
