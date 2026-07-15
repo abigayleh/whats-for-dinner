@@ -99,7 +99,22 @@ export default function MyGroceryListsPage() {
     },
   });
 
-  const lists = useMemo(() => sortLists(listsQuery.data || []), [listsQuery.data]);
+  // A drop must be on screen in the same React commit as dnd-kit's own state, because
+  // dnd-kit measures the drop target in a layout effect. React Query notifies on a
+  // microtask — too late, so the card would fly to its old slot and then pop over.
+  // This local order wins until the server round-trip lands the same order in cache.
+  const [droppedOrder, setDroppedOrder] = useState<string[] | null>(null);
+
+  const lists = useMemo(() => {
+    const sorted = sortLists(listsQuery.data || []);
+    if (!droppedOrder) return sorted;
+    const rank = new Map(droppedOrder.map((id, index) => [id, index]));
+    // Stable sort: anything not in the dropped order (added since) keeps its place at the end.
+    return [...sorted].sort(
+      (a, b) => (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER)
+    );
+  }, [listsQuery.data, droppedOrder]);
+
   const loading = listsQuery.isLoading;
   const pageError = error || (listsQuery.isError ? 'Could not load grocery lists.' : '');
 
@@ -107,6 +122,7 @@ export default function MyGroceryListsPage() {
   const handleReorderLists = async (nextOrder: GroceryListRecord[]) => {
     const previousLists = listsQuery.data || [];
     const stamped = nextOrder.map((list, index) => ({ ...list, order: index }));
+    setDroppedOrder(stamped.map((list) => list.id));
     queryClient.setQueryData(listsQueryKey, stamped);
     setError('');
 
@@ -124,6 +140,10 @@ export default function MyGroceryListsPage() {
       console.error('Failed to reorder grocery lists:', requestError);
       queryClient.setQueryData(listsQueryKey, previousLists);
       setError('Could not save the new list order. Please try again.');
+    } finally {
+      // Cache now agrees (or was rolled back), so stop overriding it — otherwise a
+      // family member's later reorder could never show up.
+      setDroppedOrder(null);
     }
   };
 
