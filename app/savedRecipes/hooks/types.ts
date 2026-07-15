@@ -5,7 +5,6 @@ import type {
   ResolvedFolderRecipe,
 } from '../types';
 import type { FolderSortOption } from '../../components/recipeFolders/types';
-import type { RecipeFormState } from '../../hooks/useRecipeForm';
 
 export type { FolderSortOption };
 
@@ -15,8 +14,6 @@ export interface SavedRecipesHookState {
   myRecipes: CustomRecipe[];
   folders: FolderWithResolvedRecipes[];
   loading: boolean;
-  isEditOpen: boolean;
-  isSavingEdit: boolean;
   deletingRecipeId: string | null;
   isDeleteOpen: boolean;
   recipePendingDelete: CustomRecipe | null;
@@ -38,8 +35,6 @@ export interface SavedRecipesHookState {
   folderSearch: string;
   recipeSearch: string;
   folderSort: FolderSortOption;
-  editRecipeId: string;
-  form: RecipeFormState;
   visibleFolders: FolderWithResolvedRecipes[];
   singleSelectionKey: string | null;
   activeFolder: FolderWithResolvedRecipes | null;
@@ -51,9 +46,6 @@ export interface SavedRecipesHookActions {
   setFolderSort: (value: FolderSortOption) => void;
   toggleFilterKey: (key: string) => void;
   setIsCreateFolderOpen: (value: boolean) => void;
-  openEditModal: (recipe: CustomRecipe) => void;
-  closeEditModal: () => void;
-  handleSaveEdit: () => Promise<void>;
   openDeleteModal: (recipe: CustomRecipe) => void;
   closeDeleteModal: () => void;
   handleConfirmDelete: () => Promise<void>;

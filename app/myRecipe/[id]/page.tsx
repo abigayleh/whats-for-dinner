@@ -4,7 +4,6 @@ import React from 'react';
 import { useParams } from 'next/navigation';
 import BackButton from '../../../components/BackButton/BackButton';
 import RecipeDetails from './components/RecipeDetails';
-import EditRecipeModal from './components/EditRecipeModal';
 import DeleteRecipeModal from './components/DeleteRecipeModal';
 import { useMyRecipePage } from './hooks/useMyRecipePage';
 import styles from './styles.module.scss';
@@ -15,18 +14,13 @@ export default function MyRecipePage() {
   const {
     recipe,
     loading,
-    isEditOpen,
-    isSavingEdit,
     isDeleteOpen,
     isDeleting,
     setIsDeleteOpen,
-    openEditModal,
-    closeEditModal,
-    handleSaveEdit,
+    openEditPage,
     handleConfirmDelete,
     handleConvertIngredient,
     handleConvertAllIngredients,
-    form,
   } = useMyRecipePage(recipeId);
 
   if (loading) {
@@ -54,18 +48,10 @@ export default function MyRecipePage() {
     <div className={styles.page}>
       <RecipeDetails
         recipe={recipe}
-        onEdit={openEditModal}
+        onEdit={openEditPage}
         onDelete={() => setIsDeleteOpen(true)}
         onConvertIngredient={handleConvertIngredient}
         onConvertAll={handleConvertAllIngredients}
-      />
-
-      <EditRecipeModal
-        open={isEditOpen}
-        isSaving={isSavingEdit}
-        form={form}
-        onClose={closeEditModal}
-        onSave={handleSaveEdit}
       />
 
       <DeleteRecipeModal

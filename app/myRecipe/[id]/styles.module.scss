@@ -105,56 +105,6 @@
   color: var(--brand-strong);
 }
 
-// ===== Edit modal (also used by /recipe/[id]'s fork flow) =====
-// The body is the shared RecipeForm — same cards as Add Recipe, so the 26px
-// shell padding is subtracted here to land them at Add Recipe's 724px.
-
-.editModalContent {
-  @include modal.shell(min(776px, calc(100% - 24px)));
-  max-height: 88vh;
-  overflow: auto;
-}
-
-.editModalHeader {
-  text-align: center;
-  margin-bottom: 20px;
-}
-
-.editModalTitle {
-  font-family: var(--font-display);
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 800;
-  color: var(--brand-strong);
-  margin: 0;
-}
-
-.editModalSubtitle {
-  margin: 8px 0 0;
-  font-size: 15px;
-  color: var(--muted);
-}
-
-.editModalActions {
-  margin-top: 20px;
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-}
-
-.editCancelButton,
-.editSaveButton {
-  padding: 12px 24px;
-  font-size: 15px;
-}
-
-.editCancelButton {
-  @include btn.outline-pill;
-}
-
-.editSaveButton {
-  @include btn.primary-pill;
-}
-
 // ===== Delete modal =====
 
 .deleteModalContent {

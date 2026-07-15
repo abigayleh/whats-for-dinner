@@ -2,20 +2,11 @@
 
 import { Modal } from '@mui/material';
 import type { SavedRecipesModalsProps } from './types';
-import EditRecipeModal from '../../myRecipe/[id]/components/EditRecipeModal';
 import styles from './styles.module.scss';
 
 export default function SavedRecipesModals({ viewModel }: SavedRecipesModalsProps) {
   return (
     <>
-      <EditRecipeModal
-        open={viewModel.isEditOpen}
-        isSaving={viewModel.isSavingEdit}
-        form={viewModel.form}
-        onClose={viewModel.closeEditModal}
-        onSave={viewModel.handleSaveEdit}
-      />
-
       <Modal open={viewModel.isDeleteOpen} onClose={viewModel.closeDeleteModal}>
         <div className={styles.deleteModalContent}>
           <h3 className={styles.deleteModalTitle}>Delete Recipe?</h3>

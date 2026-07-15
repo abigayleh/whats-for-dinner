@@ -1,0 +1,10 @@
+@use '../../../styles/recipeFormPage' as formPage;
+@use '../../../styles/buttons' as btn;
+
+@include formPage.recipe-form-page-shell;
+
+.cancelButton {
+  @include btn.outline-pill;
+  padding: 16px 40px;
+  font-size: 18px;
+}

@@ -12,10 +12,8 @@ import type {
   UserFolder,
   UserRecipes,
 } from '../types';
-import { normalizeSteps } from '../types';
 import type { SavedRecipesHookResult } from './types';
 import { mapCustomRecipeToRecipe } from '../utils';
-import { useRecipeForm } from '../../hooks/useRecipeForm';
 import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
 import type { FolderSortOption } from '../../components/recipeFolders/types';
 import { useFolderSearch } from '../../components/recipeFolders/useFolderSearch';
@@ -49,7 +47,6 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     reorderMyRecipes,
     reorderFavoriteRecipes,
     reorderWantToTryRecipes,
-    updateMyRecipe,
     deleteMyRecipe,
   } = useAuth();
 
@@ -58,8 +55,6 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const [myRecipes, setMyRecipes] = useState<CustomRecipe[]>([]);
   const [folders, setFolders] = useState<FolderWithResolvedRecipes[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [deletingRecipeId, setDeletingRecipeId] = useState<string | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [recipePendingDelete, setRecipePendingDelete] = useState<CustomRecipe | null>(null);
@@ -80,9 +75,6 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const [folderSearch, setFolderSearch] = useState('');
   const [recipeSearch, setRecipeSearch] = useState('');
   const [folderSort, setFolderSort] = useState<FolderSortOption>('custom');
-
-  const [editRecipeId, setEditRecipeId] = useState('');
-  const { form, resetForm, buildPayload } = useRecipeForm();
 
   const visibleFolders = useFolderSearch({
     folders,
@@ -582,112 +574,6 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     }
   };
 
-  const openEditModal = (recipe: CustomRecipe) => {
-    const currentRecipeId = recipe.recipeId || recipe.id || '';
-    setEditRecipeId(currentRecipeId);
-    resetForm({
-      title: recipe.name,
-      servings: recipe.servings,
-      imageUrl: recipe.imageUrl,
-      ingredients: Array.isArray(recipe.ingredients) ? recipe.ingredients : [],
-      ingredientSections: recipe.ingredientSections,
-      steps: normalizeSteps(recipe.steps),
-    });
-    setIsEditOpen(true);
-  };
-
-  const closeEditModal = () => {
-    if (isSavingEdit) return;
-    setIsEditOpen(false);
-  };
-
-  const handleSaveEdit = async () => {
-    if (!editRecipeId) return;
-
-    const payload = buildPayload();
-    if (!payload) return;
-
-    setIsSavingEdit(true);
-    try {
-      await updateMyRecipe(editRecipeId, payload);
-
-      const updatedSavedRecipes = savedRecipes.map((recipe) =>
-        recipe.isMyRecipe && String(recipe.id) === editRecipeId
-          ? {
-              ...recipe,
-              title: payload.name,
-              image: payload.imageUrl,
-            }
-          : recipe
-      );
-      const updatedWantToTry = wantToTry.map((recipe) =>
-        recipe.isMyRecipe && String(recipe.id) === editRecipeId
-          ? {
-              ...recipe,
-              title: payload.name,
-              image: payload.imageUrl,
-            }
-          : recipe
-      );
-
-      setSavedRecipes(updatedSavedRecipes);
-      setWantToTry(updatedWantToTry);
-
-      setMyRecipes((prev) => {
-        const nextRecipes = prev.map((recipe) => {
-          const currentRecipeId = recipe.recipeId || recipe.id;
-          if (currentRecipeId !== editRecipeId) return recipe;
-          return {
-            ...recipe,
-            ...payload,
-          };
-        });
-
-        writeCache({
-          myRecipes: nextRecipes,
-          savedRecipes: updatedSavedRecipes,
-          wantToTry: updatedWantToTry,
-          folders: folders.map((folder) => ({
-            ...folder,
-            resolvedRecipes: folder.resolvedRecipes.map((folderRecipe) =>
-              folderRecipe.isMyRecipe && folderRecipe.recipeId === editRecipeId
-                ? {
-                    ...folderRecipe,
-                    title: payload.name,
-                    image: payload.imageUrl,
-                  }
-                : folderRecipe
-            ),
-          })),
-        });
-
-        setFolders((prevFolders) =>
-          prevFolders.map((folder) => ({
-            ...folder,
-            resolvedRecipes: folder.resolvedRecipes.map((folderRecipe) =>
-              folderRecipe.isMyRecipe && folderRecipe.recipeId === editRecipeId
-                ? {
-                    ...folderRecipe,
-                    title: payload.name,
-                    image: payload.imageUrl,
-                  }
-                : folderRecipe
-            ),
-          }))
-        );
-
-        return nextRecipes;
-      });
-
-      setIsEditOpen(false);
-    } catch (error) {
-      console.error('Error updating recipe:', error);
-      alert('Could not update recipe. Please try again.');
-    } finally {
-      setIsSavingEdit(false);
-    }
-  };
-
   const openDeleteModal = (recipe: CustomRecipe) => {
     setRecipePendingDelete(recipe);
     setIsDeleteOpen(true);
@@ -1001,8 +887,6 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     myRecipes,
     folders,
     loading,
-    isEditOpen,
-    isSavingEdit,
     deletingRecipeId,
     isDeleteOpen,
     recipePendingDelete,
@@ -1025,8 +909,6 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     recipeSearch,
     setRecipeSearch,
     folderSort,
-    editRecipeId,
-    form,
     visibleFolders,
     singleSelectionKey,
     activeFolder,
@@ -1034,9 +916,6 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     setFolderSort,
     toggleFilterKey,
     setIsCreateFolderOpen,
-    openEditModal,
-    closeEditModal,
-    handleSaveEdit,
     openDeleteModal,
     closeDeleteModal,
     handleConfirmDelete,

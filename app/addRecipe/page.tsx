@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../AuthContext';
 import { useRecipeForm } from '../hooks/useRecipeForm';
+import { useClearSavedRecipesCache } from '../hooks/useClearSavedRecipesCache';
 import RecipeForm from '../components/recipeForm/RecipeForm';
 import BackButton from '../../components/BackButton/BackButton';
 import styles from './styles.module.scss';
@@ -17,6 +18,7 @@ export default function AddRecipePage() {
   const folderIdFromQuery = (searchParams.get('folderId') || '').trim();
 
   const { form, buildPayload } = useRecipeForm();
+  const clearSavedRecipesCache = useClearSavedRecipesCache();
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -47,11 +49,9 @@ export default function AddRecipePage() {
         }
       }
 
-      if (typeof window !== 'undefined' && user?.uid) {
-        sessionStorage.removeItem(`savedRecipesCache:${user.uid}`);
-        if (folderIdFromQuery) {
-          sessionStorage.setItem(`savedRecipesAccordion:${user.uid}`, `folder:${folderIdFromQuery}`);
-        }
+      clearSavedRecipesCache();
+      if (typeof window !== 'undefined' && user?.uid && folderIdFromQuery) {
+        sessionStorage.setItem(`savedRecipesAccordion:${user.uid}`, `folder:${folderIdFromQuery}`);
       }
 
       router.push('/savedRecipes');

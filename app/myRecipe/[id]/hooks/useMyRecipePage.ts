@@ -5,27 +5,18 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../AuthContext';
 import type { CustomRecipe } from '../../../savedRecipes/types';
 import { normalizeSteps } from '../../../savedRecipes/types';
-import { useRecipeForm } from '../../../hooks/useRecipeForm';
+import { useClearSavedRecipesCache } from '../../../hooks/useClearSavedRecipesCache';
 import { convertToSystem, detectDominantSystem, type UnitSystem } from '../../../utils/unitConversion';
 
 export function useMyRecipePage(recipeId: string) {
   const router = useRouter();
-  const { user, getMyRecipeById, updateMyRecipe, deleteMyRecipe } = useAuth();
-
-  const clearSavedRecipesCache = () => {
-    if (typeof window !== 'undefined' && user?.uid) {
-      sessionStorage.removeItem(`savedRecipesCache:${user.uid}`);
-    }
-  };
+  const { getMyRecipeById, updateMyRecipe, deleteMyRecipe } = useAuth();
+  const clearSavedRecipesCache = useClearSavedRecipesCache();
 
   const [recipe, setRecipe] = useState<CustomRecipe | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-
-  const { form, resetForm, buildPayload } = useRecipeForm();
 
   useEffect(() => {
     const fetchRecipe = async () => {
@@ -47,46 +38,9 @@ export function useMyRecipePage(recipeId: string) {
     }
   }, [getMyRecipeById, recipeId]);
 
-  const openEditModal = () => {
+  const openEditPage = () => {
     if (!recipe) return;
-
-    resetForm({
-      title: recipe.name,
-      servings: recipe.servings,
-      imageUrl: recipe.imageUrl,
-      ingredients: Array.isArray(recipe.ingredients) ? recipe.ingredients : [],
-      ingredientSections: recipe.ingredientSections,
-      steps: normalizeSteps(recipe.steps),
-    });
-    setIsEditOpen(true);
-  };
-
-  const closeEditModal = () => {
-    if (isSavingEdit) return;
-    setIsEditOpen(false);
-  };
-
-  const handleSaveEdit = async () => {
-    if (!recipe) return;
-
-    const currentRecipeId = recipe.recipeId || recipe.id || recipeId;
-    if (!currentRecipeId) return;
-
-    const payload = buildPayload();
-    if (!payload) return;
-
-    setIsSavingEdit(true);
-    try {
-      await updateMyRecipe(currentRecipeId, payload);
-      clearSavedRecipesCache();
-      setRecipe((prev) => (prev ? { ...prev, ...payload } : prev));
-      setIsEditOpen(false);
-    } catch (error) {
-      console.error('Error updating recipe:', error);
-      alert('Could not update recipe. Please try again.');
-    } finally {
-      setIsSavingEdit(false);
-    }
+    router.push(`/myRecipe/${recipe.recipeId || recipe.id || recipeId}/edit`);
   };
 
   const handleConfirmDelete = async () => {
@@ -155,17 +109,12 @@ export function useMyRecipePage(recipeId: string) {
   return {
     recipe,
     loading,
-    isEditOpen,
-    isSavingEdit,
     isDeleteOpen,
     isDeleting,
     setIsDeleteOpen,
-    openEditModal,
-    closeEditModal,
-    handleSaveEdit,
+    openEditPage,
     handleConfirmDelete,
     handleConvertIngredient,
     handleConvertAllIngredients,
-    form,
   };
 }

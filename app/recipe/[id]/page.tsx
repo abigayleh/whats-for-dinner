@@ -2,30 +2,21 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import BackButton from '../../../components/BackButton/BackButton';
 import RecipeNotes from '../../../components/RecipeNotes/RecipeNotes';
 import RecipeSaveActions from '../../../components/RecipeRating/RecipeSaveActions';
-import EditRecipeModal from '../../myRecipe/[id]/components/EditRecipeModal';
 import RecipeIngredientsCard from './components/RecipeIngredientsCard';
 import { useRecipeDetails } from './hooks/useRecipeDetails';
 import { useIsRecipeSaved } from './hooks/useIsRecipeSaved';
-import { useForkRecipe } from './hooks/useForkRecipe';
 import styles from './styles.module.scss';
 
 export default function RecipePage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const recipeId = String(params?.id || '');
   const { recipe, currentServings, loading, error, adjustServings, getAdjustedAmount } = useRecipeDetails(recipeId);
   const isSaved = useIsRecipeSaved(recipeId);
-  const {
-    isEditOpen,
-    isSaving,
-    openEditModal,
-    closeEditModal,
-    handleSaveFork,
-    form,
-  } = useForkRecipe(recipe);
 
   if (loading) return <div className={styles.page}>Loading...</div>;
   if (error || !recipe) return <div className={styles.page}>Error: {error}</div>;
@@ -39,7 +30,11 @@ export default function RecipePage() {
         <h1 className={styles.title}>{recipe.title}</h1>
         {isSaved && (
           <div className={styles.headerActions}>
-            <button type="button" className={styles.editButton} onClick={openEditModal}>
+            <button
+              type="button"
+              className={styles.editButton}
+              onClick={() => router.push(`/myRecipe/${recipeId}/edit?source=spoonacular`)}
+            >
               Edit
             </button>
           </div>
@@ -69,14 +64,6 @@ export default function RecipePage() {
 
         {isSaved && <RecipeNotes recipeId={recipeId} />}
       </div>
-
-      <EditRecipeModal
-        open={isEditOpen}
-        isSaving={isSaving}
-        form={form}
-        onClose={closeEditModal}
-        onSave={handleSaveFork}
-      />
     </div>
   );
 }
