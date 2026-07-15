@@ -177,17 +177,27 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
     }
   };
 
-  const createUserFolder = async (name) => {
+  const createUserFolder = async (name, parentId) => {
     const user = auth.currentUser;
 
     if (user) {
       try {
+        // Folders nest exactly one level. Enforced here rather than in the UI so the rule holds
+        // at the layer that actually writes Firestore.
+        if (parentId) {
+          const parentSnap = await getDoc(doc(db, 'folders', parentId));
+          if (!parentSnap.exists()) throw new Error('Parent folder not found');
+          if (parentSnap.data().parentId) throw new Error('Folders can only nest one level deep');
+        }
+
         const foldersRef = collection(db, 'folders');
         const newFolder = {
           name,
           recipes: [],
           userId: user.uid,
           order: Date.now(),
+          // Firestore rejects undefined, so only write parentId when this is a subfolder.
+          ...(parentId ? { parentId } : {}),
         };
 
         const folderDocRef = await addDoc(foldersRef, newFolder);
@@ -223,14 +233,25 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
     }
   };
 
+  // Deletes the folder and any subfolders nested under it, so a delete can't orphan children.
+  // Returns every deleted id so callers can drop them from local state in one pass.
   const deleteUserFolder = async (folderId) => {
     const user = auth.currentUser;
 
     if (user) {
       try {
-        const folderRef = doc(db, 'folders', folderId);
-        await deleteDoc(folderRef);
+        const childSnap = await getDocs(
+          query(collection(db, 'folders'), where('parentId', '==', folderId))
+        );
+        const childIds = childSnap.docs.map((childDoc) => childDoc.id);
+
+        const batch = writeBatch(db);
+        batch.delete(doc(db, 'folders', folderId));
+        childIds.forEach((childId) => batch.delete(doc(db, 'folders', childId)));
+        await batch.commit();
+
         await invalidateFolderQueries();
+        return [folderId, ...childIds];
       } catch (error) {
         console.error('Error deleting folder:', error);
         throw error;

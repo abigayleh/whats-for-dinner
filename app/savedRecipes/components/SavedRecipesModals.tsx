@@ -74,7 +74,16 @@ export default function SavedRecipesModals({ viewModel }: SavedRecipesModalsProp
           <p className={styles.folderModalText}>
             This will permanently remove
             <strong> {viewModel.folderPendingAction?.name || 'this folder'}</strong>
-            .
+            {viewModel.subfolderCountForPendingDelete > 0 && (
+              <>
+                {' and its '}
+                <strong>
+                  {viewModel.subfolderCountForPendingDelete}
+                  {viewModel.subfolderCountForPendingDelete === 1 ? ' subfolder' : ' subfolders'}
+                </strong>
+              </>
+            )}
+            . Your recipes stay in Saved Recipes.
           </p>
           <div className={styles.folderModalActions}>
             <button
@@ -99,8 +108,14 @@ export default function SavedRecipesModals({ viewModel }: SavedRecipesModalsProp
 
       <Modal open={viewModel.isCreateFolderOpen} onClose={viewModel.closeCreateFolderModal}>
         <div className={styles.folderEditModalContent}>
-          <h3 className={styles.folderModalTitle}>Create Folder</h3>
-          <p className={styles.folderModalText}>Give your new folder a name.</p>
+          <h3 className={styles.folderModalTitle}>
+            {viewModel.createFolderParentName ? 'Create Subfolder' : 'Create Folder'}
+          </h3>
+          <p className={styles.folderModalText}>
+            {viewModel.createFolderParentName
+              ? `Give your new subfolder of ${viewModel.createFolderParentName} a name.`
+              : 'Give your new folder a name.'}
+          </p>
           <input
             type="text"
             value={viewModel.newFolderName}

@@ -26,6 +26,9 @@ export interface FolderTabItem {
   name: string;
 }
 
+// Exported so a nested row can reserve this label's exact width and line its chips up.
+export const FOLDER_ROW_LABEL = 'My Folders';
+
 interface FolderTabsRowProps {
   items: FolderTabItem[];
   isActive: (key: string) => boolean;
@@ -35,6 +38,10 @@ interface FolderTabsRowProps {
   trailing?: ReactNode;
   expandedKey?: string | null;
   renderActions?: (item: FolderTabItem) => ReactNode;
+  // Pass null to drop the row heading — subfolder rows sit under their parent and don't need one.
+  label?: string | null;
+  leading?: ReactNode;
+  className?: string;
 }
 
 function SortableFolderTab({
@@ -110,6 +117,9 @@ export default function FolderTabsRow({
   trailing,
   expandedKey = null,
   renderActions,
+  label = FOLDER_ROW_LABEL,
+  leading,
+  className,
 }: FolderTabsRowProps) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   const [activeKeyBeingDragged, setActiveKeyBeingDragged] = useState<string | null>(null);
@@ -133,9 +143,10 @@ export default function FolderTabsRow({
   const draggedItem = items.find((item) => item.key === activeKeyBeingDragged) ?? null;
 
   return (
-    <div className={styles.folderTabsGroup}>
+    <div className={`${styles.folderTabsGroup} ${className || ''}`}>
       <div className={styles.folderTabsItems}>
-        {items.length > 0 && <span className={styles.folderTabsLabel}>My Folders</span>}
+        {label && items.length > 0 && <span className={styles.folderTabsLabel}>{label}</span>}
+        {leading}
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}

@@ -6,28 +6,78 @@ import CreateNewFolderOutlinedIcon from '@mui/icons-material/CreateNewFolderOutl
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import StarOutlineIcon from '@mui/icons-material/StarOutline';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
+import AddIcon from '@mui/icons-material/Add';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import type { SavedRecipesHeaderProps } from './types';
 import type { FolderWithResolvedRecipes } from '../types';
 import FolderSearchControls from '../../components/recipeFolders/FolderSearchControls';
-import FolderTabsRow from '../../components/recipeFolders/FolderTabsRow';
+import FolderTabsRow, { FOLDER_ROW_LABEL } from '../../components/recipeFolders/FolderTabsRow';
 import styles from '../styles.module.scss';
 import appStyles from '../../styles.module.scss';
 
-export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProps) {
-  const { folderSearch, folderSort, recipeSearch, visibleFolders, selectedFilterKeys, singleSelectionKey, activeFolder, folders } = viewModel;
+const folderKey = (folder: FolderWithResolvedRecipes) => `folder:${folder.id || folder.name}`;
 
+export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProps) {
+  const {
+    folderSearch,
+    folderSort,
+    recipeSearch,
+    visibleFolders,
+    selectedFilterKeys,
+    activeFolder,
+    activeTopFolder,
+    activeSubfolders,
+    folders,
+  } = viewModel;
+
+  // Reordering a row only moves that row's siblings; everything else keeps its relative order.
   const handleReorder = (orderedKeys: string[]) => {
-    const folderByKey = new Map(visibleFolders.map((folder) => [`folder:${folder.id || folder.name}`, folder]));
-    const reorderedVisible = orderedKeys
+    const folderByKey = new Map(folders.map((folder) => [folderKey(folder), folder]));
+    const reordered = orderedKeys
       .map((key) => folderByKey.get(key))
       .filter((folder): folder is FolderWithResolvedRecipes => Boolean(folder));
     const reorderedKeySet = new Set(orderedKeys);
-    const untouched = folders.filter((folder) => !reorderedKeySet.has(`folder:${folder.id || folder.name}`));
-    viewModel.reorderFolders([...reorderedVisible, ...untouched]);
+    const untouched = folders.filter((folder) => !reorderedKeySet.has(folderKey(folder)));
+    viewModel.reorderFolders([...reordered, ...untouched]);
   };
+
+  const renderFolderActions = (folder: FolderWithResolvedRecipes) => (
+    <>
+      <Tooltip title="Edit folder name" arrow>
+        <button
+          type="button"
+          className={styles.folderTabIconButton}
+          onClick={() => viewModel.openFolderEditModal(folder)}
+          aria-label="Edit folder name"
+        >
+          <EditOutlinedIcon fontSize="small" />
+        </button>
+      </Tooltip>
+      <Tooltip title="Delete folder" arrow>
+        <button
+          type="button"
+          className={`${styles.folderTabIconButton} ${styles.folderTabIconButtonDanger}`}
+          onClick={() => viewModel.openFolderDeleteModal(folder)}
+          aria-label="Delete folder"
+        >
+          <DeleteOutlineIcon fontSize="small" />
+        </button>
+      </Tooltip>
+    </>
+  );
+
+  const actionsForGroup = (group: FolderWithResolvedRecipes[]) => (item: { key: string }) => {
+    const folder = group.find((candidate) => folderKey(candidate) === item.key);
+    return folder ? renderFolderActions(folder) : null;
+  };
+
+  // Icons hang off whichever chip is actually selected, matching the highlight.
+  const activeFolderKey = activeFolder ? folderKey(activeFolder) : null;
+  const isSubfolderActive = Boolean(activeFolder?.parentId);
+  const addRecipeHref = activeFolder?.id
+    ? `/addRecipe?folderId=${encodeURIComponent(activeFolder.id)}`
+    : '/addRecipe';
 
   return (
     <>
@@ -73,15 +123,13 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
         </button>
 
         <div className={styles.tabRowActions}>
-          {singleSelectionKey === 'myRecipes' && (
-            <Link href="/addRecipe" className={`${styles.sectionSwitchButton} ${styles.addRecipeButton}`}>
-              Add Recipe
-            </Link>
-          )}
+          <Link href={addRecipeHref} className={`${styles.sectionSwitchButton} ${styles.addRecipeButton}`}>
+            Add Recipe
+          </Link>
           <button
             type="button"
             className={`${styles.sectionSwitchButton} ${styles.createFolderTopButton}`}
-            onClick={() => viewModel.setIsCreateFolderOpen(true)}
+            onClick={() => viewModel.openCreateFolderModal()}
             aria-label="Create folder"
           >
             <CreateNewFolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
@@ -90,48 +138,48 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
         </div>
 
         <FolderTabsRow
-          items={visibleFolders.map((folder) => ({ key: `folder:${folder.id || folder.name}`, name: folder.name }))}
+          items={visibleFolders.map((folder) => ({ key: folderKey(folder), name: folder.name }))}
           isActive={(key) => selectedFilterKeys.has(key)}
           onSelect={(key) => viewModel.toggleFilterKey(key)}
           reorderEnabled={folderSort === 'custom' && !folderSearch.trim()}
           onReorder={handleReorder}
-          expandedKey={activeFolder ? `folder:${activeFolder.id || activeFolder.name}` : null}
-          renderActions={() =>
-            activeFolder && (
-              <>
-                <Tooltip title="Add recipe" arrow>
-                  <Link
-                    href={activeFolder.id ? `/addRecipe?folderId=${encodeURIComponent(activeFolder.id)}` : '/addRecipe'}
-                    className={styles.folderTabIconButton}
-                    aria-label="Add recipe"
-                  >
-                    <AddCircleOutlineIcon fontSize="small" />
-                  </Link>
-                </Tooltip>
-                <Tooltip title="Edit folder name" arrow>
-                  <button
-                    type="button"
-                    className={styles.folderTabIconButton}
-                    onClick={() => viewModel.openFolderEditModal(activeFolder)}
-                    aria-label="Edit folder name"
-                  >
-                    <EditOutlinedIcon fontSize="small" />
-                  </button>
-                </Tooltip>
-                <Tooltip title="Delete folder" arrow>
-                  <button
-                    type="button"
-                    className={`${styles.folderTabIconButton} ${styles.folderTabIconButtonDanger}`}
-                    onClick={() => viewModel.openFolderDeleteModal(activeFolder)}
-                    aria-label="Delete folder"
-                  >
-                    <DeleteOutlineIcon fontSize="small" />
-                  </button>
-                </Tooltip>
-              </>
-            )
-          }
+          expandedKey={isSubfolderActive ? null : activeFolderKey}
+          renderActions={actionsForGroup(visibleFolders)}
         />
+
+        {activeTopFolder && (
+          <FolderTabsRow
+            label={null}
+            items={activeSubfolders.map((folder) => ({ key: folderKey(folder), name: folder.name }))}
+            isActive={(key) => selectedFilterKeys.has(key)}
+            onSelect={(key) => viewModel.toggleFilterKey(key)}
+            reorderEnabled={folderSort === 'custom'}
+            onReorder={handleReorder}
+            expandedKey={isSubfolderActive ? activeFolderKey : null}
+            renderActions={actionsForGroup(activeSubfolders)}
+            leading={
+              <>
+                <span className={`${styles.folderTabsLabel} ${styles.folderTabsLabelSpacer}`} aria-hidden="true">
+                  {FOLDER_ROW_LABEL}
+                </span>
+                {/* Without an id there's no parent to nest under, and the create would
+                    silently make a top-level folder instead. */}
+                {activeTopFolder.id ? (
+                  <Tooltip title={`Add a subfolder to ${activeTopFolder.name}`} arrow>
+                    <button
+                      type="button"
+                      className={styles.addSubfolderButton}
+                      onClick={() => viewModel.openCreateFolderModal(activeTopFolder.id)}
+                      aria-label={`Add a subfolder to ${activeTopFolder.name}`}
+                    >
+                      <AddIcon fontSize="small" />
+                    </button>
+                  </Tooltip>
+                ) : null}
+              </>
+            }
+          />
+        )}
       </nav>
     </>
   );

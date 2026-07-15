@@ -82,12 +82,14 @@ export interface FolderRecipeRef {
   isMyRecipe: boolean;
 }
 
+// Folders nest exactly one level: `parentId` absent = top-level, present = subfolder of that id.
 export interface UserFolder {
   id?: string;
   name: string;
   recipes: FolderRecipeRef[];
   userId: string;
   order?: number;
+  parentId?: string;
 }
 
 export interface ResolvedFolderRecipe {
@@ -105,4 +107,5 @@ export interface FolderWithResolvedRecipes {
   recipes: FolderRecipeRef[];
   resolvedRecipes: ResolvedFolderRecipe[];
   order?: number;
+  parentId?: string;
 }

@@ -65,6 +65,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const [isSavingFolderEdit, setIsSavingFolderEdit] = useState(false);
   const [isDeletingFolder, setIsDeletingFolder] = useState(false);
   const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false);
+  const [createFolderParentId, setCreateFolderParentId] = useState<string | null>(null);
   const [newFolderName, setNewFolderName] = useState('');
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const [isRecipeFolderModalOpen, setIsRecipeFolderModalOpen] = useState(false);
@@ -76,8 +77,11 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const [recipeSearch, setRecipeSearch] = useState('');
   const [folderSort, setFolderSort] = useState<FolderSortOption>('custom');
 
+  // Only top-level folders get tabs in the main row; subfolders surface under their parent.
+  const topLevelFolders = folders.filter((folder) => !folder.parentId);
+
   const visibleFolders = useFolderSearch({
-    folders,
+    folders: topLevelFolders,
     folderSearch,
     folderSort,
     getFolderName: (folder) => folder.name,
@@ -107,6 +111,27 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const activeFolder = activeFolderKey
     ? folders.find((folder) => `folder:${folder.id || folder.name}` === activeFolderKey) || null
     : null;
+
+  // The subfolder row belongs to the selected folder's parent when a subfolder is active, so it
+  // stays put while moving between children instead of collapsing on every selection.
+  const activeTopFolder = activeFolder?.parentId
+    ? folders.find((folder) => folder.id === activeFolder.parentId) || null
+    : activeFolder;
+
+  const activeSubfolders = activeTopFolder?.id
+    ? folders
+        .filter((folder) => folder.parentId === activeTopFolder.id)
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    : [];
+
+  const createFolderParentName = createFolderParentId
+    ? folders.find((folder) => folder.id === createFolderParentId)?.name || null
+    : null;
+
+  // Deleting a parent takes its subfolders with it — the confirm modal says how many.
+  const subfolderCountForPendingDelete = folderPendingAction?.id
+    ? folders.filter((folder) => folder.parentId === folderPendingAction.id).length
+    : 0;
 
   // Two or more filters combine as an intersection (AND) — a recipe must belong to every
   // selected set. Reordering doesn't apply here since no single list's order is authoritative.
@@ -440,8 +465,14 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
               recipes: folderRecipeRefs,
               resolvedRecipes,
               order: folder.order,
+              parentId: folder.parentId,
             };
           });
+
+          // Firestore returns folders unordered. Reordering a row rewrites `order` for every
+          // folder using its position in this array, so array position must already match the
+          // stored ranking — otherwise dragging one row scrambles the other row's saved order.
+          resolvedFolders.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
         }
 
         setFolders(resolvedFolders);
@@ -701,9 +732,10 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
 
     setIsDeletingFolder(true);
     try {
-      await deleteUserFolder(folderPendingAction.id);
+      // Deleting a parent cascades to its subfolders, so drop every returned id at once.
+      const deletedIds = new Set<string>(await deleteUserFolder(folderPendingAction.id));
       setFolders((prev) => {
-        const nextFolders = prev.filter((item) => item.id !== folderPendingAction.id);
+        const nextFolders = prev.filter((item) => !item.id || !deletedIds.has(item.id));
         writeCache({
           myRecipes,
           savedRecipes,
@@ -712,12 +744,14 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
         });
         return nextFolders;
       });
-      const deletedFolderKey = `folder:${folderPendingAction.id || folderPendingAction.name}`;
+      const deletedFolderKeys = new Set(
+        folders
+          .filter((item) => item.id && deletedIds.has(item.id))
+          .map((item) => `folder:${item.id || item.name}`)
+      );
       setSelectedFilterKeys((prev) => {
-        if (!prev.has(deletedFolderKey)) return prev;
-        const next = new Set(prev);
-        next.delete(deletedFolderKey);
-        return next;
+        const next = new Set(Array.from(prev).filter((key) => !deletedFolderKeys.has(key)));
+        return next.size === prev.size ? prev : next;
       });
       setIsFolderDeleteOpen(false);
       setFolderPendingAction(null);
@@ -729,9 +763,16 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     }
   };
 
+  // Pass a parent id to create a subfolder under it; omit it for a top-level folder.
+  const openCreateFolderModal = (parentId?: string) => {
+    setCreateFolderParentId(parentId || null);
+    setIsCreateFolderOpen(true);
+  };
+
   const closeCreateFolderModal = () => {
     if (isCreatingFolder) return;
     setIsCreateFolderOpen(false);
+    setCreateFolderParentId(null);
     setNewFolderName('');
   };
 
@@ -741,7 +782,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
 
     setIsCreatingFolder(true);
     try {
-      const createdFolder = await createUserFolder(name);
+      const createdFolder = await createUserFolder(name, createFolderParentId || undefined);
       const nextFolder: FolderWithResolvedRecipes = {
         id: createdFolder.id,
         name: createdFolder.name,
@@ -749,6 +790,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
         recipes: [],
         resolvedRecipes: [],
         order: createdFolder.order,
+        parentId: createdFolder.parentId,
       };
 
       setFolders((prev) => {
@@ -763,6 +805,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
       });
 
       setIsCreateFolderOpen(false);
+      setCreateFolderParentId(null);
       setNewFolderName('');
     } catch (error) {
       console.error('Error creating folder:', error);
@@ -912,10 +955,14 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     visibleFolders,
     singleSelectionKey,
     activeFolder,
+    activeTopFolder,
+    activeSubfolders,
+    createFolderParentName,
+    subfolderCountForPendingDelete,
     setFolderSearch,
     setFolderSort,
     toggleFilterKey,
-    setIsCreateFolderOpen,
+    openCreateFolderModal,
     openDeleteModal,
     closeDeleteModal,
     handleConfirmDelete,

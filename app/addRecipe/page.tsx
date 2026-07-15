@@ -59,7 +59,10 @@ export default function AddRecipePage() {
 
       clearSavedRecipesCache();
       if (typeof window !== 'undefined' && user?.uid && folderIdFromQuery) {
-        sessionStorage.setItem(`savedRecipesAccordion:${user.uid}`, `folder:${folderIdFromQuery}`);
+        sessionStorage.setItem(
+          `savedRecipesFilters:${user.uid}`,
+          JSON.stringify([`folder:${folderIdFromQuery}`])
+        );
       }
 
       router.push('/savedRecipes');

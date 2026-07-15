@@ -38,6 +38,13 @@ export interface SavedRecipesHookState {
   visibleFolders: FolderWithResolvedRecipes[];
   singleSelectionKey: string | null;
   activeFolder: FolderWithResolvedRecipes | null;
+  // The top-level folder whose subfolder row is showing — the active folder itself, or its parent
+  // when a subfolder is selected.
+  activeTopFolder: FolderWithResolvedRecipes | null;
+  activeSubfolders: FolderWithResolvedRecipes[];
+  // Set only while the create modal is making a subfolder, so it can name the parent.
+  createFolderParentName: string | null;
+  subfolderCountForPendingDelete: number;
 }
 
 export interface SavedRecipesHookActions {
@@ -45,7 +52,7 @@ export interface SavedRecipesHookActions {
   setRecipeSearch: (value: string) => void;
   setFolderSort: (value: FolderSortOption) => void;
   toggleFilterKey: (key: string) => void;
-  setIsCreateFolderOpen: (value: boolean) => void;
+  openCreateFolderModal: (parentId?: string) => void;
   openDeleteModal: (recipe: CustomRecipe) => void;
   closeDeleteModal: () => void;
   handleConfirmDelete: () => Promise<void>;
