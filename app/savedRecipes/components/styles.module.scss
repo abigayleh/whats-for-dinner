@@ -18,53 +18,25 @@
   box-shadow: var(--shadow-modal);
 }
 
+// Sizing only — the colours come from the pills in _buttons.scss.
 %modal-button {
   padding: 12px 24px;
-  border-radius: 999px;
-  font-family: inherit;
-  font-weight: 800;
   font-size: 15px;
-  cursor: pointer;
-  transition: background-color 0.18s ease;
-
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
 }
 
 %cancel-button {
   @extend %modal-button;
-  border: 1.5px solid var(--line-input);
-  background: #fff;
-  color: var(--text);
-
-  &:hover:not(:disabled) {
-    background: var(--surface-alt);
-  }
+  @include btn.neutral-pill;
 }
 
 %save-button {
   @extend %modal-button;
-  border: none;
-  background: var(--brand);
-  color: #fff;
-  box-shadow: 0 8px 18px -8px rgba(31, 92, 71, 0.6);
-
-  &:hover:not(:disabled) {
-    background: var(--brand-strong);
-  }
+  @include btn.primary-pill;
 }
 
 %destructive-button {
   @extend %modal-button;
-  border: none;
-  background: var(--danger);
-  color: #fff;
-
-  &:hover:not(:disabled) {
-    background: var(--danger-strong);
-  }
+  @include btn.danger-solid-pill;
 }
 
 %modal-title {
@@ -82,19 +54,8 @@
 }
 
 %modal-input {
-  padding: 13px 15px;
-  border: 1.5px solid var(--line-input);
-  border-radius: 12px;
-  background: var(--surface-alt);
-  color: var(--text);
-  font-size: 15px;
-  font-family: inherit;
-  outline: none;
+  @include btn.form-field;
   transition: border-color 0.2s ease;
-
-  &:focus {
-    border-color: var(--brand);
-  }
 }
 
 // ===== Edit Modal =====
