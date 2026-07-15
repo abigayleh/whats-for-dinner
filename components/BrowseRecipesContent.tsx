@@ -1,7 +1,7 @@
 "use client";
 
-import Image from 'next/image';
 import RecipeCard from './RecipeCard/RecipeCard';
+import RecipeCardSkeletonGrid from './RecipeCardSkeleton/RecipeCardSkeletonGrid';
 import type { BrowseRecipesContentProps } from '../app/components/types';
 import styles from '../app/styles.module.scss';
 
@@ -14,10 +14,7 @@ export default function BrowseRecipesContent({
   return (
     <>
       {loading ? (
-        <div className={styles.loadingBlock}>
-          <Image src="/loading.gif" alt="Loading..." width={384} height={260} unoptimized />
-          <span>Getting your order ready...</span>
-        </div>
+        <RecipeCardSkeletonGrid />
       ) : (
         <div className={styles.cardsGrid}>
           {recipeList.map((recipe) => (

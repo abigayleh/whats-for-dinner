@@ -130,7 +130,9 @@ export default function MealPlanGenerateModal({ generator }: MealPlanGenerateMod
                               key={`${dateKey}-${mealTypeLabel}`}
                               className={`${styles.weeklyMealCell} ${mealTypeClassMap[mealTypeLabel]}`}
                             >
-                              {meal?.recipeImage ? (
+                              {!meal ? (
+                                <div className={styles.emptyCell}>No meal planned</div>
+                              ) : meal.recipeImage ? (
                                 <Image
                                   src={meal.recipeImage}
                                   width={110}
@@ -139,7 +141,9 @@ export default function MealPlanGenerateModal({ generator }: MealPlanGenerateMod
                                   className={styles.weeklyMealImage}
                                 />
                               ) : (
-                                <div className={styles.emptyCell}>No meal planned</div>
+                                <div className={`${styles.emptyCell} ${styles.weeklyMealImagePlaceholder}`}>
+                                  {meal.recipeTitle || 'Planned meal'}
+                                </div>
                               )}
                             </div>
                           );

@@ -1,9 +1,9 @@
 "use client";
 
-import Image from 'next/image';
 import { IconButton, Tooltip } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import RecipeCard from '../../../components/RecipeCard/RecipeCard';
+import RecipeCardSkeletonGrid from '../../../components/RecipeCardSkeleton/RecipeCardSkeletonGrid';
 import RecipeSaveActions from '../../../components/RecipeRating/RecipeSaveActions';
 import SortableRecipeGrid from './SortableRecipeGrid';
 import type { CustomRecipe, Recipe } from '../types';
@@ -64,10 +64,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
     <section className={appStyles.sectionContent}>
       <div className={appStyles.sectionSwitchContent}>
         {loading ? (
-          <div className={appStyles.loading}>
-            <Image src="/loading.gif" alt="Loading..." width={360} height={220} unoptimized />
-            <span className="text-2xl font-bold">Getting your order ready...</span>
-          </div>
+          <RecipeCardSkeletonGrid />
         ) : normalizedRecipeSearch ? (
           <>
             <h2 className={appStyles.sectionTitle}>Search Results</h2>
@@ -254,7 +251,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                               }
                               size="small"
                             >
-                              <DeleteOutlineIcon style={{ color: '#9f1239' }} />
+                              <DeleteOutlineIcon style={{ color: 'var(--danger)' }} />
                             </IconButton>
                           </span>
                         </Tooltip>

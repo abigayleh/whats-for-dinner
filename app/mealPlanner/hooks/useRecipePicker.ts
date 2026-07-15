@@ -169,7 +169,7 @@ export function useRecipePicker({
             id: recipeId,
             title: customRecipe.name,
             type: keyType,
-            img: customRecipe.imageUrl || '/loading.gif',
+            img: customRecipe.imageUrl || '',
             isMyRecipe: true,
             mealPlanId: String(plan?.id || ''),
           };
@@ -183,7 +183,7 @@ export function useRecipePicker({
           id: String(spoonacularRecipe.id),
           title: spoonacularRecipe.title,
           type: keyType,
-          img: spoonacularRecipe.image || '/loading.gif',
+          img: spoonacularRecipe.image || '',
           isMyRecipe: false,
           mealPlanId: String(plan?.id || ''),
         };
@@ -257,7 +257,7 @@ export function useRecipePicker({
             .map((recipe) => ({
               id: String(recipe.recipeId || recipe.id || ''),
               title: recipe.name,
-              image: recipe.imageUrl || '/loading.gif',
+              image: recipe.imageUrl || '',
               isMyRecipe: true,
               ingredients: (recipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
             }))
@@ -271,7 +271,7 @@ export function useRecipePicker({
               options.push({
                 id: String(recipe.id),
                 title: recipe.title,
-                image: recipe.image || '/loading.gif',
+                image: recipe.image || '',
                 isMyRecipe: false,
                 ingredients: getSpoonacularIngredientNames(recipe),
               });
@@ -288,7 +288,7 @@ export function useRecipePicker({
                 folderRecipes.push({
                   id: String(customRecipe.recipeId || customRecipe.id || ''),
                   title: customRecipe.name,
-                  image: customRecipe.imageUrl || '/loading.gif',
+                  image: customRecipe.imageUrl || '',
                   isMyRecipe: true,
                   ingredients: (customRecipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
                 });
@@ -301,7 +301,7 @@ export function useRecipePicker({
               folderRecipes.push({
                 id: String(spoonacularRecipe.id),
                 title: spoonacularRecipe.title,
-                image: spoonacularRecipe.image || '/loading.gif',
+                image: spoonacularRecipe.image || '',
                 isMyRecipe: false,
                 ingredients: getSpoonacularIngredientNames(spoonacularRecipe),
               });
@@ -392,7 +392,7 @@ export function useRecipePicker({
         id: recipe.id,
         title: recipe.title,
         type: activeMealCell.mealType,
-        img: recipe.image || '/loading.gif',
+        img: recipe.image || '',
         isMyRecipe: selectedIsMyRecipe,
       },
     }));

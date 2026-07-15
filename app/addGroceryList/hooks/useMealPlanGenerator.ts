@@ -209,7 +209,7 @@ export function useMealPlanGenerator({
           return {
             ...plan,
             recipeTitle: String(customRecipe?.name || '').trim() || 'Custom recipe',
-            recipeImage: String(customRecipe?.imageUrl || '').trim() || '/loading.gif',
+            recipeImage: String(customRecipe?.imageUrl || '').trim(),
           };
         }
 
@@ -220,7 +220,7 @@ export function useMealPlanGenerator({
         return {
           ...plan,
           recipeTitle: String(spoonacularRecipe?.title || '').trim() || 'Recipe',
-          recipeImage: String(spoonacularRecipe?.image || '').trim() || '/loading.gif',
+          recipeImage: String(spoonacularRecipe?.image || '').trim(),
         };
       });
 

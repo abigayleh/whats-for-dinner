@@ -68,6 +68,20 @@
   }
 }
 
+.mealImagePlaceholder {
+  width: 100%;
+  aspect-ratio: 220 / 140;
+  border-radius: 10px;
+  order: -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--surface-alt) 0%, #f1e7d4 100%);
+  color: var(--muted-soft);
+  font-weight: 600;
+  font-size: 12px;
+}
+
 .deleteMealPlanBtn {
   position: absolute;
   right: 8px;

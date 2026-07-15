@@ -1,0 +1,68 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+}
+
+.image {
+  width: 100%;
+  aspect-ratio: 450 / 320;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px 20px;
+  gap: 10px;
+}
+
+// Matches .title's 21px font at 1.25 line-height, so cards don't resize on load.
+.line {
+  height: 26px;
+  border-radius: 6px;
+}
+
+.lineShort {
+  width: 60%;
+}
+
+.shimmer {
+  background: linear-gradient(90deg, var(--bg-soft) 25%, var(--surface-alt) 50%, var(--bg-soft) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    animation: none;
+    background: var(--bg-soft);
+  }
+}
+
+@media (max-width: 640px) {
+  .image {
+    aspect-ratio: 450 / 280;
+  }
+
+  .content {
+    padding: 12px 14px 14px;
+  }
+
+  .line {
+    height: 21px;
+  }
+}

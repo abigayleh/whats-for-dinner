@@ -446,6 +446,14 @@
   font-size: 11px;
 }
 
+// Composed onto .emptyCell — a planned meal that simply has no photo.
+.weeklyMealImagePlaceholder {
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--surface-alt) 0%, #f1e7d4 100%);
+  color: var(--muted-soft);
+  overflow: hidden;
+}
+
 .miniCalendarEmpty {
   margin: 0;
   color: #5a6b62;
