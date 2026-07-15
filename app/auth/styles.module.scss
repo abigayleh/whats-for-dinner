@@ -408,15 +408,15 @@
 }
 
 .mealTypeBreakfast {
-  background: linear-gradient(145deg, #fff8df, #fff2bf);
+  background: var(--tint-breakfast);
 }
 
 .mealTypeLunch {
-  background: linear-gradient(145deg, #e7f8ec, #d7f0df);
+  background: var(--tint-lunch);
 }
 
 .mealTypeDinner {
-  background: linear-gradient(145deg, #fbe9e5, #f8d8d0);
+  background: var(--tint-dinner);
 }
 
 .mealPickerDay {

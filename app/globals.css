@@ -41,6 +41,12 @@
   --danger-line: #f2cfcd;
   --danger-hover: #fbdedd;
 
+  /* Meal type tints — used by the meal planner, reminders and grocery calendars */
+  --tint-breakfast: linear-gradient(145deg, #fff8df, #fff2bf);
+  --tint-lunch: linear-gradient(145deg, #e7f8ec, #d7f0df);
+  --tint-dinner: linear-gradient(145deg, #fbe9e5, #f8d8d0);
+  --tint-snacks: linear-gradient(145deg, #e9f1ff, #dbe8ff);
+
   /* Elevation */
   --shadow: 0 14px 34px -22px rgba(60, 50, 30, 0.4);
   --shadow-card: var(--shadow);

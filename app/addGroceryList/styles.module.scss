@@ -410,19 +410,19 @@
 }
 
 .breakfast {
-  background: linear-gradient(145deg, #fff8df, #fff2bf);
+  background: var(--tint-breakfast);
 }
 
 .lunch {
-  background: linear-gradient(145deg, #e7f8ec, #d7f0df);
+  background: var(--tint-lunch);
 }
 
 .dinner {
-  background: linear-gradient(145deg, #fbe9e5, #f8d8d0);
+  background: var(--tint-dinner);
 }
 
 .snacks {
-  background: linear-gradient(145deg, #e9f1ff, #dbe8ff);
+  background: var(--tint-snacks);
 }
 
 .weeklyMealImage {
