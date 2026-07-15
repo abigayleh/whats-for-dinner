@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Checkbox, IconButton } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
+import VerticalAlignTopIcon from '@mui/icons-material/VerticalAlignTop';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../AuthContext';
+import SortableVerticalList from './SortableVerticalList';
 import styles from '../styles.module.scss';
 
 type GroceryListItem = {
@@ -41,6 +44,13 @@ function hydrateItems(items: GroceryListItem[]): EditableItem[] {
   return hydrated.length > 0 ? hydrated : [{ id: makeId(), name: '', checked: false }];
 }
 
+// Grow the field to fit its text so an item is never visually truncated.
+function autoGrow(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight}px`;
+}
+
 export default function GroceryListItems({ list }: GroceryListItemsProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -48,7 +58,7 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [pendingFocus, setPendingFocus] = useState<PendingFocus | null>(null);
-  const inputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
+  const inputRefs = useRef<Map<string, HTMLTextAreaElement>>(new Map());
   const focusedNameRef = useRef<string>('');
 
   useEffect(() => {
@@ -60,6 +70,13 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
     el.setSelectionRange(pendingFocus.caret, pendingFocus.caret);
     setPendingFocus(null);
   }, [pendingFocus, items]);
+
+  // Text re-wraps when the row width changes, so heights measured at mount go stale.
+  useEffect(() => {
+    const handleResize = () => inputRefs.current.forEach((el) => autoGrow(el));
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const updateItemsMutation = useMutation({
     mutationFn: async (nextItems: GroceryListItem[]) => {
@@ -73,7 +90,10 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
         throw new Error('Failed to update grocery list items.');
       }
 
-      return nextItems;
+      // Use the server's copy: it strips blank-named rows, so the cached item
+      // count matches what was actually stored.
+      const payload = await response.json();
+      return (Array.isArray(payload?.items) ? payload.items : nextItems) as GroceryListItem[];
     },
     onSuccess: (nextItems) => {
       queryClient.setQueryData(
@@ -84,23 +104,38 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
     },
   });
 
-  const persistItems = async (nextItems: EditableItem[]) => {
+  const persistItems = async (nextItems: EditableItem[]): Promise<boolean> => {
     setSaving(true);
     setError('');
     try {
       await updateItemsMutation.mutateAsync(nextItems.map(({ name, checked }) => ({ name, checked })));
+      return true;
     } catch (requestError) {
       console.error('Failed to update grocery list:', requestError);
       setError('Could not save changes. Please try again.');
+      return false;
     } finally {
       setSaving(false);
     }
+  };
+
+  // Reordering is optimistic and rolls back if the save fails.
+  const reorderItems = async (nextItems: EditableItem[]) => {
+    const previousItems = items;
+    setItems(nextItems);
+    const saved = await persistItems(nextItems);
+    if (!saved) setItems(previousItems);
   };
 
   const handleToggleItem = (index: number) => {
     const nextItems = items.map((item, i) => (i === index ? { ...item, checked: !item.checked } : item));
     setItems(nextItems);
     void persistItems(nextItems);
+  };
+
+  const handleSendToTop = (index: number) => {
+    if (index <= 0) return;
+    void reorderItems([items[index], ...items.filter((_item, i) => i !== index)]);
   };
 
   const handleNameChange = (index: number, name: string) => {
@@ -153,7 +188,7 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
     void persistItems(nextItems);
   };
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>, index: number) => {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>, index: number) => {
     if (event.key === 'Enter') {
       event.preventDefault();
       handleAddItemAfter(index);
@@ -170,46 +205,77 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
   return (
     <div>
       {error && <p className={styles.errorText}>{error}</p>}
-      <ul className={styles.itemsList}>
-        {items.map((item, index) => (
-          <li key={item.id} className={styles.itemRow}>
-            <Checkbox
-              checked={Boolean(item.checked)}
-              onChange={() => handleToggleItem(index)}
-              disabled={saving}
-              inputProps={{ 'aria-label': `toggle ${item.name || 'item'}` }}
-            />
+      <SortableVerticalList
+        items={items}
+        getKey={(item) => item.id}
+        onReorder={(nextItems) => void reorderItems(nextItems)}
+        className={styles.itemsList}
+        renderItem={(item, handleProps, isOverlay) => {
+          const index = items.findIndex((candidate) => candidate.id === item.id);
 
-            <input
-              ref={(el) => {
-                if (el) inputRefs.current.set(item.id, el);
-                else inputRefs.current.delete(item.id);
-              }}
-              className={`${styles.itemInput} ${item.checked ? styles.itemInputChecked : ''}`}
-              value={item.name}
-              placeholder="New item"
-              onChange={(event) => handleNameChange(index, event.target.value)}
-              onFocus={() => handleNameFocus(index)}
-              onBlur={() => handleNameBlur(index)}
-              onKeyDown={(event) => handleKeyDown(event, index)}
-              disabled={saving}
-            />
+          return (
+            <div className={styles.itemRow}>
+              <span className={styles.dragHandle} aria-label={`Reorder ${item.name || 'item'}`} {...handleProps}>
+                <DragIndicatorIcon fontSize="small" />
+              </span>
 
-            <IconButton
-              className={styles.itemDeleteButton}
-              // Keep focus in the input: a blur here would fire a save that disables
-              // this button mid-click, swallowing it (and could race the delete).
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => handleDeleteItem(index)}
-              disabled={saving}
-              aria-label={`Delete ${item.name || 'item'}`}
-              size="small"
-            >
-              <DeleteOutlineIcon fontSize="small" />
-            </IconButton>
-          </li>
-        ))}
-      </ul>
+              <Checkbox
+                checked={Boolean(item.checked)}
+                onChange={() => handleToggleItem(index)}
+                disabled={saving}
+                inputProps={{ 'aria-label': `toggle ${item.name || 'item'}` }}
+              />
+
+              <textarea
+                ref={(el) => {
+                  autoGrow(el);
+                  // The drag overlay is a duplicate of a live row: registering it would
+                  // clobber the real textarea's ref (and delete it again on drop).
+                  if (isOverlay) return;
+                  if (el) inputRefs.current.set(item.id, el);
+                  else inputRefs.current.delete(item.id);
+                }}
+                rows={1}
+                className={`${styles.itemInput} ${item.checked ? styles.itemInputChecked : ''}`}
+                value={item.name}
+                placeholder="New item"
+                onChange={(event) => {
+                  handleNameChange(index, event.target.value);
+                  autoGrow(event.currentTarget);
+                }}
+                onFocus={() => handleNameFocus(index)}
+                onBlur={() => handleNameBlur(index)}
+                onKeyDown={(event) => handleKeyDown(event, index)}
+                disabled={saving}
+              />
+
+              {/* preventDefault on mousedown keeps focus in the field: a blur would fire a
+                  save that disables these buttons mid-click, swallowing it. */}
+              <IconButton
+                className={styles.itemSendToTopButton}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => handleSendToTop(index)}
+                disabled={saving || index <= 0}
+                aria-label={`Send ${item.name || 'item'} to top`}
+                size="small"
+              >
+                <VerticalAlignTopIcon fontSize="small" />
+              </IconButton>
+
+              <IconButton
+                className={styles.itemDeleteButton}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => handleDeleteItem(index)}
+                disabled={saving}
+                aria-label={`Delete ${item.name || 'item'}`}
+                size="small"
+              >
+                <DeleteOutlineIcon fontSize="small" />
+              </IconButton>
+            </div>
+          );
+        }}
+      />
     </div>
   );
 }

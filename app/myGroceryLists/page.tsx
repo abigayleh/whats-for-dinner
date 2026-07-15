@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../AuthContext';
 import GroceryListItems from './components/GroceryListItems';
+import SortableVerticalList from './components/SortableVerticalList';
 import styles from './styles.module.scss';
 
 type GroceryListItem = {
@@ -19,7 +21,19 @@ type GroceryListRecord = {
   name: string;
   userId: string;
   items: GroceryListItem[];
+  order?: number;
+  createdAt?: { seconds?: number };
 };
+
+// A list with no `order` yet sorts last (oldest first) until the first drag
+// stamps the whole visible set — so existing lists need no backfill.
+const sortLists = (records: GroceryListRecord[]) =>
+  [...records].sort((a, b) => {
+    const orderA = a.order ?? Number.MAX_SAFE_INTEGER;
+    const orderB = b.order ?? Number.MAX_SAFE_INTEGER;
+    if (orderA !== orderB) return orderA - orderB;
+    return (a.createdAt?.seconds ?? 0) - (b.createdAt?.seconds ?? 0);
+  });
 
 export default function MyGroceryListsPage() {
   const queryClient = useQueryClient();
@@ -40,8 +54,10 @@ export default function MyGroceryListsPage() {
     });
   };
 
+  const listsQueryKey = ['myGroceryLists', { userId: user?.uid || '' }];
+
   const listsQuery = useQuery({
-    queryKey: ['myGroceryLists', { userId: user?.uid || '' }],
+    queryKey: listsQueryKey,
     enabled: Boolean(user?.uid),
     queryFn: async () => {
       if (!user?.uid) {
@@ -83,9 +99,33 @@ export default function MyGroceryListsPage() {
     },
   });
 
-  const lists = listsQuery.data || [];
+  const lists = useMemo(() => sortLists(listsQuery.data || []), [listsQuery.data]);
   const loading = listsQuery.isLoading;
   const pageError = error || (listsQuery.isError ? 'Could not load grocery lists.' : '');
+
+  // Optimistic reorder: stamp each list's `order` to its new position, roll back on failure.
+  const handleReorderLists = async (nextOrder: GroceryListRecord[]) => {
+    const previousLists = listsQuery.data || [];
+    const stamped = nextOrder.map((list, index) => ({ ...list, order: index }));
+    queryClient.setQueryData(listsQueryKey, stamped);
+    setError('');
+
+    try {
+      const response = await fetch('/api/myGroceryLists/reorder', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderedIds: stamped.map((list) => list.id) }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to reorder grocery lists.');
+      }
+    } catch (requestError) {
+      console.error('Failed to reorder grocery lists:', requestError);
+      queryClient.setQueryData(listsQueryKey, previousLists);
+      setError('Could not save the new list order. Please try again.');
+    }
+  };
 
   const handleDeleteList = async (listId: string) => {
     const normalizedListId = String(listId || '').trim();
@@ -118,14 +158,21 @@ export default function MyGroceryListsPage() {
         ) : lists.length === 0 ? (
           <p className={styles.statusText}>No grocery lists yet.</p>
         ) : (
-          <div className={styles.listGrid}>
-            {lists.map((list) => {
+          <SortableVerticalList
+            items={lists}
+            getKey={(list) => list.id}
+            onReorder={(nextOrder) => void handleReorderLists(nextOrder)}
+            className={styles.listGrid}
+            renderItem={(list, handleProps) => {
               const isExpanded = expandedListIds.has(list.id);
               const itemCount = list.items.length;
 
               return (
-                <article key={list.id} className={styles.listCard}>
+                <article className={styles.listCard}>
                   <div className={styles.listCardHeader}>
+                    <span className={styles.dragHandle} aria-label={`Reorder ${list.name}`} {...handleProps}>
+                      <DragIndicatorIcon fontSize="small" />
+                    </span>
                     <button
                       type="button"
                       className={styles.listCardLink}
@@ -155,8 +202,8 @@ export default function MyGroceryListsPage() {
                   {isExpanded && <GroceryListItems list={list} />}
                 </article>
               );
-            })}
-          </div>
+            }}
+          />
         )}
 
         <div className={styles.footerActions}>

@@ -132,9 +132,7 @@
 }
 
 .itemsList {
-  list-style: none;
   margin: 12px 0 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -146,17 +144,22 @@
   border-radius: 12px;
   padding: 10px;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto auto 1fr auto auto;
   gap: 10px;
-  align-items: center;
+  align-items: start;
 }
 
 .itemInput {
   width: 100%;
   border: none;
   border-radius: 0;
-  padding: 0;
+  // Height is set from scrollHeight in JS so the text always wraps into view.
+  padding: 10px 0 0;
   font-size: 1rem;
+  font-family: inherit;
+  line-height: 1.4;
+  resize: none;
+  overflow: hidden;
   color: #22302a;
   background: transparent;
   box-shadow: none;
@@ -166,12 +169,44 @@
   }
 }
 
+// Row controls sit on the item's first text line rather than centering against a
+// tall wrapped row. The 6px offset lines each 30px control box up with MUI's
+// Checkbox (9px pad + 24px icon = 42px box, icon centered 21px down).
+.dragHandle {
+  display: inline-flex;
+  padding: 5px;
+  margin-top: 6px;
+  color: var(--muted);
+  cursor: grab;
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
 .itemInputChecked {
   text-decoration: line-through;
   color: #70827a;
 }
 
+.itemSendToTopButton {
+  margin-top: 6px;
+  color: var(--brand);
+  background: var(--surface-alt);
+  border-radius: 8px;
+  transition: background-color 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--bg-soft);
+  }
+}
+
 .itemDeleteButton {
+  margin-top: 6px;
   color: #a11d2d;
   background: #fff1f2;
   border-radius: 8px;
