@@ -14,13 +14,13 @@ type ClassifiedItem = { name?: unknown; category?: unknown };
 const SYSTEM_PROMPT = [
   'You label grocery items with the section of a US grocery store where they are found.',
   `Every category must be exactly one of: ${GROCERY_CATEGORIES.join(' | ')}.`,
-  'Use "Other" when the item is unrecognisable or is not sold in a grocery store.',
+  'Omit an item entirely when it is unrecognisable, is not sold in a grocery store, or you are unsure — never guess a category.',
   'Reply with JSON only, shaped {"items":[{"name":"<the input name, copied exactly>","category":"<category>"}]}.',
-  'Return one entry for every input name and never invent names.',
+  'Never invent names: every name you return must be one you were given.',
 ].join('\n');
 
-// Degrading beats failing: the caller falls back to "Other" and shows the
-// warning. The specific cause stays in the server log rather than the response.
+// Degrading beats failing: unlabelled items still sort (to the bottom) and the
+// caller shows the warning. The cause stays in the log, out of the response.
 const degraded = (reason: string) => {
   console.warn('Grocery categorisation degraded:', reason);
   return NextResponse.json({ categories: {}, warning: 'Some items could not be labelled automatically.' });

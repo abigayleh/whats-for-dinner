@@ -17,12 +17,9 @@ export const GROCERY_CATEGORIES = [
   'Beverages',
   'Frozen',
   'Household',
-  'Other',
 ] as const;
 
 export type GroceryCategory = (typeof GROCERY_CATEGORIES)[number];
-
-export const OTHER_CATEGORY: GroceryCategory = 'Other';
 
 const RANK_BY_CATEGORY = new Map<string, number>(GROCERY_CATEGORIES.map((category, index) => [category, index]));
 
@@ -30,9 +27,10 @@ export function isGroceryCategory(value: unknown): value is GroceryCategory {
   return typeof value === 'string' && RANK_BY_CATEGORY.has(value);
 }
 
-// Anything unlabelled sorts with "Other", at the bottom.
+// Anything nothing could place stays unlabelled and collects at the bottom.
+// This also catches the retired "Other" label on older stored items.
 export function categoryRank(category?: string): number {
-  return RANK_BY_CATEGORY.get(String(category || '')) ?? RANK_BY_CATEGORY.get(OTHER_CATEGORY)!;
+  return RANK_BY_CATEGORY.get(String(category || '')) ?? GROCERY_CATEGORIES.length;
 }
 
 const RAW_DICTIONARY: Record<string, GroceryCategory> = {

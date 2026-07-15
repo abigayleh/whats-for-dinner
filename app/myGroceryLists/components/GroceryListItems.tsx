@@ -2,21 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Checkbox, IconButton } from '@mui/material';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import VerticalAlignTopIcon from '@mui/icons-material/VerticalAlignTop';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '../../AuthContext';
+import { isGroceryCategory } from '../../utils/groceryCategories';
 import { useAutoSortItems } from '../hooks/useAutoSortItems';
+import { useUpdateGroceryListItems, type GroceryListItem } from '../hooks/useUpdateGroceryListItems';
 import SortableVerticalList from './SortableVerticalList';
 import styles from '../styles.module.scss';
-
-type GroceryListItem = {
-  name: string;
-  checked: boolean;
-  category?: string;
-};
 
 type GroceryListRecord = {
   id: string;
@@ -27,6 +20,11 @@ type GroceryListRecord = {
 
 interface GroceryListItemsProps {
   list: GroceryListRecord;
+  // Incremented by the header's Auto sort button. Sorting has to run in here
+  // because this component owns the live rows — the header only has a
+  // render-old cache snapshot, which would drop unsaved edits.
+  autoSortSignal: number;
+  onSortingChange: (isSorting: boolean) => void;
 }
 
 interface EditableItem extends GroceryListItem {
@@ -54,9 +52,8 @@ function autoGrow(el: HTMLTextAreaElement | null) {
   el.style.height = `${el.scrollHeight}px`;
 }
 
-export default function GroceryListItems({ list }: GroceryListItemsProps) {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
+export default function GroceryListItems({ list, autoSortSignal, onSortingChange }: GroceryListItemsProps) {
+  const updateItemsMutation = useUpdateGroceryListItems();
   const { autoSort, isSorting, sortError } = useAutoSortItems();
   const [items, setItems] = useState<EditableItem[]>(() => hydrateItems(list.items));
   const [error, setError] = useState('');
@@ -82,37 +79,11 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const updateItemsMutation = useMutation({
-    mutationFn: async (nextItems: GroceryListItem[]) => {
-      const response = await fetch(`/api/myGroceryLists/${list.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: nextItems }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to update grocery list items.');
-      }
-
-      // Use the server's copy: it strips blank-named rows, so the cached item
-      // count matches what was actually stored.
-      const payload = await response.json();
-      return (Array.isArray(payload?.items) ? payload.items : nextItems) as GroceryListItem[];
-    },
-    onSuccess: (nextItems) => {
-      queryClient.setQueryData(
-        ['myGroceryLists', { userId: user?.uid || '' }],
-        (old: GroceryListRecord[] | undefined) =>
-          (old || []).map((existing) => (existing.id === list.id ? { ...existing, items: nextItems } : existing))
-      );
-    },
-  });
-
   const persistItems = async (nextItems: EditableItem[]): Promise<boolean> => {
     setSaving(true);
     setError('');
     try {
-      await updateItemsMutation.mutateAsync(nextItems.map(({ name, checked, category }) => ({ name, checked, category })));
+      await updateItemsMutation.mutateAsync({ listId: list.id, items: nextItems });
       return true;
     } catch (requestError) {
       console.error('Failed to update grocery list:', requestError);
@@ -131,12 +102,24 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
     if (!saved) setItems(previousItems);
   };
 
-  // Labels every item, then reorders into store-walk sequence. Items already in
-  // the right section keep their relative order, so a hand-tuned run survives.
-  const handleAutoSort = async () => {
+  // Held in a ref so the signal effect below can stay keyed on the signal alone
+  // and still see the current rows.
+  const runAutoSortRef = useRef(async () => {});
+  runAutoSortRef.current = async () => {
     const sorted = await autoSort(items);
     if (sorted) await reorderItems(sorted);
   };
+
+  useEffect(() => {
+    if (!autoSortSignal) return;
+    void runAutoSortRef.current();
+  }, [autoSortSignal]);
+
+  const sortingChangeRef = useRef(onSortingChange);
+  sortingChangeRef.current = onSortingChange;
+  useEffect(() => {
+    sortingChangeRef.current(isSorting);
+  }, [isSorting]);
 
   const handleToggleItem = (index: number) => {
     const nextItems = items.map((item, i) => (i === index ? { ...item, checked: !item.checked } : item));
@@ -216,19 +199,6 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
   return (
     <div>
       {(error || sortError) && <p className={styles.errorText}>{error || sortError}</p>}
-      <div className={styles.itemsToolbar}>
-        <button
-          type="button"
-          className={styles.autoSortButton}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => void handleAutoSort()}
-          disabled={saving || isSorting || items.every((item) => !item.name.trim())}
-          title="Group items by grocery store section"
-        >
-          <AutoAwesomeIcon fontSize="small" />
-          {isSorting ? 'Sorting...' : 'Auto sort'}
-        </button>
-      </div>
       <SortableVerticalList
         items={items}
         getKey={(item) => item.id}
@@ -236,9 +206,12 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
         className={styles.itemsList}
         renderItem={(item, handleProps, isOverlay) => {
           const index = items.findIndex((candidate) => candidate.id === item.id);
+          // Guarded rather than trusting the field: items stored before "Other"
+          // was retired would otherwise render an uncoloured chip.
+          const category = isGroceryCategory(item.category) ? item.category : null;
 
           return (
-            <div className={`${styles.itemRow} ${item.category ? styles.itemRowLabeled : ''}`}>
+            <div className={`${styles.itemRow} ${category ? styles.itemRowLabeled : ''}`}>
               <span className={styles.dragHandle} aria-label={`Reorder ${item.name || 'item'}`} {...handleProps}>
                 <DragIndicatorIcon fontSize="small" />
               </span>
@@ -273,9 +246,9 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
                 disabled={saving}
               />
 
-              {item.category && (
-                <span className={styles.itemCategory} title={item.category}>
-                  {item.category}
+              {category && (
+                <span className={styles.itemCategory} data-category={category} title={category}>
+                  {category}
                 </span>
               )}
 

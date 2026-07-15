@@ -1,12 +1,7 @@
 import { useState } from 'react';
 
 import { useAuth } from '../../AuthContext';
-import {
-  categorizeLocally,
-  OTHER_CATEGORY,
-  sortItemsByCategory,
-  type GroceryCategory,
-} from '../../utils/groceryCategories';
+import { categorizeLocally, sortItemsByCategory, type GroceryCategory } from '../../utils/groceryCategories';
 import { extractItemName } from '../../utils/groceryItemMerge';
 
 interface SortableItem {
@@ -75,10 +70,11 @@ async function resolveCategories(
 
   unresolved.forEach((line) => {
     const category = remote.get(bareKey(line));
-    // Only real answers are cached: remembering the "Other" fallback would make
-    // a provider outage permanent for the rest of the session.
-    if (category) remoteCache.set(bareKey(line), category);
-    resolved.set(line, category ?? OTHER_CATEGORY);
+    // Nothing could place this, so leave it unlabelled: it gets no chip and
+    // sorts last. Not caching the miss also keeps an outage from sticking.
+    if (!category) return;
+    remoteCache.set(bareKey(line), category);
+    resolved.set(line, category);
   });
 
   return { resolved, warning };
@@ -104,10 +100,9 @@ export function useAutoSortItems() {
       const { resolved, warning } = await resolveCategories(named, token);
       if (warning) setSortError(warning);
 
-      const labeled = items.map((item) => {
-        const category = resolved.get(item.name.trim());
-        return category ? { ...item, category } : item;
-      });
+      // Always overwrite, never merge: an item renamed since the last sort must
+      // lose its old label rather than keep a chip describing the old text.
+      const labeled = items.map((item) => ({ ...item, category: resolved.get(item.name.trim()) }));
 
       return sortItemsByCategory(labeled);
     } catch (error) {

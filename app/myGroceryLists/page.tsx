@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -41,7 +42,10 @@ export default function MyGroceryListsPage() {
   const { user, getFamilyUserIdsForCurrentUser } = useAuth();
   const [error, setError] = useState('');
   const [deletingListId, setDeletingListId] = useState<string | null>(null);
+  const [sortingListId, setSortingListId] = useState<string | null>(null);
   const [expandedListIds, setExpandedListIds] = useState<Set<string>>(new Set());
+  // Bumping a list's signal asks its mounted GroceryListItems to sort itself.
+  const [sortSignals, setSortSignals] = useState<Record<string, number>>({});
 
   const toggleExpanded = (listId: string) => {
     setExpandedListIds((prev) => {
@@ -117,6 +121,8 @@ export default function MyGroceryListsPage() {
   }, [listsQuery.data, droppedOrder]);
 
   const loading = listsQuery.isLoading;
+  // Sort failures deliberately stay out of this: pageError replaces the whole
+  // list, and a non-fatal sort warning must not blank the page.
   const pageError = error || (listsQuery.isError ? 'Could not load grocery lists.' : '');
 
   // Optimistic reorder: stamp each list's `order` to its new position, roll back on failure.
@@ -207,6 +213,21 @@ export default function MyGroceryListsPage() {
                         <span className={styles.listItemCount}>{itemCount} item{itemCount === 1 ? '' : 's'}</span>
                       </span>
                     </button>
+                    {isExpanded && (
+                      <button
+                        type="button"
+                        className={styles.autoSortButton}
+                        onClick={() => {
+                          setSortSignals((prev) => ({ ...prev, [list.id]: (prev[list.id] ?? 0) + 1 }));
+                        }}
+                        disabled={Boolean(sortingListId) || list.items.length === 0}
+                        aria-label={`Auto sort ${list.name}`}
+                        title="Sort items by grocery store section"
+                      >
+                        <AutoAwesomeIcon fontSize="small" />
+                        {sortingListId === list.id ? 'Sorting...' : 'Auto sort'}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={styles.deleteButton}
@@ -220,7 +241,13 @@ export default function MyGroceryListsPage() {
                       <DeleteOutlineIcon fontSize="small" />
                     </button>
                   </div>
-                  {isExpanded && <GroceryListItems list={list} />}
+                  {isExpanded && (
+                    <GroceryListItems
+                      list={list}
+                      autoSortSignal={sortSignals[list.id] ?? 0}
+                      onSortingChange={(isSorting) => setSortingListId(isSorting ? list.id : null)}
+                    />
+                  )}
                 </article>
               );
             }}

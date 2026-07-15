@@ -138,27 +138,21 @@
   gap: 10px;
 }
 
-.itemsToolbar {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-}
-
-%pill {
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface-alt);
-}
-
 .autoSortButton {
-  @extend %pill;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-alt);
   color: var(--brand-strong);
   font-size: 0.85rem;
+  white-space: nowrap;
   cursor: pointer;
+  // Sits beside Delete in the card header, which is flex — never let the label
+  // wrap or the button collapse when the list name is long.
+  flex: 0 0 auto;
 
   &:hover:not(:disabled) {
     background: var(--bg-soft);
@@ -190,10 +184,10 @@
 }
 
 .itemCategory {
-  @extend %pill;
   margin-top: 6px;
   padding: 3px 9px;
-  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 999px;
   font-size: 0.72rem;
   // "Pasta, Rice & Cereal" is wide enough to squeeze the text field off a
   // narrow screen, so cap it and ellipsize; the title carries the full label.
@@ -201,6 +195,34 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+// Keyed off the category text itself so there's no slug list to drift out of
+// sync with GROCERY_CATEGORIES — a rename fails the colour-coverage test.
+// Each pairing is a tinted background with its own darker text, kept at or
+// above ~4.5:1 so the small type stays legible.
+$category-colors: (
+  'Produce': (#e7f6ec, #1b6b3a),
+  'Bakery & Bread': (#fbf0dd, #855312),
+  'Deli': (#fdeaef, #9b1c3c),
+  'Meat & Seafood': (#fdeaea, #a11d2d),
+  'Dairy & Eggs': (#e8f1fd, #1a4f8a),
+  'Canned & Jarred': (#fdeee0, #8f4712),
+  'Pasta, Rice & Cereal': (#faf4d8, #6f540a),
+  'Baking & Spices': (#f2ebfb, #5b3a94),
+  'Condiments & Sauces': (#e3f5f2, #16645a),
+  'Snacks': (#fbeaf7, #8a2472),
+  'Beverages': (#e4f4fb, #10627f),
+  'Frozen': (#eaecfd, #3a3f9e),
+  'Household': (#eef0f2, #46515c),
+);
+
+@each $category, $pair in $category-colors {
+  .itemCategory[data-category='#{$category}'] {
+    background: nth($pair, 1);
+    color: nth($pair, 2);
+    border-color: rgba(0, 0, 0, 0.06);
+  }
 }
 
 .itemInput {

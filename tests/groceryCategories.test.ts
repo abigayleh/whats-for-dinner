@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -91,9 +93,9 @@ describe('categorizeLocally', () => {
 });
 
 describe('categoryRank', () => {
-  it('orders produce first and other last', () => {
+  it('orders produce first and household last', () => {
     expect(categoryRank('Produce')).toBe(0);
-    expect(categoryRank('Other')).toBe(GROCERY_CATEGORIES.length - 1);
+    expect(categoryRank('Household')).toBe(GROCERY_CATEGORIES.length - 1);
   });
 
   it('walks the perimeter before the centre aisles', () => {
@@ -103,10 +105,12 @@ describe('categoryRank', () => {
     expect(categoryRank('Snacks')).toBeLessThan(categoryRank('Frozen'));
   });
 
-  it('sorts unknown and missing categories with other', () => {
-    const other = categoryRank('Other');
-    expect(categoryRank(undefined)).toBe(other);
-    expect(categoryRank('Nonsense')).toBe(other);
+  it('sorts unknown, missing, and retired categories after every real one', () => {
+    const last = categoryRank('Household');
+    expect(categoryRank(undefined)).toBeGreaterThan(last);
+    expect(categoryRank('Nonsense')).toBeGreaterThan(last);
+    // "Other" was retired; items stored with it must sink, not rank mid-list.
+    expect(categoryRank('Other')).toBeGreaterThan(last);
   });
 });
 
@@ -117,6 +121,21 @@ describe('isGroceryCategory', () => {
     expect(isGroceryCategory('Nonsense')).toBe(false);
     expect(isGroceryCategory(undefined)).toBe(false);
     expect(isGroceryCategory(42)).toBe(false);
+  });
+
+  it('rejects the retired "Other" label so it renders no chip', () => {
+    expect(isGroceryCategory('Other')).toBe(false);
+  });
+});
+
+// The chip colours key off the category text, so a rename would silently drop
+// to an unstyled chip. Cheaper to catch here than in review.
+describe('category chip colours', () => {
+  const stylesheet = readFileSync(resolve(process.cwd(), 'app/myGroceryLists/styles.module.scss'), 'utf8');
+
+  it('colours exactly the categories that exist, no more and no fewer', () => {
+    const declared = Array.from(stylesheet.matchAll(/^\s{2}'([^']+)':\s*\(#/gm)).map((match) => match[1]);
+    expect([...declared].sort()).toEqual([...GROCERY_CATEGORIES].sort());
   });
 });
 
@@ -130,6 +149,17 @@ describe('sortItemsByCategory', () => {
     ]);
 
     expect(sorted.map((item) => item.name)).toEqual(['apple', 'chicken', 'milk', 'mystery']);
+  });
+
+  it('sinks unlabelled and retired-label items below every real category', () => {
+    const sorted = sortItemsByCategory([
+      { name: 'legacy', category: 'Other' },
+      { name: 'blank' },
+      { name: 'soap', category: 'Household' },
+      { name: 'apple', category: 'Produce' },
+    ]);
+
+    expect(sorted.map((item) => item.name)).toEqual(['apple', 'soap', 'legacy', 'blank']);
   });
 
   it('is stable within a category', () => {
