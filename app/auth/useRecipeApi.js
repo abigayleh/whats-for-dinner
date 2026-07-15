@@ -544,10 +544,14 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         const recipeRef = doc(db, 'recipes', docId);
         const parsedServings = Number(recipeData?.servings);
         const servings = Number.isFinite(parsedServings) ? Math.max(1, Math.floor(parsedServings)) : 2;
+        // Null, not undefined — Firestore rejects undefined, and this merges.
+        const parsedCookTime = Number(recipeData?.cookTime);
+        const cookTime = Number.isFinite(parsedCookTime) && parsedCookTime > 0 ? Math.round(parsedCookTime) : null;
 
         await setDoc(recipeRef, {
           ...recipeData,
           servings,
+          cookTime,
           recipeId,
           userId,
           order: recipeData.order ?? Date.now(),

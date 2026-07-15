@@ -158,6 +158,29 @@
   gap: 7px;
 }
 
+.cookTimeControl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cookTimeInput {
+  @include btn.form-field;
+  width: 108px;
+}
+
+.cookTimeUnit {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+// The stars have no field box, so they'd sit on the row's flex-end edge — lift them
+// onto the cook-time input's text baseline instead.
+.ratingInput {
+  padding-bottom: 12px;
+}
+
 .servingsControl {
   @include stepper.control;
 }

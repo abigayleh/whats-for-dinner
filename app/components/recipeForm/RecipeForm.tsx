@@ -1,6 +1,7 @@
 "use client";
 
 import Image from 'next/image';
+import { Rating } from '@mui/material';
 import StepsEditor from '../../../components/StepsEditor/StepsEditor';
 import IngredientLinesEditor from '../../../components/IngredientLinesEditor/IngredientLinesEditor';
 import type { RecipeFormState } from '../../hooks/useRecipeForm';
@@ -68,6 +69,32 @@ export default function RecipeForm({ form, showImport = false, onImportedSourceU
             <Image src={form.imageUrl} alt="Recipe preview" width={300} height={300} unoptimized />
           </div>
         )}
+        <div className={styles.basicsRow}>
+          <div className={styles.basicsField}>
+            <label className={styles.fieldLabel} htmlFor="recipe-cook-time">Cook time</label>
+            <div className={styles.cookTimeControl}>
+              <input
+                id="recipe-cook-time"
+                className={styles.cookTimeInput}
+                type="number"
+                min="1"
+                placeholder="—"
+                value={form.cookTime}
+                onChange={(event) => form.setCookTime(event.target.value)}
+              />
+              <span className={styles.cookTimeUnit}>min</span>
+            </div>
+          </div>
+          <div className={styles.basicsField}>
+            <span className={styles.fieldLabel}>Rating</span>
+            <Rating
+              className={`recipeStars ${styles.ratingInput}`}
+              value={form.rating}
+              precision={0.5}
+              onChange={(_event, value) => form.setRating(value)}
+            />
+          </div>
+        </div>
       </section>
 
       <section className={styles.card}>

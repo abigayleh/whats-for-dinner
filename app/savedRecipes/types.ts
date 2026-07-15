@@ -31,6 +31,7 @@ export interface CustomRecipe {
   ingredientSections?: IngredientSectionMarker[];
   userId?: string;
   servings?: number;
+  cookTime?: number | null;
   order?: number;
 }
 

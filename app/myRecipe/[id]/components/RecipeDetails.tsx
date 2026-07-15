@@ -5,7 +5,9 @@ import { Tooltip } from '@mui/material';
 import { useEffect, useState } from 'react';
 import BackButton from '../../../../components/BackButton/BackButton';
 import RecipeNotes from '../../../../components/RecipeNotes/RecipeNotes';
+import RecipeMeta from '../../../../components/RecipeMeta/RecipeMeta';
 import AddToGroceryListButton from '../../../components/AddToGroceryList/AddToGroceryListButton';
+import { useUserRating } from '../../../hooks/useUserRating';
 import ConvertUnitModal from './ConvertUnitModal';
 import { getUnitType, detectDominantSystem, convertQuantity } from '../../../utils/unitConversion';
 import { formatQuantityAsFraction } from '../../../utils/parseQuantity';
@@ -17,6 +19,7 @@ import styles from '../styles.module.scss';
 export default function RecipeDetails({ recipe, onEdit, onDelete, onConvertIngredient, onConvertAll }: RecipeDetailsProps) {
   const [currentServings, setCurrentServings] = useState(recipe.servings || 2);
   const [convertingIndex, setConvertingIndex] = useState<number | null>(null);
+  const { stars, saveStars, canRate } = useUserRating(String(recipe.recipeId || recipe.id), true);
 
   // The edit modal can change the base servings — resync, or every quantity below
   // would scale off the old base.
@@ -69,7 +72,10 @@ export default function RecipeDetails({ recipe, onEdit, onDelete, onConvertIngre
         <div className={styles.headerBack}>
           <BackButton fallbackHref="/savedRecipes" />
         </div>
-        <h1 className={styles.title}>{recipe.name}</h1>
+        <div className={styles.headerCenter}>
+          <h1 className={styles.title}>{recipe.name}</h1>
+          <RecipeMeta cookTime={recipe.cookTime} stars={stars} onRate={saveStars} canRate={canRate} />
+        </div>
         <div className={styles.headerActions}>
           <button type="button" className={styles.editButton} onClick={onEdit}>Edit</button>
           <button type="button" className={styles.deleteButton} onClick={onDelete}>Delete</button>

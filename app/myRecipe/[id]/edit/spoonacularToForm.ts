@@ -29,6 +29,8 @@ export function spoonacularToFormInit(recipe: Recipe) {
   return {
     title: recipe.title,
     servings: recipe.servings,
+    cookTime: recipe.readyInMinutes,
+    rating: recipe.spoonacularScore,
     imageUrl: recipe.image,
     ingredients: (recipe.extendedIngredients || []).map((ingredient) => {
       const original = ingredient.original || '';

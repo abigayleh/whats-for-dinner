@@ -90,3 +90,13 @@ input::placeholder,
 textarea::placeholder {
   color: var(--placeholder);
 }
+
+/* MUI's default amber stars, repainted brand-side. Opt-in via the class: MUI's own class
+   names aren't module-scoped, so a bare rule would repaint every Rating in the app. */
+.recipeStars .MuiRating-iconFilled {
+  color: var(--accent);
+}
+
+.recipeStars .MuiRating-iconEmpty {
+  color: var(--muted-soft);
+}

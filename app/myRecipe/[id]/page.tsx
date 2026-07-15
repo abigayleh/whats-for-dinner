@@ -38,7 +38,9 @@ export default function MyRecipePage() {
           <div className={styles.headerBack}>
             <BackButton fallbackHref="/savedRecipes" />
           </div>
-          <h1 className={styles.title}>Recipe not found</h1>
+          <div className={styles.headerCenter}>
+            <h1 className={styles.title}>Recipe not found</h1>
+          </div>
         </div>
       </div>
     );

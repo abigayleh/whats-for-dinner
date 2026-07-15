@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../AuthContext';
 import { useRecipeForm } from '../../../hooks/useRecipeForm';
 import { useGoBack } from '../../../hooks/useGoBack';
+import { useUserRating } from '../../../hooks/useUserRating';
+import { useSaveRecipeRating } from '../../../hooks/useSaveRecipeRating';
+import { starsToRating } from '../../../utils/recipeRating';
 import { useClearSavedRecipesCache } from '../../../hooks/useClearSavedRecipesCache';
 import type { CustomRecipe } from '../../../savedRecipes/types';
 import { normalizeSteps } from '../../../savedRecipes/types';
@@ -18,6 +21,9 @@ export function useEditRecipePage(recipeId: string, isFork: boolean) {
   const { getMyRecipeById, updateMyRecipe, convertSpoonacularToMyRecipe } = useAuth();
   const goBack = useGoBack(isFork ? `/recipe/${recipeId}` : `/myRecipe/${recipeId}`);
   const clearSavedRecipesCache = useClearSavedRecipesCache();
+  const saveRating = useSaveRecipeRating();
+  // Forking reads the Spoonacular-keyed doc; editing reads the custom one.
+  const { stars: savedStars, loading: isLoadingRating } = useUserRating(recipeId, !isFork);
 
   const [myRecipe, setMyRecipe] = useState<CustomRecipe | null>(null);
   const [isLoadingMyRecipe, setIsLoadingMyRecipe] = useState(!isFork);
@@ -53,16 +59,20 @@ export function useEditRecipePage(recipeId: string, isFork: boolean) {
   // Pre-fill once the source recipe lands, and only once — refetches must not
   // clobber edits already in progress.
   useEffect(() => {
-    if (hydratedKeyRef.current === hydrationKey) return;
+    if (hydratedKeyRef.current === hydrationKey || isLoadingRating) return;
 
     if (isFork) {
       if (!spoonacularRecipe) return;
-      resetForm(spoonacularToFormInit(spoonacularRecipe));
+      // Your own rating wins over Spoonacular's score if you've already set one.
+      const init = spoonacularToFormInit(spoonacularRecipe);
+      resetForm({ ...init, rating: starsToRating(savedStars) ?? init.rating });
     } else {
       if (!myRecipe) return;
       resetForm({
         title: myRecipe.name,
         servings: myRecipe.servings,
+        cookTime: myRecipe.cookTime,
+        rating: starsToRating(savedStars),
         imageUrl: myRecipe.imageUrl,
         ingredients: Array.isArray(myRecipe.ingredients) ? myRecipe.ingredients : [],
         ingredientSections: myRecipe.ingredientSections,
@@ -71,7 +81,7 @@ export function useEditRecipePage(recipeId: string, isFork: boolean) {
     }
 
     hydratedKeyRef.current = hydrationKey;
-  }, [isFork, hydrationKey, myRecipe, spoonacularRecipe, resetForm]);
+  }, [isFork, hydrationKey, myRecipe, spoonacularRecipe, savedStars, isLoadingRating, resetForm]);
 
   const handleSave = async () => {
     const payload = buildPayload();
@@ -83,6 +93,9 @@ export function useEditRecipePage(recipeId: string, isFork: boolean) {
 
       if (isFork) {
         const { recipeId: newRecipeId } = await convertSpoonacularToMyRecipe(recipeId, payload);
+        // After the convert, which carries the pre-fork rating forward — so the form's
+        // value is the one that sticks.
+        await saveRating(String(newRecipeId), form.rating);
         // The Spoonacular page this came from no longer owns the recipe, so replace
         // rather than go back to it.
         router.replace(`/myRecipe/${newRecipeId}`);
@@ -90,6 +103,7 @@ export function useEditRecipePage(recipeId: string, isFork: boolean) {
       }
 
       await updateMyRecipe(recipeId, payload);
+      await saveRating(recipeId, form.rating);
       goBack();
     } catch (error) {
       console.error('Error saving recipe:', error);
@@ -98,7 +112,7 @@ export function useEditRecipePage(recipeId: string, isFork: boolean) {
     }
   };
 
-  const loading = isFork ? isLoadingSpoonacular : isLoadingMyRecipe;
+  const loading = (isFork ? isLoadingSpoonacular : isLoadingMyRecipe) || isLoadingRating;
 
   return {
     form,

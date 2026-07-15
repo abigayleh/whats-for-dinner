@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../AuthContext';
 import { useRecipeForm } from '../hooks/useRecipeForm';
+import { useSaveRecipeRating } from '../hooks/useSaveRecipeRating';
 import { useClearSavedRecipesCache } from '../hooks/useClearSavedRecipesCache';
 import RecipeForm from '../components/recipeForm/RecipeForm';
 import BackButton from '../../components/BackButton/BackButton';
@@ -19,6 +20,7 @@ export default function AddRecipePage() {
 
   const { form, buildPayload } = useRecipeForm();
   const clearSavedRecipesCache = useClearSavedRecipesCache();
+  const saveRating = useSaveRecipeRating();
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -29,6 +31,12 @@ export default function AddRecipePage() {
     setIsSaving(true);
     try {
       const createdRecipe = await addMyRecipe(payload);
+
+      // Skipped when unrated — there'd be nothing to store, and the write would only
+      // create a userRecipes doc for isUserRecipeDataEmpty to delete again.
+      if (form.rating && createdRecipe?.recipeId) {
+        await saveRating(String(createdRecipe.recipeId), form.rating);
+      }
 
       if (folderIdFromQuery && createdRecipe?.recipeId) {
         await addRecipeToFolder(folderIdFromQuery, {

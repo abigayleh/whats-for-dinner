@@ -5,10 +5,14 @@ import type { ChangeEvent } from 'react';
 import type { CustomRecipeIngredient, IngredientSectionMarker, RecipeStep } from '../savedRecipes/types';
 import { useStepsEditor } from './useStepsEditor';
 import { useIngredientLinesEditor, hydrateIngredientLines } from './useIngredientLinesEditor';
+import { ratingToStars } from '../utils/recipeRating';
 
 interface RecipeFormInit {
   title?: string;
   servings?: number;
+  cookTime?: number | null;
+  // 0–100, as stored — the form converts it to stars itself.
+  rating?: number | null;
   imageUrl?: string;
   ingredients?: CustomRecipeIngredient[];
   ingredientSections?: IngredientSectionMarker[];
@@ -18,6 +22,7 @@ interface RecipeFormInit {
 export interface RecipePayload {
   name: string;
   servings: number;
+  cookTime: number | null;
   imageUrl: string;
   ingredients: CustomRecipeIngredient[];
   ingredientSections: IngredientSectionMarker[];
@@ -31,11 +36,20 @@ function normalizeServings(value: unknown): number {
   return Number.isFinite(parsed) ? Math.max(1, Math.floor(parsed)) : DEFAULT_SERVINGS;
 }
 
+// Blank, zero and garbage all mean "no cook time". Null rather than undefined —
+// both recipe writes merge, so only an explicit null clears a saved value.
+function normalizeCookTime(value: string): number | null {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : null;
+}
+
 // The single form state behind both Add Recipe and the Edit Recipe modal (which is
 // the same form, pre-filled). Also drives the Spoonacular fork flow.
 export function useRecipeForm() {
   const [title, setTitle] = useState('');
   const [servings, setServings] = useState(DEFAULT_SERVINGS);
+  const [cookTime, setCookTime] = useState('');
+  const [rating, setRating] = useState<number | null>(null);
   const [imageUrl, setImageUrl] = useState('');
   const stepsEditor = useStepsEditor();
   const ingredientsEditor = useIngredientLinesEditor();
@@ -43,6 +57,8 @@ export function useRecipeForm() {
   const resetForm = (init: RecipeFormInit) => {
     setTitle(init.title || '');
     setServings(normalizeServings(init.servings));
+    setCookTime(init.cookTime ? String(init.cookTime) : '');
+    setRating(ratingToStars(init.rating));
     setImageUrl(init.imageUrl || '');
     ingredientsEditor.resetLines(hydrateIngredientLines(init.ingredients || [], init.ingredientSections));
     stepsEditor.resetSteps(init.steps || []);
@@ -70,6 +86,7 @@ export function useRecipeForm() {
     return {
       name: title.trim(),
       servings: normalizeServings(servings),
+      cookTime: normalizeCookTime(cookTime),
       imageUrl,
       ingredients: ingredientsResult.ingredients,
       ingredientSections: ingredientsResult.sections,
@@ -77,12 +94,18 @@ export function useRecipeForm() {
     };
   };
 
+  // `rating` is deliberately absent from buildPayload: it is per-user and lives in
+  // userRecipes, so saving it is a separate write (see useSaveRecipeRating).
   const form = {
     title,
     setTitle,
     servings,
     setServings,
     adjustServings,
+    cookTime,
+    setCookTime,
+    rating,
+    setRating,
     imageUrl,
     setImageUrl,
     handleImageChange,

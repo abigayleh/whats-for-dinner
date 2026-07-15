@@ -23,6 +23,16 @@
     justify-self: start;
   }
 
+  // Owns the grid's centre column so the title and its meta strip stack as one unit.
+  .headerCenter {
+    justify-self: center;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
   .headerActions {
     justify-self: end;
     display: flex;
@@ -134,9 +144,14 @@
       margin-bottom: 18px;
     }
 
-    .title {
+    .headerCenter {
       grid-column: 1 / -1;
       grid-row: 2;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .title {
       text-align: left;
       font-size: clamp(24px, 8vw, 32px);
     }
