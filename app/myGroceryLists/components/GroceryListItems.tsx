@@ -6,7 +6,14 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import VerticalAlignTopIcon from '@mui/icons-material/VerticalAlignTop';
 import { useAutoGrowTextareas } from '../../hooks/useAutoGrowTextareas';
+import type { QuickAddItem } from '../../hooks/useQuickAddItems';
 import { isGroceryCategory } from '../../utils/groceryCategories';
+import {
+  extractItemName,
+  lineToIngredient,
+  mergeIngredientsIntoItems,
+  normalizeIngredientName,
+} from '../../utils/groceryItemMerge';
 import { useAutoSortItems } from '../hooks/useAutoSortItems';
 import { useUpdateGroceryListItems, type GroceryListItem } from '../hooks/useUpdateGroceryListItems';
 import SortableVerticalList from './SortableVerticalList';
@@ -26,6 +33,11 @@ interface GroceryListItemsProps {
   // render-old cache snapshot, which would drop unsaved edits.
   autoSortSignal: number;
   onSortingChange: (isSorting: boolean) => void;
+  // Set by the header's Quick add modal. Merged in here for the same reason
+  // sorting is: the header would write over unsaved edits. The nonce is what
+  // makes a repeat add of the same items fire again.
+  quickAddRequest?: { nonce: number; items: QuickAddItem[] };
+  onQuickAddHandled: () => void;
 }
 
 interface EditableItem extends GroceryListItem {
@@ -46,7 +58,13 @@ function hydrateItems(items: GroceryListItem[]): EditableItem[] {
   return hydrated.length > 0 ? hydrated : [{ id: makeId(), name: '', checked: false }];
 }
 
-export default function GroceryListItems({ list, autoSortSignal, onSortingChange }: GroceryListItemsProps) {
+export default function GroceryListItems({
+  list,
+  autoSortSignal,
+  onSortingChange,
+  quickAddRequest,
+  onQuickAddHandled,
+}: GroceryListItemsProps) {
   const updateItemsMutation = useUpdateGroceryListItems();
   const { autoSort, isSorting, sortError } = useAutoSortItems();
   const [items, setItems] = useState<EditableItem[]>(() => hydrateItems(list.items));
@@ -101,6 +119,57 @@ export default function GroceryListItems({ list, autoSortSignal, onSortingChange
     if (!autoSortSignal) return;
     void runAutoSortRef.current();
   }, [autoSortSignal]);
+
+  // Same ref trick as auto sort, so the effect can key on the nonce alone.
+  const runQuickAddRef = useRef(async (_quickAddItems: QuickAddItem[]) => {});
+  runQuickAddRef.current = async (quickAddItems) => {
+    const ingredients = quickAddItems
+      .map((item) => lineToIngredient(item.name))
+      .filter((ingredient) => ingredient !== null);
+    if (ingredients.length === 0) return;
+
+    // Drop the placeholder blank row first: the merge would keep it, and the
+    // server strips it on save, leaving a phantom row until the next remount.
+    const named = items.filter((item) => item.name.trim());
+
+    // mergeIngredientsIntoItems spreads existing rows, so their client ids
+    // survive; only rows it appends need a fresh one.
+    const merged = mergeIngredientsIntoItems(named, ingredients).map((item) => {
+      const existing = item as EditableItem;
+      return existing.id ? existing : { ...item, id: makeId() };
+    });
+
+    // The merge drops the quick add row's tag, so re-apply it by name. An item
+    // already labelled keeps its label — Auto sort's answer isn't overwritten.
+    const tagByName = new Map<string, string>();
+    quickAddItems.forEach((item) => {
+      if (item.category) tagByName.set(normalizeIngredientName(extractItemName(item.name)), item.category);
+    });
+
+    await reorderItems(
+      merged.map((item) => {
+        if (item.category) return item;
+        const category = tagByName.get(normalizeIngredientName(extractItemName(item.name)));
+        return category ? { ...item, category } : item;
+      })
+    );
+  };
+
+  const quickAddHandledRef = useRef(onQuickAddHandled);
+  quickAddHandledRef.current = onQuickAddHandled;
+
+  const quickAddNonce = quickAddRequest?.nonce ?? 0;
+  useEffect(() => {
+    if (!quickAddNonce) return;
+    const requestedItems = quickAddRequest?.items ?? [];
+    // Consume the request the moment it's picked up. This component unmounts
+    // when the card collapses, so a request left sitting in the parent would be
+    // replayed by the next mount — and merging sums quantities, so a collapse
+    // and re-expand would silently double every item this added.
+    quickAddHandledRef.current();
+    void runQuickAddRef.current(requestedItems);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the nonce is the signal; items ride along in the ref.
+  }, [quickAddNonce]);
 
   const sortingChangeRef = useRef(onSortingChange);
   sortingChangeRef.current = onSortingChange;

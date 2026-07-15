@@ -6,9 +6,12 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../AuthContext';
+import type { QuickAddItem } from '../hooks/useQuickAddItems';
 import GroceryListItems from './components/GroceryListItems';
+import QuickAddModal from './components/QuickAddModal';
 import SortableVerticalList from './components/SortableVerticalList';
 import styles from './styles.module.scss';
 
@@ -46,6 +49,19 @@ export default function MyGroceryListsPage() {
   const [expandedListIds, setExpandedListIds] = useState<Set<string>>(new Set());
   // Bumping a list's signal asks its mounted GroceryListItems to sort itself.
   const [sortSignals, setSortSignals] = useState<Record<string, number>>({});
+  const [quickAddListId, setQuickAddListId] = useState<string | null>(null);
+  // Same hand-off as sorting: the mounted GroceryListItems does the merging.
+  const [quickAddRequests, setQuickAddRequests] = useState<
+    Record<string, { nonce: number; items: QuickAddItem[] }>
+  >({});
+
+  const handleQuickAdd = (listId: string, items: QuickAddItem[]) => {
+    setQuickAddRequests((prev) => ({
+      ...prev,
+      [listId]: { nonce: (prev[listId]?.nonce ?? 0) + 1, items },
+    }));
+    setQuickAddListId(null);
+  };
 
   const toggleExpanded = (listId: string) => {
     setExpandedListIds((prev) => {
@@ -214,19 +230,31 @@ export default function MyGroceryListsPage() {
                       </span>
                     </button>
                     {isExpanded && (
-                      <button
-                        type="button"
-                        className={styles.autoSortButton}
-                        onClick={() => {
-                          setSortSignals((prev) => ({ ...prev, [list.id]: (prev[list.id] ?? 0) + 1 }));
-                        }}
-                        disabled={Boolean(sortingListId) || list.items.length === 0}
-                        aria-label={`Auto sort ${list.name}`}
-                        title="Sort items by grocery store section"
-                      >
-                        <AutoAwesomeIcon fontSize="small" />
-                        {sortingListId === list.id ? 'Sorting...' : 'Auto sort'}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          className={styles.listCardAction}
+                          onClick={() => setQuickAddListId(list.id)}
+                          aria-label={`Quick add items to ${list.name}`}
+                          title="Add items you buy regularly"
+                        >
+                          <PlaylistAddIcon fontSize="small" />
+                          Quick add
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.listCardAction}
+                          onClick={() => {
+                            setSortSignals((prev) => ({ ...prev, [list.id]: (prev[list.id] ?? 0) + 1 }));
+                          }}
+                          disabled={Boolean(sortingListId) || list.items.length === 0}
+                          aria-label={`Auto sort ${list.name}`}
+                          title="Sort items by grocery store section"
+                        >
+                          <AutoAwesomeIcon fontSize="small" />
+                          {sortingListId === list.id ? 'Sorting...' : 'Auto sort'}
+                        </button>
+                      </>
                     )}
                     <button
                       type="button"
@@ -246,6 +274,10 @@ export default function MyGroceryListsPage() {
                       list={list}
                       autoSortSignal={sortSignals[list.id] ?? 0}
                       onSortingChange={(isSorting) => setSortingListId(isSorting ? list.id : null)}
+                      quickAddRequest={quickAddRequests[list.id]}
+                      onQuickAddHandled={() =>
+                        setQuickAddRequests(({ [list.id]: _handled, ...rest }) => rest)
+                      }
                     />
                   )}
                 </article>
@@ -258,6 +290,14 @@ export default function MyGroceryListsPage() {
           <Link href="/addGroceryList" className={styles.addButton}>Add Grocery List</Link>
         </div>
       </section>
+
+      {quickAddListId && (
+        <QuickAddModal
+          listName={lists.find((list) => list.id === quickAddListId)?.name ?? 'this list'}
+          onClose={() => setQuickAddListId(null)}
+          onAdd={(items) => handleQuickAdd(quickAddListId, items)}
+        />
+      )}
     </div>
   );
 }

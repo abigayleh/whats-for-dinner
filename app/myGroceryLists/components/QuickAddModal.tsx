@@ -1,0 +1,201 @@
+"use client";
+
+import { useEffect, useRef, useState } from 'react';
+import { Checkbox, IconButton, Modal } from '@mui/material';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+
+import { useAutoGrowTextareas } from '../../hooks/useAutoGrowTextareas';
+import { useQuickAddItems, type QuickAddItem } from '../../hooks/useQuickAddItems';
+import { GROCERY_CATEGORIES } from '../../utils/groceryCategories';
+import styles from '../styles.module.scss';
+
+interface QuickAddModalProps {
+  listName: string;
+  onClose: () => void;
+  onAdd: (items: QuickAddItem[]) => void;
+}
+
+interface DraftRow extends QuickAddItem {
+  id: string;
+}
+
+function makeId(): string {
+  return typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : `quick-add-${Math.random().toString(36).slice(2)}`;
+}
+
+const blankRow = (): DraftRow => ({ id: makeId(), name: '' });
+
+export default function QuickAddModal({ listName, onClose, onAdd }: QuickAddModalProps) {
+  const { items, isLoading, isError, save } = useQuickAddItems(true);
+  const [rows, setRows] = useState<DraftRow[]>([]);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [error, setError] = useState('');
+  const { register: registerInput } = useAutoGrowTextareas<string>();
+  const focusedNameRef = useRef('');
+
+  // Hydrate once per open: `rows` is the source of truth while the modal is up,
+  // so re-running this on every query settle would clobber in-progress edits.
+  const hydratedRef = useRef(false);
+  useEffect(() => {
+    if (hydratedRef.current || isLoading) return;
+    // Keep one blank row so a first-time user has somewhere to type. It's
+    // selected like any other row — a blank name is skipped at submit anyway,
+    // so it needs no checkbox click once they've typed into it.
+    const hydrated = items.map((item) => ({ ...item, id: makeId() }));
+    const initialRows = hydrated.length > 0 ? hydrated : [blankRow()];
+    setRows(initialRows);
+    setSelectedIds(new Set(initialRows.map((row) => row.id)));
+    hydratedRef.current = true;
+  }, [isLoading, items]);
+
+  const persist = async (nextRows: DraftRow[]) => {
+    setError('');
+    try {
+      await save(nextRows.map(({ name, category }) => ({ name: name.trim(), category })));
+    } catch (requestError) {
+      console.error('Failed to save quick add items:', requestError);
+      setError('Could not save your quick add list. Please try again.');
+    }
+  };
+
+  const updateRow = (id: string, patch: Partial<DraftRow>) =>
+    setRows((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+
+  // Only persist when the text actually changed — a bare blur shouldn't write.
+  const handleNameBlur = (row: DraftRow) => {
+    if (row.name === focusedNameRef.current) return;
+    void persist(rows);
+  };
+
+  const handleCategoryChange = (id: string, value: string) => {
+    const nextRows = rows.map((row) =>
+      row.id === id ? { ...row, category: value || undefined } : row
+    );
+    setRows(nextRows);
+    void persist(nextRows);
+  };
+
+  const handleDeleteRow = (id: string) => {
+    const nextRows = rows.filter((row) => row.id !== id);
+    // Keep one blank row so there's always somewhere to type.
+    setRows(nextRows.length > 0 ? nextRows : [blankRow()]);
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    void persist(nextRows);
+  };
+
+  const handleAddRow = () => {
+    const row = blankRow();
+    setRows((prev) => [...prev, row]);
+    setSelectedIds((prev) => new Set(prev).add(row.id));
+  };
+
+  const toggleSelected = (id: string) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const selectedRows = rows.filter((row) => selectedIds.has(row.id) && row.name.trim());
+
+  const handleAdd = () =>
+    onAdd(selectedRows.map(({ name, category }) => ({ name: name.trim(), category })));
+
+  return (
+    <Modal open onClose={onClose}>
+      <div className={styles.quickAddModal}>
+        <h3 className={styles.quickAddTitle}>Quick add</h3>
+        <p className={styles.quickAddSubtitle}>
+          The things you buy regularly. Pick what you need and add them to {listName}.
+        </p>
+
+        {(error || isError) && (
+          <p className={styles.errorText}>{error || 'Could not load your quick add list.'}</p>
+        )}
+
+        {isLoading ? (
+          <p className={styles.statusText}>Loading...</p>
+        ) : (
+          <div className={styles.quickAddList}>
+            {rows.map((row) => (
+              <div key={row.id} className={styles.quickAddRow}>
+                <Checkbox
+                  checked={selectedIds.has(row.id)}
+                  onChange={() => toggleSelected(row.id)}
+                  inputProps={{ 'aria-label': `Include ${row.name || 'item'}` }}
+                />
+
+                <textarea
+                  ref={registerInput(row.id)}
+                  rows={1}
+                  className={styles.quickAddInput}
+                  value={row.name}
+                  placeholder="Milk (2 gallons)"
+                  aria-label="Quick add item"
+                  onChange={(event) => updateRow(row.id, { name: event.target.value })}
+                  onFocus={() => {
+                    focusedNameRef.current = row.name;
+                  }}
+                  onBlur={() => handleNameBlur(row)}
+                  // A grocery line is one line; Enter would only add whitespace to strip.
+                  onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
+                />
+
+                <select
+                  className={styles.quickAddCategory}
+                  value={row.category ?? ''}
+                  aria-label={`Tag for ${row.name || 'item'}`}
+                  onChange={(event) => handleCategoryChange(row.id, event.target.value)}
+                >
+                  <option value="">No tag</option>
+                  {GROCERY_CATEGORIES.map((category) => (
+                    <option key={category} value={category}>
+                      {category}
+                    </option>
+                  ))}
+                </select>
+
+                {/* preventDefault on mousedown keeps focus in the field: a blur would
+                    fire a save that could re-render this button out from under the click. */}
+                <IconButton
+                  className={styles.itemDeleteButton}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => handleDeleteRow(row.id)}
+                  aria-label={`Delete ${row.name || 'item'}`}
+                  size="small"
+                >
+                  <DeleteOutlineIcon fontSize="small" />
+                </IconButton>
+              </div>
+            ))}
+
+            <button type="button" className={styles.quickAddRowButton} onClick={handleAddRow}>
+              + Add item
+            </button>
+          </div>
+        )}
+
+        <div className={styles.quickAddActions}>
+          <button type="button" className={styles.quickAddCancelButton} onClick={onClose}>
+            Close
+          </button>
+          <button
+            type="button"
+            className={styles.addButton}
+            onClick={handleAdd}
+            disabled={selectedRows.length === 0}
+          >
+            Add to grocery list
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
