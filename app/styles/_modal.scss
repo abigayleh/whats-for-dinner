@@ -1,0 +1,16 @@
+// Every centred modal in the app is the same card: pinned to the middle of the
+// viewport, 20px radius, --shadow-modal. Only width, padding and the delete
+// modal's red tint vary. Omit $width to let the consumer set it.
+
+@mixin shell($width: null, $padding: 24px 26px, $bg: var(--surface), $border-color: var(--line)) {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: $width;
+  padding: $padding;
+  border: 1px solid $border-color;
+  border-radius: 20px;
+  background: $bg;
+  box-shadow: var(--shadow-modal);
+}

@@ -1,3 +1,5 @@
+@use 'styles/modal' as modal;
+
 // ===== Global / Shared Styles =====
 
 .title {
@@ -166,18 +168,9 @@
 }
 
 .modalContent {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(1180px, calc(100% - 24px));
+  @include modal.shell(min(1180px, calc(100% - 24px)), $padding: 18px);
   max-height: 88vh;
   overflow: auto;
-  background-color: var(--surface);
-  padding: 18px;
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-modal);
 }
 
 .pageWrap {

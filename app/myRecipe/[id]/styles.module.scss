@@ -1,5 +1,6 @@
 @use '../../styles/recipeDetail' as detail;
 @use '../../styles/buttons' as btn;
+@use '../../styles/modal' as modal;
 
 @include detail.recipe-detail-shell;
 
@@ -97,18 +98,9 @@
 // ===== Edit modal (also used by /recipe/[id]'s fork flow) =====
 
 .editModalContent {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(1120px, calc(100% - 24px));
+  @include modal.shell(min(1120px, calc(100% - 24px)));
   max-height: 88vh;
   overflow: auto;
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-modal);
-  background: var(--surface);
-  padding: 24px 26px;
 }
 
 .editModalTitle {
@@ -227,16 +219,11 @@
 // ===== Delete modal =====
 
 .deleteModalContent {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(520px, calc(100% - 24px));
-  border-radius: 20px;
-  border: 1px solid var(--danger-line);
-  background: var(--danger-bg);
-  box-shadow: var(--shadow-modal);
-  padding: 24px 26px;
+  @include modal.shell(
+    min(520px, calc(100% - 24px)),
+    $bg: var(--danger-bg),
+    $border-color: var(--danger-line)
+  );
 }
 
 .deleteModalTitle {
@@ -309,16 +296,7 @@
 }
 
 .convertModalContent {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(420px, calc(100% - 24px));
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: var(--shadow-modal);
-  padding: 24px 26px;
+  @include modal.shell(min(420px, calc(100% - 24px)));
   outline: none;
 }
 
