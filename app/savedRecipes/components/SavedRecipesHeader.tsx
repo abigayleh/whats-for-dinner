@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { Tooltip } from '@mui/material';
-import CreateNewFolderOutlinedIcon from '@mui/icons-material/CreateNewFolderOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import StarOutlineIcon from '@mui/icons-material/StarOutline';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
@@ -12,7 +11,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import type { SavedRecipesHeaderProps } from './types';
 import type { FolderWithResolvedRecipes } from '../types';
 import FolderSearchControls from '../../components/recipeFolders/FolderSearchControls';
-import FolderTabsRow, { FOLDER_ROW_LABEL } from '../../components/recipeFolders/FolderTabsRow';
+import FolderTabsRow from '../../components/recipeFolders/FolderTabsRow';
 import styles from '../styles.module.scss';
 import appStyles from '../../styles.module.scss';
 
@@ -126,18 +125,10 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
           <Link href={addRecipeHref} className={`${styles.sectionSwitchButton} ${styles.addRecipeButton}`}>
             Add Recipe
           </Link>
-          <button
-            type="button"
-            className={`${styles.sectionSwitchButton} ${styles.createFolderTopButton}`}
-            onClick={() => viewModel.openCreateFolderModal()}
-            aria-label="Create folder"
-          >
-            <CreateNewFolderOutlinedIcon className={styles.tabIcon} fontSize="small" />
-            <span className={styles.createFolderText}>Create Folder</span>
-          </button>
         </div>
 
         <FolderTabsRow
+          label={null}
           items={visibleFolders.map((folder) => ({ key: folderKey(folder), name: folder.name }))}
           isActive={(key) => selectedFilterKeys.has(key)}
           onSelect={(key) => viewModel.toggleFilterKey(key)}
@@ -145,6 +136,18 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
           onReorder={handleReorder}
           expandedKey={isSubfolderActive ? null : activeFolderKey}
           renderActions={actionsForGroup(visibleFolders)}
+          leading={
+            <Tooltip title="Create folder" arrow>
+              <button
+                type="button"
+                className={styles.addFolderButton}
+                onClick={() => viewModel.openCreateFolderModal()}
+                aria-label="Create folder"
+              >
+                <AddIcon fontSize="small" />
+              </button>
+            </Tooltip>
+          }
         />
 
         {activeTopFolder && (
@@ -159,16 +162,16 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
             renderActions={actionsForGroup(activeSubfolders)}
             leading={
               <>
-                <span className={`${styles.folderTabsLabel} ${styles.folderTabsLabelSpacer}`} aria-hidden="true">
-                  {FOLDER_ROW_LABEL}
-                </span>
+                {/* Reserves the width of the row above's add button so these chips line up
+                    under the parent's chips. */}
+                <span className={`${styles.addFolderButton} ${styles.addFolderSpacer}`} aria-hidden="true" />
                 {/* Without an id there's no parent to nest under, and the create would
                     silently make a top-level folder instead. */}
                 {activeTopFolder.id ? (
                   <Tooltip title={`Add a subfolder to ${activeTopFolder.name}`} arrow>
                     <button
                       type="button"
-                      className={styles.addSubfolderButton}
+                      className={styles.addFolderButton}
                       onClick={() => viewModel.openCreateFolderModal(activeTopFolder.id)}
                       aria-label={`Add a subfolder to ${activeTopFolder.name}`}
                     >

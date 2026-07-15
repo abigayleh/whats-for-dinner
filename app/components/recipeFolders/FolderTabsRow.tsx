@@ -26,9 +26,6 @@ export interface FolderTabItem {
   name: string;
 }
 
-// Exported so a nested row can reserve this label's exact width and line its chips up.
-export const FOLDER_ROW_LABEL = 'My Folders';
-
 interface FolderTabsRowProps {
   items: FolderTabItem[];
   isActive: (key: string) => boolean;
@@ -117,7 +114,7 @@ export default function FolderTabsRow({
   trailing,
   expandedKey = null,
   renderActions,
-  label = FOLDER_ROW_LABEL,
+  label = 'My Folders',
   leading,
   className,
 }: FolderTabsRowProps) {
