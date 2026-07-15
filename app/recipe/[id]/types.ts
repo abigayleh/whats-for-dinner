@@ -3,6 +3,9 @@ export interface Ingredient {
   original: string;
   amount: number;
   unit: string;
+  name?: string;
+  nameClean?: string;
+  originalName?: string;
 }
 
 export interface Recipe {

@@ -5,6 +5,7 @@ import { Checkbox, Tooltip } from '@mui/material';
 import { useState } from 'react';
 import BackButton from '../../../../components/BackButton/BackButton';
 import RecipeNotes from '../../../../components/RecipeNotes/RecipeNotes';
+import AddToGroceryListButton from '../../../components/AddToGroceryList/AddToGroceryListButton';
 import ConvertUnitModal from './ConvertUnitModal';
 import { getUnitType, detectDominantSystem, convertQuantity } from '../../../utils/unitConversion';
 import { formatQuantityAsFraction } from '../../../utils/parseQuantity';
@@ -31,6 +32,13 @@ export default function RecipeDetails({ recipe, onEdit, onDelete, onConvertIngre
       ? Math.round(adjustedQuantity)
       : Math.round(adjustedQuantity * 100) / 100;
   };
+
+  // Base quantities, not the servings-adjusted ones — the modal rescales from recipe.servings.
+  const groceryIngredients = (recipe.ingredients || []).map((ingredient) => ({
+    name: ingredient.name,
+    quantity: ingredient.quantity,
+    unit: ingredient.measurement,
+  }));
 
   const dominantSystem = detectDominantSystem((recipe.ingredients || []).map((ingredient) => ingredient.measurement));
   const convertToggleLabel = dominantSystem === 'us' ? 'Convert to Metric' : dominantSystem === 'metric' ? 'Convert to US' : null;
@@ -94,11 +102,18 @@ export default function RecipeDetails({ recipe, onEdit, onDelete, onConvertIngre
             </div>
             <div className={styles.ingredientsHeaderRow}>
               <h2 className={styles.sectionTitle}>Ingredients</h2>
-              {convertToggleLabel && (
-                <button type="button" className={styles.convertToggleButton} onClick={onConvertAll}>
-                  {convertToggleLabel}
-                </button>
-              )}
+              <div className={styles.ingredientsHeaderActions}>
+                {convertToggleLabel && (
+                  <button type="button" className={styles.convertToggleButton} onClick={onConvertAll}>
+                    {convertToggleLabel}
+                  </button>
+                )}
+                <AddToGroceryListButton
+                  ingredients={groceryIngredients}
+                  baseServings={recipe.servings || 2}
+                  currentServings={currentServings}
+                />
+              </div>
             </div>
             {groupIngredientsBySections(recipe.ingredients || [], recipe.ingredientSections).map((section, sectionIndex) => (
               <div key={`${section.title}-${sectionIndex}`} className={section.title ? styles.sectionedGroup : undefined}>

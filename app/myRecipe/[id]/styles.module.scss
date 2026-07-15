@@ -434,6 +434,12 @@
   margin-bottom: 8px;
 }
 
+.ingredientsHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .convertToggleButton {
   border: 1px solid var(--brand);
   background: #ecfdf5;

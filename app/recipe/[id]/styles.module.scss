@@ -91,6 +91,13 @@
   margin-bottom: 8px;
 }
 
+.ingredientsHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .servingsRow {
   display: flex;
   align-items: center;
