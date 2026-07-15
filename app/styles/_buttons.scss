@@ -1,0 +1,106 @@
+// The design's button set, defined once. SCSS modules hash class names per
+// file, so these are mixins rather than global classes — consumers keep their
+// own semantic class names and no markup has to change.
+
+@mixin pill-base {
+  border-radius: 999px;
+  font-family: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+// Solid green — the primary action (Add Recipe, Save).
+@mixin primary-pill {
+  @include pill-base;
+  border: none;
+  background: var(--brand);
+  color: #fff;
+  box-shadow: 0 8px 18px -8px rgba(31, 92, 71, 0.6);
+
+  &:hover:not(:disabled) {
+    background: var(--brand-strong);
+  }
+}
+
+// Outlined green — the secondary action (Create Folder, Cancel).
+@mixin outline-pill {
+  @include pill-base;
+  border: 1.5px solid var(--brand);
+  background: #fff;
+  color: var(--brand);
+
+  &:hover:not(:disabled) {
+    background: var(--surface-mint);
+  }
+}
+
+// Soft mint — tertiary/inline actions (Edit, Add section, Convert units).
+@mixin mint-pill {
+  @include pill-base;
+  border: 1.5px solid var(--mint-line);
+  background: var(--mint-bg);
+  color: var(--brand);
+
+  &:hover:not(:disabled) {
+    background: var(--mint-hover);
+  }
+}
+
+// Soft red — destructive actions (Delete).
+@mixin danger-pill {
+  @include pill-base;
+  border: 1.5px solid var(--danger-line);
+  background: var(--danger-bg);
+  color: var(--danger);
+
+  &:hover:not(:disabled) {
+    background: var(--danger-hover);
+  }
+}
+
+// Solid red — destructive confirmation inside a modal.
+@mixin danger-solid-pill {
+  @include pill-base;
+  border: none;
+  background: var(--danger);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: var(--danger-strong);
+  }
+}
+
+// Neutral — Cancel next to a destructive/primary confirm.
+@mixin neutral-pill {
+  @include pill-base;
+  border: 1.5px solid var(--line-input);
+  background: #fff;
+  color: var(--text);
+
+  &:hover:not(:disabled) {
+    background: var(--surface-alt);
+  }
+}
+
+// The design's form control: r12, 1.5px, cream field.
+@mixin form-field {
+  width: 100%;
+  border-radius: 12px;
+  border: 1.5px solid var(--line-input);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  padding: 13px 15px;
+
+  &:focus {
+    outline: none;
+    border-color: var(--brand);
+  }
+}

@@ -6,8 +6,8 @@
 
 .stepsList {
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fff;
+  border-radius: 12px;
+  background: var(--surface-alt);
   padding: 4px 10px;
 }
 
@@ -39,20 +39,22 @@
   padding-top: 8px;
   border: none;
   background: none;
-  color: #9ba99f;
+  color: var(--muted-soft);
   cursor: grab;
   touch-action: none;
 
   &:hover {
-    color: #6b7c70;
+    color: var(--muted);
   }
 }
 
 .stepNumber {
   flex-shrink: 0;
   padding-top: 8px;
+  font-family: var(--font-display);
   font-weight: 700;
-  color: #6b7c70;
+  font-size: 18px;
+  color: var(--accent);
   min-width: 22px;
 }
 
@@ -68,7 +70,7 @@
   padding: 8px 0;
   font: inherit;
   line-height: 1.5;
-  color: #22302a;
+  color: var(--text);
   resize: none;
   overflow: hidden;
 
@@ -84,7 +86,7 @@
 }
 
 .stepTextareaError {
-  color: #9f1239;
+  color: var(--danger);
 }
 
 .stepError {
@@ -92,7 +94,7 @@
   padding-bottom: 6px;
   font-size: 12px;
   font-weight: 700;
-  color: #9f1239;
+  color: var(--danger);
 }
 
 .stepImagePreview {
@@ -115,7 +117,7 @@
   border-radius: 50%;
   border: 1px solid var(--line);
   background: #fff;
-  color: #9f1239;
+  color: var(--danger);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -139,12 +141,12 @@
   border-radius: 8px;
   border: 1px solid var(--line);
   background: #fff;
-  color: #425348;
+  color: var(--muted);
   cursor: pointer;
   padding: 0;
 
   &:hover {
-    background: #ecfdf5;
+    background: var(--mint-bg);
     border-color: var(--brand);
   }
 }
@@ -158,7 +160,7 @@
 .symbolButton {
   border: 1px solid var(--line);
   background: #fff;
-  color: #1f4f49;
+  color: var(--brand);
   border-radius: 8px;
   padding: 4px 10px;
   font-weight: 700;
@@ -166,6 +168,6 @@
   cursor: pointer;
 
   &:hover {
-    background: #ecfdf5;
+    background: var(--mint-bg);
   }
 }

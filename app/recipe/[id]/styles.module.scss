@@ -1,52 +1,12 @@
-.page {
-  width: min(1180px, calc(100% - 24px));
-  margin: 20px auto 36px;
-}
+@use '../../styles/recipeDetail' as detail;
 
-.headerRow {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 32px;
-  margin-bottom: 12px;
-}
-
-.headerBack {
-  position: absolute;
-  left: 0;
-}
-
-.headerActions {
-  position: absolute;
-  right: 0;
-  display: flex;
-  gap: 8px;
-}
-
-.editButton {
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 8px 14px;
-  font-weight: 700;
-  cursor: pointer;
-  background: #ecfdf5;
-  color: #1f4f49;
-}
-
-.title {
-  text-align: center;
-  font-size: clamp(28px, 4vw, 40px);
-  color: var(--brand-strong);
-  font-weight: 800;
-  margin: 0;
-}
+@include detail.recipe-detail-shell;
 
 .hero {
   display: flex;
   flex-direction: row;
   max-height: 600px;
-  gap: 16px;
+  gap: 28px;
 }
 
 .imageCard {
@@ -55,40 +15,14 @@
 
 .saveActionsOverlay {
   position: absolute;
-  top: 20px;
-  right: 20px;
+  top: 16px;
+  right: 16px;
   z-index: 1;
   display: flex;
   padding: 2px 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 2px 6px rgba(31, 36, 33, 0.2);
-}
-
-.imageCard,
-.ingredientsCard,
-.stepsCard {
-  flex: 1;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
-  box-shadow: 0 10px 20px rgba(31, 36, 33, 0.08);
-  padding: 14px;
-  overflow: scroll;
-}
-
-.imageCard img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 12px;
-}
-
-.sectionTitle {
-  font-size: 22px;
-  font-weight: 800;
-  color: #22302a;
-  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
 
 .ingredientsHeaderRow {
@@ -98,87 +32,41 @@
   gap: 8px;
 }
 
-.servingsRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  gap: 12px;
-}
-
-.servingsControl {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 4px 8px;
-  background: #fff;
-}
-
-.servingsBtn {
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 6px;
-  background: var(--brand);
-  color: #fff;
-  font-weight: 700;
-  font-size: 18px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-
-  &:hover {
-    background: var(--brand-strong);
-  }
-
-  &:active {
-    transform: scale(0.95);
-  }
-}
-
-.servingsValue {
-  min-width: 32px;
-  text-align: center;
-  font-weight: 700;
-  font-size: 16px;
-  color: #22302a;
-}
-
 .stepsCard {
-  margin-top: 16px;
+  margin-top: 28px;
+}
+
+// Steps are Spoonacular HTML injected via dangerouslySetInnerHTML,
+// so they can only be reached with descendant selectors.
+.stepsCard ol,
+.stepsCard ul {
+  list-style-position: outside;
+  margin: 0;
+  padding-left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .stepsCard ol {
   list-style-type: decimal;
-  list-style-position: outside;
-  margin: 0;
-  padding-left: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
 }
 
 .stepsCard ul {
   list-style-type: disc;
-  list-style-position: outside;
-  margin: 0;
-  padding-left: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
 }
 
 .stepsCard li {
-  color: #22302a;
+  color: var(--text);
   font-weight: 500;
   line-height: 1.6;
   margin: 0;
   padding-left: 6px;
+
+  &::marker {
+    color: var(--accent);
+    font-weight: 800;
+  }
 }
 
 @media (max-width: 880px) {
@@ -195,45 +83,7 @@
 }
 
 @media (max-width: 640px) {
-  .page {
-    margin: 12px auto 24px;
-  }
-
-  .headerRow {
-    justify-content: flex-start;
-    padding-top: 34px;
-  }
-
-  .headerBack {
-    top: 0;
-  }
-
-  .headerActions {
-    top: 0;
-  }
-
-  .title {
-    text-align: left;
-    font-size: clamp(24px, 8vw, 32px);
-  }
-
-  .servingsRow {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .servingsControl {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .imageCard,
-  .ingredientsCard,
   .stepsCard {
-    padding: 12px;
-  }
-
-  .stepsCard {
-    margin-top: 12px;
+    margin-top: 16px;
   }
 }

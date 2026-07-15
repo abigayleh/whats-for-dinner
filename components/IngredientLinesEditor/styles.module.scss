@@ -1,7 +1,7 @@
 .linesList {
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fff;
+  border-radius: 12px;
+  background: var(--surface-alt);
   padding: 4px 10px;
 }
 
@@ -29,12 +29,12 @@
   padding-top: 8px;
   border: none;
   background: none;
-  color: #9ba99f;
+  color: var(--muted-soft);
   cursor: grab;
   touch-action: none;
 
   &:hover {
-    color: #6b7c70;
+    color: var(--muted);
   }
 }
 
@@ -42,7 +42,7 @@
   flex-shrink: 0;
   padding-top: 8px;
   font-weight: 700;
-  color: #6b7c70;
+  color: var(--muted);
   min-width: 14px;
 }
 
@@ -58,7 +58,7 @@
   padding: 8px 0;
   font: inherit;
   line-height: 1.5;
-  color: #22302a;
+  color: var(--text);
   resize: none;
   overflow: hidden;
 
@@ -74,7 +74,7 @@
 }
 
 .lineTextareaError {
-  color: #9f1239;
+  color: var(--danger);
 }
 
 .lineError {
@@ -82,7 +82,7 @@
   padding-bottom: 6px;
   font-size: 12px;
   font-weight: 700;
-  color: #9f1239;
+  color: var(--danger);
 }
 
 .lineRemoveButton {
@@ -96,12 +96,12 @@
   border-radius: 8px;
   border: 1px solid var(--line);
   background: #fff;
-  color: #425348;
+  color: var(--muted);
   cursor: pointer;
   padding: 0;
 
   &:hover {
-    background: #ecfdf5;
+    background: var(--mint-bg);
     border-color: var(--brand);
   }
 }

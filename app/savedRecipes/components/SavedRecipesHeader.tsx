@@ -32,8 +32,8 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
   return (
     <>
       <header className={appStyles.pageHeader}>
+        <p className={appStyles.pageEyebrow}>Your recipe space, simplified</p>
         <h1 className={appStyles.pageTitle}>Saved Recipes</h1>
-        <p className={appStyles.pageSubtitle}>Your recipe space, simplified.</p>
       </header>
 
       <FolderSearchControls

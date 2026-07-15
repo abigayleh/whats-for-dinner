@@ -37,32 +37,35 @@
     margin-bottom: 2px;
     font-size: 14px;
     line-height: 1;
-    color: #555;
+    color: var(--muted);
   }
 }
 
+// Mirrors the modal recipe in app/savedRecipes/components/styles.module.scss —
+// these class names collide by name, so both must move together.
 .folderModalContent {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   width: min(420px, calc(100% - 24px));
-  border-radius: 16px;
+  border-radius: 20px;
   border: 1px solid var(--line);
-  background: var(--surface-alt);
-  box-shadow: 0 24px 42px rgba(31, 36, 33, 0.2);
-  padding: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-modal);
+  padding: 24px 26px;
 }
 
 .folderModalTitle {
+  font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 800;
-  color: #22302a;
+  font-weight: 700;
+  color: var(--brand-strong);
   margin: 0 0 10px;
 }
 
 .folderModalText {
-  color: #425348;
+  color: var(--muted);
   font-weight: 600;
 }
 
@@ -76,18 +79,26 @@
 
 .folderSelectButton {
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fff;
-  color: #22302a;
+  color: var(--text);
   text-align: left;
+  font-family: inherit;
   font-weight: 700;
-  padding: 10px 12px;
+  padding: 12px 14px;
   cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--mint-bg);
+    border-color: var(--mint-line);
+    color: var(--brand);
+  }
 }
 
 .folderSelectButton:disabled,
 .folderCancelButton:disabled {
-  opacity: 0.7;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -98,13 +109,19 @@
 }
 
 .folderCancelButton {
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line-input);
   border-radius: 999px;
-  background: var(--surface);
-  color: #22302a;
-  font-weight: 700;
-  padding: 8px 14px;
+  background: #fff;
+  color: var(--text);
+  font-family: inherit;
+  font-weight: 800;
+  padding: 10px 22px;
   cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--surface-alt);
+  }
 }
 
 @media (max-width: 720px) {

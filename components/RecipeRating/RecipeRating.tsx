@@ -15,7 +15,7 @@ export default function RecipeRating({ recipeId, userRating, cookTime = 0, isMyR
         {rating !== null && <Rating value={rating} readOnly />}
         {cookTime > 0 && (
           <div className={styles.cookTime}>
-            <Timer style={{ color: 'grey' }} />
+            <Timer style={{ color: 'var(--muted-soft)' }} />
             <span>{cookTime} min</span>
           </div>
         )}

@@ -1,27 +1,115 @@
+@use '../../styles/buttons' as btn;
+
 // SavedRecipes modal styles - Edit, Delete, and Folder modals
 
-// ===== Edit Modal Styles =====
+// ===== Shared recipes =====
+// Each visual concept is defined once and @extend-ed, so the Edit / Delete /
+// Folder modals can't drift apart the way they had.
 
-.editModalContent {
+%modal-shell {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px 26px;
+  box-shadow: var(--shadow-modal);
+}
+
+%modal-button {
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+%cancel-button {
+  @extend %modal-button;
+  border: 1.5px solid var(--line-input);
+  background: #fff;
+  color: var(--text);
+
+  &:hover:not(:disabled) {
+    background: var(--surface-alt);
+  }
+}
+
+%save-button {
+  @extend %modal-button;
+  border: none;
+  background: var(--brand);
+  color: #fff;
+  box-shadow: 0 8px 18px -8px rgba(31, 92, 71, 0.6);
+
+  &:hover:not(:disabled) {
+    background: var(--brand-strong);
+  }
+}
+
+%destructive-button {
+  @extend %modal-button;
+  border: none;
+  background: var(--danger);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: var(--danger-strong);
+  }
+}
+
+%modal-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--brand-strong);
+  margin: 0 0 16px;
+}
+
+%modal-text {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 24px;
+  line-height: 1.6;
+}
+
+%modal-input {
+  padding: 13px 15px;
+  border: 1.5px solid var(--line-input);
+  border-radius: 12px;
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease;
+
+  &:focus {
+    border-color: var(--brand);
+  }
+}
+
+// ===== Edit Modal =====
+
+.editModalContent {
+  @extend %modal-shell;
   width: min(90vw, 800px);
   max-height: 90vh;
   overflow-y: auto;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.15);
 }
 
 .editModalTitle {
+  @extend %modal-title;
   font-size: 24px;
-  font-weight: 800;
-  color: var(--brand-strong);
-  margin: 0 0 20px;
+  margin-bottom: 20px;
 }
 
 .editFormContainer {
@@ -41,8 +129,10 @@
   gap: 12px;
 
   h3 {
-    font-size: 16px;
+    font-family: var(--font-display);
+    font-size: 17px;
     font-weight: 700;
+    color: var(--brand-strong);
     margin: 16px 0 8px;
   }
 
@@ -59,36 +149,15 @@
   }
 
   .addSectionButton {
+    @include btn.mint-pill;
     flex-shrink: 0;
-    border: 1px solid var(--brand);
-    background: #ecfdf5;
-    color: #1f4f49;
-    border-radius: 999px;
     padding: 6px 12px;
-    font-weight: 700;
     font-size: 13px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background: var(--brand);
-      color: #fff;
-    }
   }
 
   input,
   textarea {
-    padding: 10px 12px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    font-size: 14px;
-    font-family: inherit;
-    outline: none;
-    transition: border-color 0.2s ease;
-
-    &:focus {
-      border-color: var(--brand);
-    }
+    @extend %modal-input;
   }
 
   ul {
@@ -97,10 +166,11 @@
     margin: 8px 0;
 
     li {
-      padding: 8px 12px;
-      background: #f8f8f8;
-      border-radius: 4px;
-      margin-bottom: 4px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      margin-bottom: 6px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -110,7 +180,12 @@
         background: none;
         border: none;
         cursor: pointer;
+        color: var(--muted-soft);
         font-size: 14px;
+
+        &:hover {
+          color: var(--danger);
+        }
       }
     }
   }
@@ -118,7 +193,7 @@
 
 .editPreview {
   width: 100%;
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--line);
 }
@@ -130,75 +205,31 @@
 }
 
 .editCancelButton {
-  padding: 10px 18px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: #333;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover:not(:disabled) {
-    background: #f8f8f8;
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  @extend %cancel-button;
 }
 
 .editSaveButton {
-  padding: 10px 18px;
-  border: none;
-  background: var(--brand);
-  color: #fff;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover:not(:disabled) {
-    background: var(--brand-strong);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  @extend %save-button;
 }
 
-// ===== Delete Modal Styles =====
+// ===== Delete Modal =====
 
 .deleteModalContent {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  @extend %modal-shell;
   width: min(90vw, 420px);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.15);
 }
 
 .deleteModalTitle {
+  @extend %modal-title;
   font-size: 20px;
-  font-weight: 800;
-  color: #c41c3b;
-  margin: 0 0 16px;
+  color: var(--danger);
 }
 
 .deleteModalText {
-  font-size: 14px;
-  color: #555;
-  margin-bottom: 24px;
-  line-height: 1.6;
+  @extend %modal-text;
 
   strong {
-    color: #333;
+    color: var(--text-strong);
     font-weight: 700;
   }
 }
@@ -210,100 +241,34 @@
 }
 
 .deleteCancelButton {
-  padding: 10px 18px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: #333;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover:not(:disabled) {
-    background: #f8f8f8;
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  @extend %cancel-button;
 }
 
 .deleteConfirmButton {
-  padding: 10px 18px;
-  border: none;
-  background: #dc2626;
-  color: #fff;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover:not(:disabled) {
-    background: #991b1b;
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  @extend %destructive-button;
 }
 
-// ===== Folder Modal Styles =====
+// ===== Folder Modals =====
 
-.folderEditModalContent {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(90vw, 420px);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.15);
-}
-
+.folderEditModalContent,
 .folderDeleteModalContent {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  @extend %modal-shell;
   width: min(90vw, 420px);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.15);
 }
 
 .folderModalTitle {
+  @extend %modal-title;
   font-size: 20px;
-  font-weight: 800;
-  color: var(--brand-strong);
-  margin: 0 0 16px;
 }
 
 .folderModalText {
-  font-size: 14px;
-  color: #555;
-  margin-bottom: 24px;
-  line-height: 1.6;
+  @extend %modal-text;
 }
 
 .folderNameInput {
+  @extend %modal-input;
   width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  font-size: 14px;
   margin-bottom: 24px;
-  outline: none;
-  transition: border-color 0.2s ease;
-
-  &:focus {
-    border-color: var(--brand);
-  }
 }
 
 .folderModalActions {
@@ -313,63 +278,15 @@
 }
 
 .folderModalCancelButton {
-  padding: 10px 18px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: #333;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover:not(:disabled) {
-    background: #f8f8f8;
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  @extend %cancel-button;
 }
 
 .folderModalSaveButton {
-  padding: 10px 18px;
-  border: none;
-  background: var(--brand);
-  color: #fff;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover:not(:disabled) {
-    background: var(--brand-strong);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  @extend %save-button;
 }
 
 .folderModalDeleteButton {
-  padding: 10px 18px;
-  border: none;
-  background: #dc2626;
-  color: #fff;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover:not(:disabled) {
-    background: #991b1b;
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  @extend %destructive-button;
 }
 
 .folderListInModal {
@@ -384,21 +301,23 @@
 .folderSelectButton {
   padding: 12px 14px;
   border: 1px solid var(--line);
-  background: transparent;
-  color: #333;
-  border-radius: 6px;
-  font-weight: 600;
+  background: #fff;
+  color: var(--text);
+  border-radius: 12px;
+  font-family: inherit;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
   text-align: left;
 
   &:hover:not(:disabled) {
-    background: #f8fff7;
-    border-color: var(--brand);
+    background: var(--mint-bg);
+    border-color: var(--mint-line);
+    color: var(--brand);
   }
 
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.55;
     cursor: not-allowed;
   }
 }
