@@ -74,7 +74,7 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
 
         <div className={styles.tabRowActions}>
           {singleSelectionKey === 'myRecipes' && (
-            <Link href="/addRecipe" className={styles.addRecipeButton}>
+            <Link href="/addRecipe" className={`${styles.sectionSwitchButton} ${styles.addRecipeButton}`}>
               Add Recipe
             </Link>
           )}

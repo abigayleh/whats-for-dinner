@@ -175,7 +175,6 @@
   flex: 0 0 auto;
   border-color: var(--brand);
   color: var(--brand-strong);
-  font-weight: 700;
 }
 
 .createFolderText {
@@ -349,24 +348,15 @@
 }
 
 .addRecipeButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  white-space: nowrap;
-  padding: 12px 24px;
+  flex: 0 0 auto;
   background: var(--brand);
   color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-weight: 700;
-  font-size: 15px;
-  cursor: pointer;
+  border-color: var(--brand);
   text-decoration: none;
-  transition: all 0.2s ease;
 
   &:hover {
     background: var(--brand-strong);
+    border-color: var(--brand-strong);
   }
 }
 
