@@ -62,7 +62,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
 
   return (
     <section className={appStyles.sectionContent}>
-      <div key={Array.from(selectedFilterKeys).sort().join(',')} className={appStyles.sectionSwitchContent}>
+      <div className={appStyles.sectionSwitchContent}>
         {loading ? (
           <div className={appStyles.loading}>
             <Image src="/loading.gif" alt="Loading..." width={360} height={220} unoptimized />
@@ -81,6 +81,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                   return (
                     <RecipeCard
                       key={`${recipeId}-${recipe.source}`}
+                      className={appStyles.cardEnter}
                       recipe={{
                         id: recipe.id,
                         title: recipe.title,
@@ -113,6 +114,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                 {combinedFilterResults.map((recipe) => (
                   <RecipeCard
                     key={`${recipe.id}-${recipe.isMyRecipe ? 'mine' : 'ext'}`}
+                    className={appStyles.cardEnter}
                     recipe={{
                       id: recipe.id,
                       title: recipe.title,

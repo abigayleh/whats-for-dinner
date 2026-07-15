@@ -39,20 +39,34 @@ export default function RecipeSaveActions({
     }
   };
 
-  const handleLike = () => {
+  const handleLike = async () => {
     const nextLiked = !liked;
-    addRecipeToUser(recipeId, 'favorite', undefined, { isMyRecipe });
     setLiked(nextLiked);
     clearSavedRecipesCache();
     onFavoriteChange?.(recipeId, nextLiked);
+
+    try {
+      await addRecipeToUser(recipeId, 'favorite', undefined, { isMyRecipe });
+    } catch (error) {
+      console.error('Error updating favorite:', error);
+      setLiked(!nextLiked);
+      onFavoriteChange?.(recipeId, !nextLiked);
+    }
   };
 
-  const handleWantToTry = () => {
+  const handleWantToTry = async () => {
     const nextWantToTry = !wantToTry;
-    addRecipeToUser(recipeId, 'wantToTry', undefined, { isMyRecipe });
     setWantToTry(nextWantToTry);
     clearSavedRecipesCache();
     onWantToTryChange?.(recipeId, nextWantToTry);
+
+    try {
+      await addRecipeToUser(recipeId, 'wantToTry', undefined, { isMyRecipe });
+    } catch (error) {
+      console.error('Error updating want to try:', error);
+      setWantToTry(!nextWantToTry);
+      onWantToTryChange?.(recipeId, !nextWantToTry);
+    }
   };
 
   const openFolderModal = async () => {
@@ -125,7 +139,7 @@ export default function RecipeSaveActions({
             <IconButton
               onClick={(event) => {
                 stopCardNavigation(event);
-                handleLike();
+                void handleLike();
               }}
               disabled={actionsDisabled}
               style={{ color: liked ? 'red' : 'grey' }}
@@ -140,7 +154,7 @@ export default function RecipeSaveActions({
             <IconButton
               onClick={(event) => {
                 stopCardNavigation(event);
-                handleWantToTry();
+                void handleWantToTry();
               }}
               disabled={actionsDisabled}
               size="small"

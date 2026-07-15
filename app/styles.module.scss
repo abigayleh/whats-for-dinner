@@ -211,6 +211,40 @@
   }
 }
 
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cardExit {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.cardEnter {
+  animation: fadeInUp 0.3s ease;
+}
+
+.cardExiting {
+  animation: cardExit 0.22s ease forwards;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pageWrap,
+  .sectionSwitchContent,
+  .cardEnter,
+  .cardExiting {
+    animation: none;
+  }
+}
+
 @media (max-width: 720px) {
   .filterContainer {
     flex-direction: column;

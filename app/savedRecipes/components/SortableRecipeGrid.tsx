@@ -13,6 +13,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useExitingItems, useFlipGrid } from '../../hooks/useGridAnimation';
 import appStyles from '../../styles.module.scss';
 
 interface SortableRecipeGridProps<T> {
@@ -23,10 +24,20 @@ interface SortableRecipeGridProps<T> {
   reorderEnabled?: boolean;
 }
 
-function SortableGridItem({ id, enabled, children }: { id: string; enabled: boolean; children: ReactNode }) {
+function SortableGridItem({
+  id,
+  enabled,
+  isExiting,
+  children,
+}: {
+  id: string;
+  enabled: boolean;
+  isExiting: boolean;
+  children: ReactNode;
+}) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
-    disabled: !enabled,
+    disabled: !enabled || isExiting,
   });
 
   const style: CSSProperties = {
@@ -38,7 +49,14 @@ function SortableGridItem({ id, enabled, children }: { id: string; enabled: bool
   };
 
   return (
-    <div ref={setNodeRef} style={style} {...(enabled ? attributes : {})} {...(enabled ? listeners : {})}>
+    <div
+      ref={setNodeRef}
+      style={style}
+      data-flip-key={id}
+      className={isExiting ? appStyles.cardExiting : appStyles.cardEnter}
+      {...(enabled && !isExiting ? attributes : {})}
+      {...(enabled && !isExiting ? listeners : {})}
+    >
       {children}
     </div>
   );
@@ -53,16 +71,9 @@ export default function SortableRecipeGrid<T>({
 }: SortableRecipeGridProps<T>) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   const [activeKey, setActiveKey] = useState<string | null>(null);
-
-  if (!reorderEnabled) {
-    return (
-      <div className={appStyles.cardsGrid}>
-        {items.map((item) => (
-          <div key={getKey(item)}>{renderCard(item)}</div>
-        ))}
-      </div>
-    );
-  }
+  const { merged, exitingKeys } = useExitingItems(items, getKey);
+  // FLIP would fight dnd-kit for the transform mid-drag.
+  const gridRef = useFlipGrid<HTMLDivElement>(!activeKey);
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveKey(String(event.active.id));
@@ -82,6 +93,25 @@ export default function SortableRecipeGrid<T>({
 
   const activeItem = items.find((item) => getKey(item) === activeKey) ?? null;
 
+  const grid = (
+    <div className={appStyles.cardsGrid} ref={gridRef}>
+      {merged.map((item) => {
+        const key = getKey(item);
+        return (
+          <SortableGridItem
+            key={key}
+            id={key}
+            enabled={reorderEnabled}
+            isExiting={exitingKeys.has(key)}
+          >
+            {renderCard(item)}
+          </SortableGridItem>
+        );
+      })}
+    </div>
+  );
+
+  // Keep the same tree shape either way, so toggling reorderEnabled never remounts cards.
   return (
     <DndContext
       sensors={sensors}
@@ -90,14 +120,11 @@ export default function SortableRecipeGrid<T>({
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveKey(null)}
     >
-      <SortableContext items={items.map(getKey)} strategy={rectSortingStrategy}>
-        <div className={appStyles.cardsGrid}>
-          {items.map((item) => (
-            <SortableGridItem key={getKey(item)} id={getKey(item)} enabled={reorderEnabled}>
-              {renderCard(item)}
-            </SortableGridItem>
-          ))}
-        </div>
+      <SortableContext
+        items={merged.filter((item) => !exitingKeys.has(getKey(item))).map(getKey)}
+        strategy={rectSortingStrategy}
+      >
+        {grid}
       </SortableContext>
       <DragOverlay>{activeItem ? renderCard(activeItem) : null}</DragOverlay>
     </DndContext>

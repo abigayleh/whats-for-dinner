@@ -83,7 +83,9 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         }
         await invalidateUserRecipeQueries();
       } catch (error) {
+        // Rethrow so callers can roll back their optimistic UI.
         console.error('Error adding recipe:', error);
+        throw error;
       }
     } else {
       console.error('User not authenticated');
