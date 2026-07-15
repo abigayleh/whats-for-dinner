@@ -59,7 +59,8 @@ export async function POST(request: Request) {
       .filter((item: string) => item.length > 0)
       .map((item: string) => ({ name: item, checked: false }));
 
-    if (!userId || !name || normalizedItems.length === 0) {
+    // An empty list is valid — items can be added after it's created.
+    if (!userId || !name) {
       return NextResponse.json({ error: 'Invalid grocery list payload.' }, { status: 400 });
     }
 

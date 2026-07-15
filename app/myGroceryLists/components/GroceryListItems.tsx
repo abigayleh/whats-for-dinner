@@ -112,16 +112,11 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
     void persistItems(items);
   };
 
-  // Deleting an existing item persists immediately (matches the trash-button
-  // behavior this replaces); the last remaining item can't be removed this way.
+  // Deleting an existing item persists immediately. Emptying the list is allowed;
+  // a blank row is kept so there's always an input to type into.
   const handleDeleteItem = (index: number) => {
-    if (items.length <= 1) {
-      setError('A grocery list must contain at least one item.');
-      return;
-    }
-
     const nextItems = items.filter((_item, i) => i !== index);
-    setItems(nextItems);
+    setItems(nextItems.length > 0 ? nextItems : hydrateItems([]));
     void persistItems(nextItems);
   };
 
@@ -142,10 +137,6 @@ export default function GroceryListItems({ list }: GroceryListItemsProps) {
   // sense) and focuses the end of the previous item. The very first item is a no-op.
   const handleBackspaceDelete = (index: number) => {
     if (index <= 0) return;
-    if (items.length <= 1) {
-      setError('A grocery list must contain at least one item.');
-      return;
-    }
 
     const previous = items[index - 1];
     const nextItems = items.filter((_item, i) => i !== index);

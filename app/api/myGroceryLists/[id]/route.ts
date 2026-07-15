@@ -64,10 +64,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       })
       .filter((item: { name: string; checked: boolean }) => item.name.length > 0);
 
-    if (normalizedItems.length === 0) {
-      return NextResponse.json({ error: 'Invalid grocery list items payload.' }, { status: 400 });
-    }
-
     const docRef = doc(db, 'groceryLists', id);
     await updateDoc(docRef, { items: normalizedItems });
 
