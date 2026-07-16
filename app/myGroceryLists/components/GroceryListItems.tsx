@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Checkbox, IconButton } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import VerticalAlignTopIcon from '@mui/icons-material/VerticalAlignTop';
 import { useAutoGrowTextareas } from '../../hooks/useAutoGrowTextareas';
 import type { QuickAddItem } from '../../hooks/useQuickAddItems';
@@ -260,22 +259,23 @@ export default function GroceryListItems({
         getKey={(item) => item.id}
         onReorder={(nextItems) => void reorderItems(nextItems)}
         className={styles.itemsList}
+        dragMode="row"
         renderItem={(item, handleProps, isOverlay) => {
           const index = items.findIndex((candidate) => candidate.id === item.id);
           // Guarded rather than trusting the field: items stored before "Other"
           // was retired would otherwise render an uncoloured chip.
           const category = isGroceryCategory(item.category) ? item.category : null;
 
+          // The whole row is the drag grip. Interactive children stop the drag
+          // listeners so editing text, ticking, and tapping buttons still work.
           return (
-            <div className={`${styles.itemRow} ${category ? styles.itemRowLabeled : ''}`}>
-              <span className={styles.dragHandle} aria-label={`Reorder ${item.name || 'item'}`} {...handleProps}>
-                <DragIndicatorIcon fontSize="small" />
-              </span>
-
+            <div className={styles.itemRow} {...handleProps}>
               <Checkbox
                 className={styles.itemCheckbox}
                 checked={Boolean(item.checked)}
                 onChange={() => handleToggleItem(index)}
+                onMouseDown={(event) => event.stopPropagation()}
+                onTouchStart={(event) => event.stopPropagation()}
                 disabled={saving}
                 inputProps={{ 'aria-label': `toggle ${item.name || 'item'}` }}
               />
@@ -290,38 +290,53 @@ export default function GroceryListItems({
                 onFocus={() => handleNameFocus(index)}
                 onBlur={() => handleNameBlur(index)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
+                // Keep text selection (mouse) and tap-to-edit (touch) from
+                // starting a row drag.
+                onMouseDown={(event) => event.stopPropagation()}
+                onTouchStart={(event) => event.stopPropagation()}
                 disabled={saving}
               />
 
-              {category && (
-                <span className={styles.itemCategory} data-category={category} title={category}>
-                  {category}
-                </span>
-              )}
+              <div className={styles.itemFooter}>
+                {category && (
+                  <span className={styles.itemCategory} data-category={category} title={category}>
+                    {category}
+                  </span>
+                )}
 
-              {/* preventDefault on mousedown keeps focus in the field: a blur would fire a
-                  save that disables these buttons mid-click, swallowing it. */}
-              <IconButton
-                className={styles.itemSendToTopButton}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => handleSendToTop(index)}
-                disabled={saving || index <= 0}
-                aria-label={`Send ${item.name || 'item'} to top`}
-                size="small"
-              >
-                <VerticalAlignTopIcon fontSize="small" />
-              </IconButton>
+                {/* preventDefault on mousedown keeps focus in the field: a blur would fire a
+                    save that disables these buttons mid-click, swallowing it. stopPropagation
+                    keeps the click from arming a row drag. */}
+                <IconButton
+                  className={styles.itemSendToTopButton}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }}
+                  onTouchStart={(event) => event.stopPropagation()}
+                  onClick={() => handleSendToTop(index)}
+                  disabled={saving || index <= 0}
+                  aria-label={`Send ${item.name || 'item'} to top`}
+                  size="small"
+                >
+                  <VerticalAlignTopIcon fontSize="small" />
+                </IconButton>
 
-              <IconButton
-                className={styles.itemDeleteButton}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => handleDeleteItem(index)}
-                disabled={saving}
-                aria-label={`Delete ${item.name || 'item'}`}
-                size="small"
-              >
-                <DeleteOutlineIcon fontSize="small" />
-              </IconButton>
+                <IconButton
+                  className={styles.itemDeleteButton}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }}
+                  onTouchStart={(event) => event.stopPropagation()}
+                  onClick={() => handleDeleteItem(index)}
+                  disabled={saving}
+                  aria-label={`Delete ${item.name || 'item'}`}
+                  size="small"
+                >
+                  <DeleteOutlineIcon fontSize="small" />
+                </IconButton>
+              </div>
             </div>
           );
         }}

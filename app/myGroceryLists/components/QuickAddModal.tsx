@@ -17,13 +17,9 @@ const CATEGORY_OPTIONS = [
     value: category,
     label: category,
     // The same coloured chip the grocery list shows, so the tag reads identically
-    // in both places. `quickAddTagChip` only drops the row-alignment margin.
+    // in both places.
     render: (
-      <span
-        className={`${styles.itemCategory} ${styles.quickAddTagChip}`}
-        data-category={category}
-        title={category}
-      >
+      <span className={styles.itemCategory} data-category={category} title={category}>
         {category}
       </span>
     ),

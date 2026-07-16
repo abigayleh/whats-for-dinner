@@ -187,20 +187,37 @@
   padding: 10px;
   display: grid;
   // minmax(0, 1fr) lets the text column shrink past its content instead of
-  // pushing the row wider than the card on a phone.
-  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
-  gap: 10px;
-  align-items: start;
+  // pushing the row wider than the card on a phone. Row 1 is checkbox + name;
+  // the footer spans both and right-aligns the tag and action buttons.
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'check name'
+    'footer footer';
+  gap: 4px 10px;
+  align-items: center;
+  // The whole row is the drag grip (see dragMode="row"); the text field and
+  // buttons opt out so they keep working.
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
 }
 
-// The chip column only exists once Auto sort has labelled the item, so an
-// unlabelled row keeps exactly its original five-column layout.
-.itemRowLabeled {
-  grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
+.itemCheckbox {
+  grid-area: check;
+}
+
+// Tag + send-to-top + delete, pinned bottom-right as the row's footer.
+.itemFooter {
+  grid-area: footer;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .itemCategory {
-  margin-top: 6px;
   padding: 3px 9px;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -242,11 +259,14 @@ $category-colors: (
 }
 
 .itemInput {
+  grid-area: name;
   width: 100%;
   border: none;
   border-radius: 0;
   // Height is set from scrollHeight in JS so the text always wraps into view.
-  padding: 10px 0 0;
+  padding: 0;
+  // The row is a drag grip, but the text field must stay a text caret.
+  cursor: text;
   font-size: 1rem;
   font-family: inherit;
   line-height: 1.4;
@@ -261,9 +281,8 @@ $category-colors: (
   }
 }
 
-// Row controls sit on the item's first text line rather than centering against a
-// tall wrapped row. The 6px offset lines each 30px control box up with MUI's
-// Checkbox (9px pad + 24px icon = 42px box, icon centered 21px down).
+// The list-card grip only (item rows dropped their handle for whole-row drag).
+// The 6px offset lines the 30px grip up with the card title's first line.
 .dragHandle {
   display: inline-flex;
   padding: 5px;
@@ -286,7 +305,6 @@ $category-colors: (
 }
 
 .itemSendToTopButton {
-  margin-top: 6px;
   color: var(--brand);
   background: var(--surface-alt);
   border-radius: 8px;
@@ -314,7 +332,6 @@ $category-colors: (
 
 .itemDeleteButton {
   @extend %dangerIconButton;
-  margin-top: 6px;
 }
 
 .deleteButton {
@@ -433,12 +450,6 @@ $category-colors: (
   width: 9rem;
 }
 
-// The grocery-list category chip carries a top margin for its row; drop it when
-// the chip is reused inside the tag Dropdown's trigger and options.
-.quickAddTagChip {
-  margin-top: 0;
-}
-
 // Same tinted icon button as the list rows', minus their alignment offset.
 .quickAddDeleteButton {
   @extend %dangerIconButton;
@@ -481,47 +492,10 @@ $category-colors: (
     gap: 8px;
   }
 
-  // Grocery item rows stack: tag on top beside the drag/checkbox, name on its own line,
-  // send-to-top + delete grouped at the bottom right.
-  .itemRow,
-  .itemRowLabeled {
-    grid-template-columns: auto auto 1fr auto;
-    grid-template-areas:
-      "drag check tag  tag"
-      "name name  name name"
-      ".    .     top  del";
-    align-items: center;
-    row-gap: 6px;
-  }
-
+  // The grocery item row (checkbox + name, then a right-aligned tag/actions footer)
+  // reads the same on a phone, so no override is needed — only the list-card grip
+  // needs its top offset removed here.
   .dragHandle {
-    grid-area: drag;
-    margin-top: 0;
-  }
-
-  .itemCheckbox {
-    grid-area: check;
-  }
-
-  .itemInput {
-    grid-area: name;
-    padding-top: 0;
-  }
-
-  .itemCategory {
-    grid-area: tag;
-    margin-top: 0;
-    justify-self: start;
-  }
-
-  .itemSendToTopButton {
-    grid-area: top;
-    margin-top: 0;
-    justify-self: end;
-  }
-
-  .itemDeleteButton {
-    grid-area: del;
     margin-top: 0;
   }
 
