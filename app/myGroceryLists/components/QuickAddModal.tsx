@@ -13,7 +13,21 @@ import styles from '../styles.module.scss';
 
 const CATEGORY_OPTIONS = [
   { value: '', label: 'No tag' },
-  ...GROCERY_CATEGORIES.map((category) => ({ value: category, label: category })),
+  ...GROCERY_CATEGORIES.map((category) => ({
+    value: category,
+    label: category,
+    // The same coloured chip the grocery list shows, so the tag reads identically
+    // in both places. `quickAddTagChip` only drops the row-alignment margin.
+    render: (
+      <span
+        className={`${styles.itemCategory} ${styles.quickAddTagChip}`}
+        data-category={category}
+        title={category}
+      >
+        {category}
+      </span>
+    ),
+  })),
 ];
 
 interface QuickAddModalProps {
@@ -39,8 +53,16 @@ export default function QuickAddModal({ listName, onClose, onAdd }: QuickAddModa
   const [rows, setRows] = useState<DraftRow[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
-  const { register: registerInput } = useAutoGrowTextareas<string>();
+  const [pendingFocusId, setPendingFocusId] = useState<string | null>(null);
+  const { register: registerInput, elements: inputRefs } = useAutoGrowTextareas<string>();
   const focusedNameRef = useRef('');
+
+  // Focus a row added by Enter, once it's in the DOM.
+  useEffect(() => {
+    if (!pendingFocusId) return;
+    inputRefs.current.get(pendingFocusId)?.focus();
+    setPendingFocusId(null);
+  }, [pendingFocusId, rows, inputRefs]);
 
   // Hydrate once per open: `rows` is the source of truth while the modal is up,
   // so re-running this on every query settle would clobber in-progress edits.
@@ -102,6 +124,18 @@ export default function QuickAddModal({ listName, onClose, onAdd }: QuickAddModa
     setSelectedIds((prev) => new Set(prev).add(row.id));
   };
 
+  // Enter inserts a fresh row right after the current one and focuses it.
+  const handleAddRowAfter = (index: number) => {
+    const row = blankRow();
+    setRows((prev) => {
+      const next = [...prev];
+      next.splice(index + 1, 0, row);
+      return next;
+    });
+    setSelectedIds((prev) => new Set(prev).add(row.id));
+    setPendingFocusId(row.id);
+  };
+
   const toggleSelected = (id: string) =>
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -130,7 +164,7 @@ export default function QuickAddModal({ listName, onClose, onAdd }: QuickAddModa
         <p className={styles.statusText}>Loading...</p>
       ) : (
         <div className={styles.quickAddList}>
-            {rows.map((row) => (
+            {rows.map((row, index) => (
               <div key={row.id} className={styles.quickAddRow}>
                 {/* The label wraps only the checkbox, never the text: wrapping both
                     would toggle the checkbox every time you clicked in to edit. */}
@@ -156,8 +190,14 @@ export default function QuickAddModal({ listName, onClose, onAdd }: QuickAddModa
                     focusedNameRef.current = row.name;
                   }}
                   onBlur={() => handleNameBlur(row)}
-                  // A grocery line is one line; Enter would only add whitespace to strip.
-                  onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
+                  // A grocery line is one line, so Enter adds the next item instead
+                  // of a newline.
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      handleAddRowAfter(index);
+                    }
+                  }}
                 />
 
                 <Dropdown

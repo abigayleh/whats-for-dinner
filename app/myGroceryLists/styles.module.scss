@@ -433,6 +433,12 @@ $category-colors: (
   width: 9rem;
 }
 
+// The grocery-list category chip carries a top margin for its row; drop it when
+// the chip is reused inside the tag Dropdown's trigger and options.
+.quickAddTagChip {
+  margin-top: 0;
+}
+
 // Same tinted icon button as the list rows', minus their alignment offset.
 .quickAddDeleteButton {
   @extend %dangerIconButton;
