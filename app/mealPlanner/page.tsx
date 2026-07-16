@@ -16,7 +16,6 @@ export default function MealPlanner() {
     getUserRecipes,
     getMyRecipes,
     getUserFolders,
-    reorderUserFolders,
   } = useAuth();
 
   const {
@@ -31,25 +30,18 @@ export default function MealPlanner() {
   const {
     calendarMeals,
     recipePickerOpen,
-    recipePickerLoading,
-    recipePickerTab,
     activeMealCell,
-    myRecipeOptions,
-    favoriteOptions,
-    wantToTryOptions,
-    folderGroups,
+    recipeBrowserViewModel,
     servingsModalOpen,
     pendingRecipeSelection,
     pendingServings,
     setPendingServings,
-    setRecipePickerTab,
     openRecipePicker,
     closeRecipePicker,
     handleSelectRecipeForCell,
     confirmRecipeSelectionForCell,
     cancelRecipeSelectionForCell,
     handleDeleteMealPlanForCell,
-    reorderFolders,
   } = useRecipePicker({
     apiKey: process.env.NEXT_PUBLIC_SPOONACULAR_API_KEY || '',
     currentUserId: user?.uid,
@@ -57,7 +49,6 @@ export default function MealPlanner() {
     getUserRecipes,
     getMyRecipes,
     getUserFolders,
-    reorderUserFolders,
   });
 
   const getMealByType = (day: Day, type: string) => {
@@ -93,16 +84,9 @@ export default function MealPlanner() {
 
         <RecipePickerModal
           open={recipePickerOpen}
-          loading={recipePickerLoading}
           activeMealType={activeMealCell?.mealType}
-          pickerTab={recipePickerTab}
-          myRecipeOptions={myRecipeOptions}
-          favoriteOptions={favoriteOptions}
-          wantToTryOptions={wantToTryOptions}
-          folderGroups={folderGroups}
-          onReorderFolders={reorderFolders}
+          viewModel={recipeBrowserViewModel}
           onClose={closeRecipePicker}
-          onTabChange={setRecipePickerTab}
           onSelectRecipe={handleSelectRecipeForCell}
           servingsModalOpen={servingsModalOpen}
           pendingRecipeSelection={pendingRecipeSelection}

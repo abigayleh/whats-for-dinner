@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CustomRecipe } from '../../savedRecipes/types';
-import type { ActiveMealCell, FolderPickerGroup, Meal, PickerRecipeOption, PickerTab } from '../components/types';
-import type { UseRecipePickerProps, UserFolder, UserRecipeRecord } from './types';
+import type {
+  CustomRecipe,
+  FolderWithResolvedRecipes,
+  Recipe,
+  ResolvedFolderRecipe,
+  UserFolder,
+} from '../../savedRecipes/types';
+import type { ActiveMealCell, Meal } from '../components/types';
+import type { UseRecipePickerProps, UserRecipeRecord } from './types';
+import type { RecipeBrowserSelection, RecipeBrowserViewModel } from '../../components/recipeBrowser/types';
 import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
 import {
   getSpoonacularIngredientNames,
   type SpoonacularRecipeWithIngredients,
 } from '../../components/recipeFolders/spoonacularIngredients';
-import { useFolderOrdering } from '../../components/recipeFolders/useFolderOrdering';
+import { ALL_KEY, useRecipeBrowser } from '../../components/recipeBrowser/useRecipeBrowser';
 
-type SpoonacularPickerRecipe = { id: string; title: string; image: string } & SpoonacularRecipeWithIngredients;
+type SpoonacularPickerRecipe = Recipe & SpoonacularRecipeWithIngredients;
 
 type MealPlanPayload = {
   id?: string;
@@ -27,21 +34,28 @@ export function useRecipePicker({
   getUserRecipes,
   getMyRecipes,
   getUserFolders,
-  reorderUserFolders,
 }: UseRecipePickerProps) {
   const queryClient = useQueryClient();
   const [calendarMeals, setCalendarMeals] = useState<Record<string, Meal>>({});
   const [recipePickerOpen, setRecipePickerOpen] = useState(false);
   const [recipePickerLoading, setRecipePickerLoading] = useState(false);
-  const [recipePickerTab, setRecipePickerTab] = useState<PickerTab>('myRecipes');
   const [activeMealCell, setActiveMealCell] = useState<ActiveMealCell | null>(null);
-  const [myRecipeOptions, setMyRecipeOptions] = useState<PickerRecipeOption[]>([]);
-  const [favoriteOptions, setFavoriteOptions] = useState<PickerRecipeOption[]>([]);
-  const [wantToTryOptions, setWantToTryOptions] = useState<PickerRecipeOption[]>([]);
-  const [folderGroups, setFolderGroups] = useState<FolderPickerGroup[]>([]);
+  // Canonical shapes so the shared RecipeBrowser renders the picker exactly like Saved Recipes.
+  const [pickerMyRecipes, setPickerMyRecipes] = useState<CustomRecipe[]>([]);
+  const [pickerFavorites, setPickerFavorites] = useState<Recipe[]>([]);
+  const [pickerWantToTry, setPickerWantToTry] = useState<Recipe[]>([]);
+  const [pickerFolders, setPickerFolders] = useState<FolderWithResolvedRecipes[]>([]);
   const [servingsModalOpen, setServingsModalOpen] = useState(false);
-  const [pendingRecipeSelection, setPendingRecipeSelection] = useState<PickerRecipeOption | null>(null);
+  const [pendingRecipeSelection, setPendingRecipeSelection] = useState<RecipeBrowserSelection | null>(null);
   const [pendingServings, setPendingServings] = useState(2);
+
+  const browser = useRecipeBrowser({
+    myRecipes: pickerMyRecipes,
+    savedRecipes: pickerFavorites,
+    wantToTry: pickerWantToTry,
+    folders: pickerFolders,
+    // No persistence — the picker always opens on All Recipes (reset in openRecipePicker).
+  });
 
   const mealPlansQuery = useQuery({
     queryKey: ['mealPlans', { currentUserId }],
@@ -217,6 +231,8 @@ export function useRecipePicker({
           const safeMyRecipes = (Array.isArray(myRecipeData) ? myRecipeData : []) as CustomRecipe[];
           const safeFolders = (Array.isArray(userFolderData) ? userFolderData : []) as UserFolder[];
 
+          // Favorites/Want to Try tabs resolve Spoonacular saves only (as before); folder recipes
+          // resolve both custom and Spoonacular refs so folders match Saved Recipes exactly.
           const favoriteIds = Array.from(new Set(
             safeUserRecipes
               .filter((recipe) => recipe.favorite)
@@ -253,94 +269,97 @@ export function useRecipePicker({
             if (recipe.id) customRecipeMap.set(String(recipe.id), recipe);
           });
 
-          const mappedMyRecipes: PickerRecipeOption[] = safeMyRecipes
-            .map((recipe) => ({
-              id: String(recipe.recipeId || recipe.id || ''),
-              title: recipe.name,
-              image: recipe.imageUrl || '',
-              isMyRecipe: true,
-              ingredients: (recipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
-            }))
-            .filter((recipe) => Boolean(recipe.id) && Boolean(recipe.title));
+          const sortedMyRecipes = [...safeMyRecipes].sort(
+            (a, b) => (a.order ?? Infinity) - (b.order ?? Infinity)
+          );
 
-          const mapSpoonacularIdsToOptions = (ids: string[]): PickerRecipeOption[] => {
-            const options: PickerRecipeOption[] = [];
-            ids.forEach((id) => {
-              const recipe = spoonacularMap.get(String(id));
-              if (!recipe) return;
-              options.push({
-                id: String(recipe.id),
-                title: recipe.title,
-                image: recipe.image || '',
-                isMyRecipe: false,
-                ingredients: getSpoonacularIngredientNames(recipe),
-              });
-            });
-            return options;
-          };
+          // Keep the stored id (not the Spoonacular response's own id) so a later meal-plan
+          // save targets the same recipe — see the stored-id rule in CLAUDE.md.
+          const mapSpoonacularIdsToRecipes = (ids: string[]): Recipe[] =>
+            ids
+              .map((id) => {
+                const recipe = spoonacularMap.get(String(id));
+                if (!recipe) return null;
+                return {
+                  id: String(id),
+                  title: recipe.title,
+                  image: recipe.image || '',
+                  isMyRecipe: false,
+                  ingredients: getSpoonacularIngredientNames(recipe),
+                  spoonacularScore: recipe.spoonacularScore,
+                  readyInMinutes: recipe.readyInMinutes,
+                } as Recipe;
+              })
+              .filter((recipe): recipe is Recipe => recipe !== null);
 
-          const mappedFolders: FolderPickerGroup[] = safeFolders.map((folder) => {
-            const folderRecipes: PickerRecipeOption[] = [];
-            (Array.isArray(folder.recipes) ? folder.recipes : []).forEach((recipeRef) => {
-              if (recipeRef.isMyRecipe) {
-                const customRecipe = customRecipeMap.get(String(recipeRef.recipeId));
-                if (!customRecipe) return;
-                folderRecipes.push({
-                  id: String(customRecipe.recipeId || customRecipe.id || ''),
-                  title: customRecipe.name,
-                  image: customRecipe.imageUrl || '',
-                  isMyRecipe: true,
-                  ingredients: (customRecipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
-                });
-                return;
-              }
+          const mappedFolders: FolderWithResolvedRecipes[] = safeFolders.map((folder) => {
+            const folderRecipeRefs = Array.isArray(folder.recipes) ? folder.recipes : [];
+            const resolvedRecipes: ResolvedFolderRecipe[] = folderRecipeRefs
+              .map((recipeRef) => {
+                if (recipeRef.isMyRecipe) {
+                  const customRecipe = customRecipeMap.get(String(recipeRef.recipeId));
+                  if (!customRecipe) return null;
+                  return {
+                    recipeId: recipeRef.recipeId,
+                    title: customRecipe.name,
+                    image: customRecipe.imageUrl || '',
+                    isMyRecipe: true,
+                    ingredients: (customRecipe.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean),
+                    readyInMinutes: customRecipe.cookTime ?? 0,
+                  } as ResolvedFolderRecipe;
+                }
 
-              const spoonacularRecipe = spoonacularMap.get(String(recipeRef.recipeId));
-              if (!spoonacularRecipe) return;
-
-              folderRecipes.push({
-                id: String(spoonacularRecipe.id),
-                title: spoonacularRecipe.title,
-                image: spoonacularRecipe.image || '',
-                isMyRecipe: false,
-                ingredients: getSpoonacularIngredientNames(spoonacularRecipe),
-              });
-            });
+                const spoonacularRecipe = spoonacularMap.get(String(recipeRef.recipeId));
+                if (!spoonacularRecipe) return null;
+                return {
+                  recipeId: String(recipeRef.recipeId),
+                  title: spoonacularRecipe.title,
+                  image: spoonacularRecipe.image || '',
+                  isMyRecipe: false,
+                  ingredients: getSpoonacularIngredientNames(spoonacularRecipe),
+                  spoonacularScore: spoonacularRecipe.spoonacularScore,
+                  readyInMinutes: spoonacularRecipe.readyInMinutes,
+                } as ResolvedFolderRecipe;
+              })
+              .filter((recipe): recipe is ResolvedFolderRecipe => recipe !== null);
 
             return {
-              id: String(folder.id || folder.name),
+              id: folder.id,
               name: folder.name,
-              recipes: folderRecipes,
+              userId: folder.userId,
+              recipes: folderRecipeRefs,
+              resolvedRecipes,
               order: folder.order,
+              parentId: folder.parentId,
             };
           });
 
+          mappedFolders.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
           return {
-            mappedMyRecipes,
-            favoriteOptions: mapSpoonacularIdsToOptions(favoriteIds),
-            wantToTryOptions: mapSpoonacularIdsToOptions(wantToTryIds),
-            mappedFolders,
+            myRecipes: sortedMyRecipes,
+            favorites: mapSpoonacularIdsToRecipes(favoriteIds),
+            wantToTry: mapSpoonacularIdsToRecipes(wantToTryIds),
+            folders: mappedFolders,
           };
         },
         staleTime: 60 * 1000,
       });
 
-      setMyRecipeOptions(data.mappedMyRecipes);
-      setFavoriteOptions(data.favoriteOptions);
-      setWantToTryOptions(data.wantToTryOptions);
-      setFolderGroups(data.mappedFolders);
+      setPickerMyRecipes(data.myRecipes);
+      setPickerFavorites(data.favorites);
+      setPickerWantToTry(data.wantToTry);
+      setPickerFolders(data.folders);
     } catch (error) {
       console.error('Error loading recipe picker data:', error);
-      setMyRecipeOptions([]);
-      setFavoriteOptions([]);
-      setWantToTryOptions([]);
-      setFolderGroups([]);
+      setPickerMyRecipes([]);
+      setPickerFavorites([]);
+      setPickerWantToTry([]);
+      setPickerFolders([]);
     } finally {
       setRecipePickerLoading(false);
     }
   };
-
-  const { reorderFolders } = useFolderOrdering(folderGroups, setFolderGroups, reorderUserFolders);
 
   const openRecipePicker = async (date: Date, dayIndex: number, selectedMealType: string) => {
     const dateKey = date.toISOString().slice(0, 10);
@@ -349,7 +368,10 @@ export function useRecipePicker({
       dayIndex,
       mealType: selectedMealType,
     });
-    setRecipePickerTab('myRecipes');
+    // Every open starts fresh: All Recipes, no search.
+    browser.setSelectedFilterKeys(new Set([ALL_KEY]));
+    browser.setRecipeSearch('');
+    browser.setFolderSearch('');
     setServingsModalOpen(false);
     setPendingRecipeSelection(null);
     setPendingServings(2);
@@ -365,7 +387,7 @@ export function useRecipePicker({
     setActiveMealCell(null);
   };
 
-  const handleSelectRecipeForCell = async (recipe: PickerRecipeOption) => {
+  const handleSelectRecipeForCell = async (recipe: RecipeBrowserSelection) => {
     setPendingRecipeSelection(recipe);
     setPendingServings(2);
     setServingsModalOpen(true);
@@ -376,10 +398,7 @@ export function useRecipePicker({
     if (!activeMealCell) return;
     if (!recipe) return;
 
-    const selectedIsMyRecipe =
-      typeof recipe.isMyRecipe === 'boolean'
-        ? recipe.isMyRecipe
-        : myRecipeOptions.some((option) => String(option.id) === String(recipe.id));
+    const selectedIsMyRecipe = recipe.isMyRecipe;
 
     const normalizedServings = Number.isFinite(pendingServings)
       ? Math.max(1, Math.floor(pendingServings))
@@ -445,27 +464,46 @@ export function useRecipePicker({
     }
   };
 
+  // The browsing view-model the shared RecipeBrowser components consume. Page-specific handlers
+  // (folder CRUD, reorder, save actions) are intentionally omitted — the picker turns them off.
+  const recipeBrowserViewModel: RecipeBrowserViewModel = {
+    loading: recipePickerLoading,
+    myRecipes: pickerMyRecipes,
+    savedRecipes: pickerFavorites,
+    wantToTry: pickerWantToTry,
+    folders: pickerFolders,
+    folderSearch: browser.folderSearch,
+    recipeSearch: browser.recipeSearch,
+    folderSort: browser.folderSort,
+    setFolderSearch: browser.setFolderSearch,
+    setRecipeSearch: browser.setRecipeSearch,
+    setFolderSort: browser.setFolderSort,
+    selectedFilterKeys: browser.selectedFilterKeys,
+    toggleFilterKey: browser.toggleFilterKey,
+    singleSelectionKey: browser.singleSelectionKey,
+    visibleFolders: browser.visibleFolders,
+    activeFolder: browser.activeFolder,
+    activeTopFolder: browser.activeTopFolder,
+    activeSubfolders: browser.activeSubfolders,
+    combinedFilterResults: browser.combinedFilterResults,
+    allSavedResults: browser.allSavedResults,
+  };
+
   return {
     calendarMeals,
     recipePickerOpen,
     recipePickerLoading,
-    recipePickerTab,
     activeMealCell,
-    myRecipeOptions,
-    favoriteOptions,
-    wantToTryOptions,
-    folderGroups,
+    recipeBrowserViewModel,
     servingsModalOpen,
     pendingRecipeSelection,
     pendingServings,
     setPendingServings,
-    setRecipePickerTab,
     openRecipePicker,
     closeRecipePicker,
     handleSelectRecipeForCell,
     confirmRecipeSelectionForCell,
     cancelRecipeSelectionForCell,
     handleDeleteMealPlanForCell,
-    reorderFolders,
   };
 }

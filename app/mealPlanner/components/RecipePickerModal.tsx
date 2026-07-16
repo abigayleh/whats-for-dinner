@@ -1,22 +1,14 @@
-import { useEffect, useState } from 'react';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, useMediaQuery, useTheme } from '@mui/material';
-import SavedRecipesPickerSection from '../../components/SavedRecipesPickerSection';
+import RecipeBrowserHeader from '../../components/recipeBrowser/RecipeBrowserHeader';
+import RecipeBrowserSection from '../../components/recipeBrowser/RecipeBrowserSection';
 import type { RecipePickerModalProps } from './types';
-import type { FolderSortOption } from '../../components/recipeFolders/types';
 import styles from './RecipePickerModal.module.scss';
 
 export default function RecipePickerModal({
   open,
-  loading,
   activeMealType,
-  pickerTab,
-  myRecipeOptions,
-  favoriteOptions,
-  wantToTryOptions,
-  folderGroups,
-  onReorderFolders,
+  viewModel,
   onClose,
-  onTabChange,
   onSelectRecipe,
   servingsModalOpen,
   pendingRecipeSelection,
@@ -28,39 +20,6 @@ export default function RecipePickerModal({
   const theme = useTheme();
   // Phones get a full-screen picker so the recipe grid has room instead of a cramped card.
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
-  const [activeSection, setActiveSection] = useState<string>('myRecipes');
-  const [folderSearch, setFolderSearch] = useState('');
-  const [recipeSearch, setRecipeSearch] = useState('');
-  const [folderSort, setFolderSort] = useState<FolderSortOption>('custom');
-
-  useEffect(() => {
-    if (!open) {
-      setFolderSearch('');
-      setRecipeSearch('');
-      return;
-    }
-
-    if (pickerTab === 'folders') {
-      const firstFolder = folderGroups[0];
-      setActiveSection(firstFolder ? `folder:${firstFolder.id || firstFolder.name}` : 'myRecipes');
-      return;
-    }
-
-    setActiveSection(pickerTab);
-  }, [open, pickerTab, folderGroups]);
-
-  const handleSectionChange = (section: string) => {
-    setActiveSection(section);
-
-    if (section === 'myRecipes' || section === 'favorites' || section === 'wantToTry') {
-      onTabChange(section);
-      return;
-    }
-
-    if (section.startsWith('folder:')) {
-      onTabChange('folders');
-    }
-  };
 
   return (
     <Dialog
@@ -75,24 +34,9 @@ export default function RecipePickerModal({
     >
       <DialogTitle className={styles.mainDialogTitle}>Select recipe for {activeMealType || 'meal'}</DialogTitle>
       <DialogContent dividers className={styles.mainDialogContent}>
-        <SavedRecipesPickerSection
-          loading={loading}
-          activeSection={activeSection}
-          folderSearch={folderSearch}
-          recipeSearch={recipeSearch}
-          folderSort={folderSort}
-          myRecipeOptions={myRecipeOptions}
-          favoriteOptions={favoriteOptions}
-          wantToTryOptions={wantToTryOptions}
-          folderGroups={folderGroups}
-          onActiveSectionChange={handleSectionChange}
-          onFolderSearchChange={setFolderSearch}
-          onRecipeSearchChange={setRecipeSearch}
-          onFolderSortChange={setFolderSort}
-          onReorderFolders={onReorderFolders}
-          onSelectRecipe={onSelectRecipe}
-          compact
-        />
+        {/* Search-only, no subfolders, no folder CRUD or reorder — cards select instead of navigate. */}
+        <RecipeBrowserHeader viewModel={viewModel} />
+        <RecipeBrowserSection viewModel={viewModel} onSelectRecipe={onSelectRecipe} />
       </DialogContent>
       <DialogActions className={styles.mainDialogActions}>
         <Button onClick={onClose} variant="outlined" className={styles.closeActionBtn}>Close</Button>

@@ -1,3 +1,5 @@
+import type { RecipeBrowserSelection, RecipeBrowserViewModel } from '../../components/recipeBrowser/types';
+
 export interface Meal {
   id: string;
   title: string;
@@ -12,28 +14,11 @@ export interface Day {
   meals: Meal[];
 }
 
-export interface PickerRecipeOption {
-  id: string;
-  title: string;
-  image: string;
-  isMyRecipe?: boolean;
-  ingredients?: string[];
-}
-
-export interface FolderPickerGroup {
-  id: string;
-  name: string;
-  recipes: PickerRecipeOption[];
-  order?: number;
-}
-
 export interface ActiveMealCell {
   dateKey: string;
   dayIndex: number;
   mealType: string;
 }
-
-export type PickerTab = 'myRecipes' | 'favorites' | 'wantToTry' | 'folders';
 
 export interface CalendarNavProps {
   weekRangeLabel: string;
@@ -54,19 +39,12 @@ export interface MealCalendarGridProps {
 
 export interface RecipePickerModalProps {
   open: boolean;
-  loading: boolean;
   activeMealType?: string;
-  pickerTab: PickerTab;
-  myRecipeOptions: PickerRecipeOption[];
-  favoriteOptions: PickerRecipeOption[];
-  wantToTryOptions: PickerRecipeOption[];
-  folderGroups: FolderPickerGroup[];
-  onReorderFolders: (nextOrder: FolderPickerGroup[]) => Promise<void>;
+  viewModel: RecipeBrowserViewModel;
   onClose: () => void;
-  onTabChange: (tab: PickerTab) => void;
-  onSelectRecipe: (recipe: PickerRecipeOption) => void | Promise<void>;
+  onSelectRecipe: (recipe: RecipeBrowserSelection) => void | Promise<void>;
   servingsModalOpen: boolean;
-  pendingRecipeSelection: PickerRecipeOption | null;
+  pendingRecipeSelection: RecipeBrowserSelection | null;
   pendingServings: number;
   onPendingServingsChange: (servings: number) => void;
   onConfirmSelection: () => void | Promise<void>;
