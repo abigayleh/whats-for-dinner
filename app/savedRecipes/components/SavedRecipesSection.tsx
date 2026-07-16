@@ -92,6 +92,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                       href={recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`}
                       isMyRecipe={Boolean(recipe.isMyRecipe)}
                       showRating
+                      ratingEditable
                       ratingRecipeId={recipeId}
                       userRating={cardRating(recipeId, recipe.isMyRecipe, recipe.spoonacularScore)}
                       cookTime={recipe.readyInMinutes}
@@ -123,6 +124,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                     href={recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`}
                     isMyRecipe={Boolean(recipe.isMyRecipe)}
                     showRating
+                    ratingEditable
                     userRating={cardRating(recipe.id, recipe.isMyRecipe, recipe.spoonacularScore)}
                     cookTime={recipe.readyInMinutes}
                     onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
@@ -149,6 +151,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                   href={recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`}
                   isMyRecipe={Boolean(recipe.isMyRecipe)}
                   showRating
+                  ratingEditable
                   userRating={cardRating(recipe.id, recipe.isMyRecipe, recipe.spoonacularScore)}
                   cookTime={recipe.readyInMinutes}
                   onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
@@ -174,6 +177,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                   href={`/myRecipe/${recipe.recipeId || recipe.id}`}
                   isMyRecipe={true}
                   showRating
+                  ratingEditable
                   ratingRecipeId={String(recipe.recipeId || recipe.id)}
                   userRating={cardRating(recipe.recipeId || recipe.id || '', true)}
                   cookTime={recipe.cookTime ?? 0}
@@ -200,6 +204,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                   href={recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`}
                   isMyRecipe={Boolean(recipe.isMyRecipe)}
                   showRating
+                  ratingEditable
                   userRating={cardRating(recipe.id, recipe.isMyRecipe, recipe.spoonacularScore)}
                   cookTime={recipe.readyInMinutes}
                   onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
@@ -225,6 +230,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                   href={recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`}
                   isMyRecipe={Boolean(recipe.isMyRecipe)}
                   showRating
+                  ratingEditable
                   userRating={cardRating(recipe.id, recipe.isMyRecipe, recipe.spoonacularScore)}
                   cookTime={recipe.readyInMinutes}
                   onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
@@ -255,6 +261,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
                     href={recipe.isMyRecipe ? `/myRecipe/${recipe.recipeId}` : `/recipe/${recipe.recipeId}`}
                     isMyRecipe={recipe.isMyRecipe}
                     showRating
+                    ratingEditable
                     ratingRecipeId={recipe.recipeId}
                     userRating={cardRating(recipe.recipeId, recipe.isMyRecipe, recipe.spoonacularScore)}
                     cookTime={recipe.readyInMinutes}

@@ -20,6 +20,7 @@ export interface RecipeCardProps<T extends RecipeCardData> {
   showRating?: boolean;
   ratingRecipeId?: string;
   userRating?: number;
+  ratingEditable?: boolean;
   cookTime?: number;
   isMyRecipe?: boolean;
   onFavoriteChange?: (recipeId: string, isFavorite: boolean) => void;
@@ -50,6 +51,7 @@ export default function RecipeCard<T extends RecipeCardData>({
   showRating = false,
   ratingRecipeId,
   userRating,
+  ratingEditable = false,
   cookTime = 0,
   isMyRecipe = false,
   onFavoriteChange,
@@ -95,6 +97,7 @@ export default function RecipeCard<T extends RecipeCardData>({
       <RecipeRating
         recipeId={ratingRecipeId || String(recipe.id)}
         userRating={userRating}
+        ratingEditable={ratingEditable}
         cookTime={cookTime}
         isMyRecipe={isMyRecipe}
         onFavoriteChange={onFavoriteChange}

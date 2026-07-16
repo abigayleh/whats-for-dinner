@@ -2,6 +2,7 @@
 
 import { Rating } from '@mui/material';
 import { Timer } from '@mui/icons-material';
+import EditableCardRating from './EditableCardRating';
 import RecipeSaveActions from './RecipeSaveActions';
 import type { RecipeRatingProps } from './types';
 import styles from './styles.module.scss';
@@ -11,6 +12,7 @@ export default function RecipeRating({
   userRating,
   cookTime = 0,
   isMyRecipe = false,
+  ratingEditable = false,
   onFavoriteChange,
   onWantToTryChange,
   actions,
@@ -20,7 +22,11 @@ export default function RecipeRating({
   return (
     <div className={styles.container}>
       <div className={styles.group}>
-        {rating !== null && <Rating value={rating} readOnly />}
+        {ratingEditable ? (
+          <EditableCardRating recipeId={recipeId} isMyRecipe={isMyRecipe} />
+        ) : (
+          rating !== null && <Rating value={rating} readOnly />
+        )}
         {cookTime > 0 && (
           <div className={styles.cookTime}>
             <Timer style={{ color: 'var(--muted-soft)' }} />
