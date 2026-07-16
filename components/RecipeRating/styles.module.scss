@@ -5,18 +5,20 @@
   width: 100%;
   padding: 0 6px;
   justify-content: space-between;
-  align-items: flex-end;
+  // Everything on the footer row shares a centre line — stars, clock, and the
+  // save-action icons are different heights, so bottom-aligning them read as the
+  // clock sitting low.
+  align-items: center;
   gap: 6px;
 }
 
 .group {
   display: flex;
   gap: 4px;
-  align-items: flex-end;
+  align-items: center;
 
   :global(.MuiIconButton-root) {
     padding: 5px;
-    align-self: flex-end;
   }
 
   :global(svg) {
@@ -27,7 +29,7 @@
 .cookTime {
   display: flex;
   gap: 4px;
-  align-items: flex-end;
+  align-items: center;
   white-space: nowrap;
 
   :global(svg) {
@@ -35,8 +37,6 @@
   }
 
   span {
-    margin-top: 0;
-    margin-bottom: 2px;
     font-size: 14px;
     line-height: 1;
     color: var(--muted);
@@ -189,6 +189,11 @@
   .cookTime {
     flex-shrink: 0;
     gap: 2px;
+  }
+
+  // Base is 20px, which dwarfs the shrunk stars and 11px label on a phone.
+  .cookTime :global(svg) {
+    font-size: 16px;
   }
 
   .cookTime span {
