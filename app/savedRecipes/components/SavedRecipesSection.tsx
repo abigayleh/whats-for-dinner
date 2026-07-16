@@ -22,6 +22,7 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
     wantToTry,
     selectedFilterKeys,
     combinedFilterResults,
+    allSavedResults,
     removingFolderRecipeKey,
     recipeSearch,
     reorderMyRecipesList,
@@ -131,6 +132,31 @@ export default function SavedRecipesSection({ viewModel }: SavedRecipesSectionPr
               </div>
             )}
           </>
+        ) : singleSelectionKey === 'all' ? (
+          allSavedResults.length === 0 ? (
+            <div className={appStyles.emptyState}>You haven&apos;t saved any recipes yet.</div>
+          ) : (
+            <div className={appStyles.cardsGrid}>
+              {allSavedResults.map((recipe) => (
+                <RecipeCard
+                  key={`${recipe.id}-${recipe.isMyRecipe ? 'mine' : 'ext'}`}
+                  className={appStyles.cardEnter}
+                  recipe={{
+                    id: recipe.id,
+                    title: recipe.title,
+                    image: recipe.image,
+                  }}
+                  href={recipe.isMyRecipe ? `/myRecipe/${recipe.id}` : `/recipe/${recipe.id}`}
+                  isMyRecipe={Boolean(recipe.isMyRecipe)}
+                  showRating
+                  userRating={cardRating(recipe.id, recipe.isMyRecipe, recipe.spoonacularScore)}
+                  cookTime={recipe.readyInMinutes}
+                  onFavoriteChange={(id, val) => handleFavoriteToggled(id, val, recipe)}
+                  onWantToTryChange={(id, val) => handleWantToTryToggled(id, val, recipe)}
+                />
+              ))}
+            </div>
+          )
         ) : singleSelectionKey === 'myRecipes' ? (
           <>
             <SortableRecipeGrid

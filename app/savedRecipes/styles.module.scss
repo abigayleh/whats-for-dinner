@@ -374,3 +374,18 @@
     justify-content: flex-end;
   }
 }
+
+// Phones: the core tabs + Add Recipe collapse to icon-only to fit the row. Folder chips
+// keep their names (a folder icon alone can't tell them apart).
+@media (max-width: 640px) {
+  .tabLabel {
+    display: none;
+  }
+
+  // Square up the now icon-only pills. Scoped via :has(.tabLabel) so the Meal Planner
+  // picker's labelled tabs (same shared classes, no .tabLabel span) stay full-size.
+  .coreSectionButton:has(.tabLabel),
+  .addRecipeButton:has(.tabLabel) {
+    padding: 12px;
+  }
+}

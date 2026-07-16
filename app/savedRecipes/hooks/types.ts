@@ -32,6 +32,8 @@ export interface SavedRecipesHookState {
   removingFolderRecipeKey: string | null;
   selectedFilterKeys: Set<string>;
   combinedFilterResults: Recipe[];
+  // Deduped union of My Recipes + Favorites + Want to Try, for the "All Recipes" tab.
+  allSavedResults: Recipe[];
   folderSearch: string;
   recipeSearch: string;
   folderSort: FolderSortOption;

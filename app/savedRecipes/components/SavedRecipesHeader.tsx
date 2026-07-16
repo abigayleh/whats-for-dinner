@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Tooltip } from '@mui/material';
+import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import StarOutlineIcon from '@mui/icons-material/StarOutline';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
@@ -98,11 +99,19 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
       <nav className={styles.sectionSwitchRow} aria-label="Recipe sections">
         <button
           type="button"
+          className={`${styles.sectionSwitchButton} ${styles.coreSectionButton} ${selectedFilterKeys.has('all') ? styles.sectionSwitchButtonActive : ''}`}
+          onClick={() => viewModel.toggleFilterKey('all')}
+        >
+          <GridViewOutlinedIcon className={styles.tabIcon} fontSize="small" />
+          <span className={styles.tabLabel}>All Recipes</span>
+        </button>
+        <button
+          type="button"
           className={`${styles.sectionSwitchButton} ${styles.coreSectionButton} ${selectedFilterKeys.has('myRecipes') ? styles.sectionSwitchButtonActive : ''}`}
           onClick={() => viewModel.toggleFilterKey('myRecipes')}
         >
           <MenuBookOutlinedIcon className={styles.tabIcon} fontSize="small" />
-          My Recipes
+          <span className={styles.tabLabel}>My Recipes</span>
         </button>
         <button
           type="button"
@@ -110,7 +119,7 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
           onClick={() => viewModel.toggleFilterKey('favorites')}
         >
           <StarOutlineIcon className={styles.tabIcon} fontSize="small" />
-          Favorites
+          <span className={styles.tabLabel}>Favorites</span>
         </button>
         <button
           type="button"
@@ -118,12 +127,13 @@ export default function SavedRecipesHeader({ viewModel }: SavedRecipesHeaderProp
           onClick={() => viewModel.toggleFilterKey('wantToTry')}
         >
           <AccessTimeIcon className={styles.tabIcon} fontSize="small" />
-          Want to Try
+          <span className={styles.tabLabel}>Want to Try</span>
         </button>
 
         <div className={styles.tabRowActions}>
           <Link href={addRecipeHref} className={`${styles.sectionSwitchButton} ${styles.addRecipeButton}`}>
-            Add Recipe
+            <AddIcon className={styles.tabIcon} fontSize="small" />
+            <span className={styles.tabLabel}>Add Recipe</span>
           </Link>
         </div>
 

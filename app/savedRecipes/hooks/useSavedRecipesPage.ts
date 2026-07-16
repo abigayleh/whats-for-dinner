@@ -23,8 +23,14 @@ import { getSpoonacularIngredientNames } from '../../components/recipeFolders/sp
 
 const isFolderKey = (key: string) => key.startsWith('folder:');
 
+// "All Recipes" is a standalone view — the deduped union of every saved list. It can't
+// combine with a tab or folder, so a stored selection that pairs it with anything is invalid.
+const ALL_KEY = 'all';
+
 // A selection is at most one core tab plus at most one folder; later keys of a kind win.
+// 'all' overrides everything: if present, it's the only key.
 const normalizeFilterKeys = (keys: string[]) => {
+  if (keys.includes(ALL_KEY)) return new Set([ALL_KEY]);
   const core = keys.filter((key) => !isFolderKey(key)).slice(-1);
   const folder = keys.filter(isFolderKey).slice(-1);
   return new Set([...core, ...folder]);
@@ -134,6 +140,20 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     ? folders.filter((folder) => folder.parentId === folderPendingAction.id).length
     : 0;
 
+  // "All Recipes": the deduped union of My Recipes + Favorites + Want to Try, in that order.
+  // Rendered as a flat grid with no reorder, since no single list's order is authoritative.
+  const allSavedResults: Recipe[] = (() => {
+    const map = new Map<string, Recipe>();
+    const add = (recipe: Recipe) => {
+      const key = `${recipe.id}:${Boolean(recipe.isMyRecipe)}`;
+      if (!map.has(key)) map.set(key, recipe);
+    };
+    myRecipes.forEach((recipe) => add({ ...mapCustomRecipeToRecipe(recipe), isMyRecipe: true }));
+    savedRecipes.forEach(add);
+    wantToTry.forEach(add);
+    return Array.from(map.values());
+  })();
+
   // Two or more filters combine as an intersection (AND) — a recipe must belong to every
   // selected set. Reordering doesn't apply here since no single list's order is authoritative.
   const combinedFilterResults: Recipe[] = (() => {
@@ -227,7 +247,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
         // Ignore malformed cache and fall through to the default below.
       }
     }
-    setSelectedFilterKeys(new Set(['myRecipes']));
+    setSelectedFilterKeys(new Set([ALL_KEY]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid]);
 
@@ -236,8 +256,14 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
       const next = new Set(prev);
       if (next.has(key)) {
         next.delete(key);
+      } else if (key === ALL_KEY) {
+        // All Recipes is standalone — selecting it clears every other tab/folder.
+        next.clear();
+        next.add(key);
       } else {
-        // At most one core tab and one folder — a new selection replaces the other of its kind.
+        // Any other selection leaves the All view, and keeps at most one core tab and one
+        // folder — a new selection replaces the other of its kind.
+        next.delete(ALL_KEY);
         Array.from(next)
           .filter((existingKey) => isFolderKey(existingKey) === isFolderKey(key))
           .forEach((existingKey) => next.delete(existingKey));
@@ -936,6 +962,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     removingFolderRecipeKey,
     selectedFilterKeys,
     combinedFilterResults,
+    allSavedResults,
     folderSearch,
     recipeSearch,
     setRecipeSearch,

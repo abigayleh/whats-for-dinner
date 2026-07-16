@@ -4,7 +4,8 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -68,7 +69,8 @@ function SortableFolderTab({
     transition: transition ? `${transition}, background-color 0.2s ease, border-color 0.2s ease` : undefined,
     opacity: isDragging ? 0 : 1,
     cursor: reorderEnabled ? 'grab' : undefined,
-    touchAction: reorderEnabled ? 'none' : undefined,
+    // No touch-action: 'none' — the TouchSensor's hold delay decides drag vs. scroll,
+    // so a normal swipe still scrolls the tab row on touch.
   };
 
   return (
@@ -118,7 +120,11 @@ export default function FolderTabsRow({
   leading,
   className,
 }: FolderTabsRowProps) {
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    // Hold-to-drag on touch so swiping the tab row scrolls instead of grabbing a chip.
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
+  );
   const [activeKeyBeingDragged, setActiveKeyBeingDragged] = useState<string | null>(null);
 
   const handleDragStart = (event: DragStartEvent) => {

@@ -230,7 +230,7 @@ export default function MyGroceryListsPage() {
                       </span>
                     </button>
                     {isExpanded && (
-                      <>
+                      <div className={styles.listCardActions}>
                         <button
                           type="button"
                           className={styles.listCardAction}
@@ -254,7 +254,7 @@ export default function MyGroceryListsPage() {
                           <AutoAwesomeIcon fontSize="small" />
                           {sortingListId === list.id ? 'Sorting...' : 'Auto sort'}
                         </button>
-                      </>
+                      </div>
                     )}
                     <button
                       type="button"

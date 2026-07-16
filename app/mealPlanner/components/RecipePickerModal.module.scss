@@ -94,6 +94,13 @@
   overflow: hidden;
 }
 
+// The dialog goes full-screen on phones (MUI's `sm` breakpoint), so square off the corners.
+@media (max-width: 600px) {
+  .mainDialogPaper {
+    border-radius: 0 !important;
+  }
+}
+
 .mainDialogTitle {
   color: #ffffff;
   font-weight: 800;

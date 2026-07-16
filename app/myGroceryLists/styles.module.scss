@@ -147,6 +147,13 @@
   gap: 10px;
 }
 
+// Transparent wrapper on desktop (the buttons sit inline in the header as before); on mobile
+// it becomes a full-width row so Quick add + Auto sort drop below the list name — see the
+// media query at the bottom of this file.
+.listCardActions {
+  display: contents;
+}
+
 // Shared by Quick add and Auto sort.
 .listCardAction {
   display: inline-flex;
@@ -342,8 +349,8 @@ $category-colors: (
   justify-content: center;
 }
 
+// Box chrome + width come from AppModal; this only lays out the content.
 .quickAddModal {
-  @include modal.shell(min(560px, calc(100% - 24px)));
   display: flex;
   flex-direction: column;
   // The row list scrolls, not the card, so the actions stay reachable.
@@ -456,4 +463,88 @@ $category-colors: (
   @include btn.primary-pill;
   padding: 10px 22px;
   font-size: 15px;
+}
+
+@media (max-width: 640px) {
+  // Quick add + Auto sort drop onto their own row below the list name. Delete stays on the
+  // title row: it's a flex item at the default order, so it lands on line 1 while the
+  // actions wrapper (order 3, full width) wraps beneath.
+  .listCardActions {
+    display: flex;
+    flex-basis: 100%;
+    order: 3;
+    gap: 8px;
+  }
+
+  // Grocery item rows stack: tag on top beside the drag/checkbox, name on its own line,
+  // send-to-top + delete grouped at the bottom right.
+  .itemRow,
+  .itemRowLabeled {
+    grid-template-columns: auto auto 1fr auto;
+    grid-template-areas:
+      "drag check tag  tag"
+      "name name  name name"
+      ".    .     top  del";
+    align-items: center;
+    row-gap: 6px;
+  }
+
+  .dragHandle {
+    grid-area: drag;
+    margin-top: 0;
+  }
+
+  .itemCheckbox {
+    grid-area: check;
+  }
+
+  .itemInput {
+    grid-area: name;
+    padding-top: 0;
+  }
+
+  .itemCategory {
+    grid-area: tag;
+    margin-top: 0;
+    justify-self: start;
+  }
+
+  .itemSendToTopButton {
+    grid-area: top;
+    margin-top: 0;
+    justify-self: end;
+  }
+
+  .itemDeleteButton {
+    grid-area: del;
+    margin-top: 0;
+  }
+
+  // Quick add modal rows: the category dropdown (and delete) drop below the name so each
+  // control has room on a phone.
+  .quickAddRow {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "check name delete"
+      "cat   cat  cat";
+    align-items: center;
+    row-gap: 8px;
+  }
+
+  .quickAddCheckboxHit {
+    grid-area: check;
+  }
+
+  .quickAddInput {
+    grid-area: name;
+  }
+
+  .quickAddDeleteButton {
+    grid-area: delete;
+  }
+
+  .quickAddCategoryDropdown {
+    grid-area: cat;
+    width: 100%;
+  }
 }

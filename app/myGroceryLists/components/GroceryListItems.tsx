@@ -273,6 +273,7 @@ export default function GroceryListItems({
               </span>
 
               <Checkbox
+                className={styles.itemCheckbox}
                 checked={Boolean(item.checked)}
                 onChange={() => handleToggleItem(index)}
                 disabled={saving}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField } from '@mui/material';
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, useMediaQuery, useTheme } from '@mui/material';
 import SavedRecipesPickerSection from '../../components/SavedRecipesPickerSection';
 import type { RecipePickerModalProps } from './types';
 import type { FolderSortOption } from '../../components/recipeFolders/types';
@@ -25,6 +25,9 @@ export default function RecipePickerModal({
   onConfirmSelection,
   onCancelSelection,
 }: RecipePickerModalProps) {
+  const theme = useTheme();
+  // Phones get a full-screen picker so the recipe grid has room instead of a cramped card.
+  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const [activeSection, setActiveSection] = useState<string>('myRecipes');
   const [folderSearch, setFolderSearch] = useState('');
   const [recipeSearch, setRecipeSearch] = useState('');
@@ -64,6 +67,7 @@ export default function RecipePickerModal({
       open={open}
       onClose={onClose}
       fullWidth
+      fullScreen={fullScreen}
       maxWidth="lg"
       PaperProps={{
         className: styles.mainDialogPaper,

@@ -4,7 +4,8 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -44,7 +45,8 @@ function SortableGridItem({
     transform: CSS.Transform.toString(transform),
     transition: transition || undefined,
     opacity: isDragging ? 0 : 1,
-    touchAction: enabled ? 'none' : undefined,
+    // No touch-action: 'none' — that would block page scroll on touch. The TouchSensor's
+    // hold delay decides drag vs. scroll, and prevents default itself once a drag begins.
     cursor: enabled ? 'grab' : undefined,
   };
 
@@ -69,7 +71,12 @@ export default function SortableRecipeGrid<T>({
   onReorder,
   reorderEnabled = false,
 }: SortableRecipeGridProps<T>) {
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    // Hold-to-drag on touch: a normal swipe scrolls the page; a ~250ms press-and-hold
+    // (without moving past the tolerance) starts a drag instead of hijacking the scroll.
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
+  );
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const { merged, exitingKeys } = useExitingItems(items, getKey);
   // FLIP would fight dnd-kit for the transform mid-drag.
