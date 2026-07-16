@@ -1,7 +1,14 @@
 "use client";
 
+import Dropdown from '../../../components/Dropdown/Dropdown';
 import type { FolderSortOption } from './types';
 import styles from '../../savedRecipes/styles.module.scss';
+
+const FOLDER_SORT_OPTIONS = [
+  { value: 'custom', label: 'Sort: My Order' },
+  { value: 'a-z', label: 'Sort: A-Z' },
+  { value: 'mostRecipes', label: 'Sort: Most Recipes' },
+];
 
 interface FolderSearchControlsProps {
   folderSearch: string;
@@ -43,15 +50,13 @@ export default function FolderSearchControls({
         placeholder="Search by recipe or ingredient..."
       />
       {showFolderControls && (
-        <select
+        <Dropdown
           value={folderSort}
-          onChange={(event) => onFolderSortChange(event.target.value as FolderSortOption)}
-          className={styles.folderSortSelect}
-        >
-          <option value="custom">Sort: My Order</option>
-          <option value="a-z">Sort: A-Z</option>
-          <option value="mostRecipes">Sort: Most Recipes</option>
-        </select>
+          onChange={(value) => onFolderSortChange(value as FolderSortOption)}
+          options={FOLDER_SORT_OPTIONS}
+          ariaLabel="Sort folders"
+          className={styles.folderSortDropdown}
+        />
       )}
     </div>
   );

@@ -421,21 +421,10 @@ $category-colors: (
   }
 }
 
-.quickAddCategory {
-  max-width: 9rem;
-  border: 1.5px solid var(--line-input);
-  border-radius: 8px;
-  background: var(--surface-alt);
-  color: var(--text);
-  font-family: inherit;
-  font-size: 0.78rem;
-  padding: 5px 6px;
-  cursor: pointer;
-
-  &:focus {
-    outline: none;
-    border-color: var(--brand);
-  }
+// Fixed width so the tag control lines up across rows (the Dropdown supplies
+// its own border/focus styling).
+.quickAddCategoryDropdown {
+  width: 9rem;
 }
 
 // Same tinted icon button as the list rows', minus their alignment offset.

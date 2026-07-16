@@ -1,6 +1,7 @@
 "use client";
 
 import { Modal } from '@mui/material';
+import Dropdown from '../../../components/Dropdown/Dropdown';
 import { useAutoGrowTextareas } from '../../hooks/useAutoGrowTextareas';
 import { type MergeableIngredient } from '../../utils/groceryItemMerge';
 import { NEW_LIST_OPTION, useAddToGroceryList } from './useAddToGroceryList';
@@ -52,26 +53,18 @@ export default function AddToGroceryListModal({
 
         <div className={styles.body}>
           <div className={styles.field}>
-            <label className={styles.fieldLabel} htmlFor="grocery-list-select">Grocery list</label>
-            <select
-              id="grocery-list-select"
-              className={styles.select}
+            <span className={styles.fieldLabel}>Grocery list</span>
+            <Dropdown
               value={selectedListId}
-              onChange={(event) => setSelectedListId(event.target.value)}
+              onChange={setSelectedListId}
               disabled={isSaving || isLoadingLists}
-            >
-              {/* Nothing is selected until the lists load, and a select with no matching
-                  option would otherwise show its first entry as though it were chosen. */}
-              {!selectedListId && (
-                <option value="" disabled>
-                  {isLoadingLists ? 'Loading your lists...' : 'Select a list'}
-                </option>
-              )}
-              {lists.map((list) => (
-                <option key={list.id} value={list.id}>{list.name}</option>
-              ))}
-              <option value={NEW_LIST_OPTION}>+ New list...</option>
-            </select>
+              ariaLabel="Grocery list"
+              placeholder={isLoadingLists ? 'Loading your lists...' : 'Select a list'}
+              options={[
+                ...lists.map((list) => ({ value: list.id, label: list.name })),
+                { value: NEW_LIST_OPTION, label: '+ New list...' },
+              ]}
+            />
 
             {selectedListId === NEW_LIST_OPTION && (
               <input

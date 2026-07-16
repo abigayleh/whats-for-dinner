@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IconButton, Modal, Tooltip } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import Dropdown from '../../components/Dropdown/Dropdown';
 import { useAuth } from '../AuthContext';
 import styles from '../auth/styles.module.scss';
 import { authedFetch } from '../utils/authedFetch';
@@ -522,23 +523,17 @@ export default function MyFamilyPage() {
             <form onSubmit={handleReminderSubmit}>
               <div className={styles.field}>
                 <label htmlFor="reminderFamilyMember">Family Member</label>
-                <select
+                <Dropdown
                   id="reminderFamilyMember"
                   value={selectedFamilyMemberId}
-                  onChange={(event) => setSelectedFamilyMemberId(event.target.value)}
-                  required
-                >
-                  <option value="">Select family member</option>
-                  {reminderCandidates.map((member) => {
-                    const memberId = member.userId || member.id || '';
-                    const memberLabel = member.name || member.email || 'Family member';
-                    return (
-                      <option key={memberId} value={memberId}>
-                        {memberLabel}
-                      </option>
-                    );
-                  })}
-                </select>
+                  onChange={setSelectedFamilyMemberId}
+                  ariaLabel="Family member"
+                  placeholder="Select family member"
+                  options={reminderCandidates.map((member) => ({
+                    value: member.userId || member.id || '',
+                    label: member.name || member.email || 'Family member',
+                  }))}
+                />
               </div>
 
               <div className={styles.field}>
@@ -616,18 +611,15 @@ export default function MyFamilyPage() {
               ) : (
                 <div className={styles.field}>
                   <label htmlFor="groceryListSelect">Grocery List</label>
-                  <select
+                  <Dropdown
                     id="groceryListSelect"
                     value={selectedGroceryListId}
-                    onChange={(event) => setSelectedGroceryListId(event.target.value)}
-                    required
+                    onChange={setSelectedGroceryListId}
                     disabled={loadingGroceryLists}
-                  >
-                    <option value="">{loadingGroceryLists ? 'Loading lists...' : 'Select grocery list'}</option>
-                    {groceryLists.map((list) => (
-                      <option key={list.id} value={list.id}>{list.name}</option>
-                    ))}
-                  </select>
+                    ariaLabel="Grocery list"
+                    placeholder={loadingGroceryLists ? 'Loading lists...' : 'Select grocery list'}
+                    options={groceryLists.map((list) => ({ value: list.id, label: list.name }))}
+                  />
                 </div>
               )}
 

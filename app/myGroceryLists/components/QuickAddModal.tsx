@@ -4,10 +4,16 @@ import { useEffect, useRef, useState } from 'react';
 import { IconButton, Modal } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 
+import Dropdown from '../../../components/Dropdown/Dropdown';
 import { useAutoGrowTextareas } from '../../hooks/useAutoGrowTextareas';
 import { useQuickAddItems, type QuickAddItem } from '../../hooks/useQuickAddItems';
 import { GROCERY_CATEGORIES } from '../../utils/groceryCategories';
 import styles from '../styles.module.scss';
+
+const CATEGORY_OPTIONS = [
+  { value: '', label: 'No tag' },
+  ...GROCERY_CATEGORIES.map((category) => ({ value: category, label: category })),
+];
 
 interface QuickAddModalProps {
   listName: string;
@@ -154,19 +160,14 @@ export default function QuickAddModal({ listName, onClose, onAdd }: QuickAddModa
                   onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
                 />
 
-                <select
-                  className={styles.quickAddCategory}
+                <Dropdown
                   value={row.category ?? ''}
-                  aria-label={`Tag for ${row.name || 'item'}`}
-                  onChange={(event) => handleCategoryChange(row.id, event.target.value)}
-                >
-                  <option value="">No tag</option>
-                  {GROCERY_CATEGORIES.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => handleCategoryChange(row.id, value)}
+                  options={CATEGORY_OPTIONS}
+                  ariaLabel={`Tag for ${row.name || 'item'}`}
+                  className={styles.quickAddCategoryDropdown}
+                  compact
+                />
 
                 {/* preventDefault on mousedown keeps focus in the field: a blur would
                     fire a save that could re-render this button out from under the click. */}

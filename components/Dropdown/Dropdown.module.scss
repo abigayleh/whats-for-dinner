@@ -1,0 +1,111 @@
+// No width of its own: a block/flex-column field fills it automatically, while
+// a toolbar or grid cell sizes it via the consumer's className.
+.root {
+  position: relative;
+}
+
+// Matches the app's form-field convention (r12, 1.5px --line-input, cream fill),
+// with a chevron and room for it on the right.
+.trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line-input);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  text-align: left;
+  padding: 11px 12px;
+  cursor: pointer;
+  transition: border-color 0.18s ease;
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--brand);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.triggerCompact {
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+
+.triggerValue {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.triggerPlaceholder {
+  color: var(--muted);
+}
+
+.caret {
+  flex: 0 0 auto;
+  color: var(--muted);
+  transition: transform 0.18s ease;
+}
+
+.caretOpen {
+  transform: rotate(180deg);
+}
+
+// Portaled to <body> and positioned from the trigger rect (top/left/min-width
+// are set inline). z-index clears MUI's Modal (1300). Grows to fit long option
+// text past a narrow trigger, capped so it can't run off a phone.
+.menu {
+  position: fixed;
+  z-index: 1500;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  width: max-content;
+  max-width: min(320px, 90vw);
+  max-height: 260px;
+  overflow-y: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line-input);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  text-align: left;
+  white-space: nowrap;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+}
+
+// Hover and keyboard focus share one highlight so the two never fight.
+.optionActive:not(:disabled) {
+  background: var(--mint-bg);
+}
+
+.optionSelected {
+  font-weight: 700;
+  color: var(--brand-strong);
+}

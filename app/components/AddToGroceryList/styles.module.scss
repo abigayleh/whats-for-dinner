@@ -72,7 +72,6 @@
 }
 
 .input,
-.select,
 .ingredientInput {
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -88,24 +87,11 @@
   }
 }
 
-.input,
-.select {
+// Sits below the list Dropdown, only when "+ New list..." is picked.
+.input {
   width: 100%;
   padding: 9px 10px;
-}
-
-// Sits below the select, only when "+ New list..." is picked.
-.input {
   margin-top: 8px;
-}
-
-.select {
-  cursor: pointer;
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-  }
 }
 
 .servingsRow {
