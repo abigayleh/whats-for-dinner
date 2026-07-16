@@ -34,8 +34,9 @@ export default function RecipePickerModal({
     >
       <DialogTitle className={styles.mainDialogTitle}>Select recipe for {activeMealType || 'meal'}</DialogTitle>
       <DialogContent dividers className={styles.mainDialogContent}>
-        {/* Search-only, no subfolders, no folder CRUD or reorder — cards select instead of navigate. */}
-        <RecipeBrowserHeader viewModel={viewModel} />
+        {/* Search-only, no folder CRUD or reorder — but subfolders nest like Saved Recipes,
+            and cards select instead of navigate. */}
+        <RecipeBrowserHeader viewModel={viewModel} showSubfolders />
         <RecipeBrowserSection viewModel={viewModel} onSelectRecipe={onSelectRecipe} />
       </DialogContent>
       <DialogActions className={styles.mainDialogActions}>

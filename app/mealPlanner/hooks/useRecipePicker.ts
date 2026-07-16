@@ -330,9 +330,7 @@ export function useRecipePicker({
               recipes: folderRecipeRefs,
               resolvedRecipes,
               order: folder.order,
-              // Flat in the picker: every folder (including subfolders) shows in the one tab
-              // row, with no nested subfolder row — dropping parentId keeps them all top-level.
-              parentId: undefined,
+              parentId: folder.parentId,
             };
           });
 

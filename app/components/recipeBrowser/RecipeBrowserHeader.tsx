@@ -185,25 +185,28 @@ export default function RecipeBrowserHeader({
             expandedKey={isSubfolderActive ? activeFolderKey : null}
             renderActions={showFolderCrud ? actionsForGroup(activeSubfolders) : undefined}
             leading={
-              <>
-                {/* Reserves the width of the row above's add button so these chips line up
-                    under the parent's chips. */}
-                <span className={`${styles.addFolderButton} ${styles.addFolderSpacer}`} aria-hidden="true" />
-                {/* Without an id there's no parent to nest under, and the create would
-                    silently make a top-level folder instead. */}
-                {showFolderCrud && activeTopFolder.id ? (
-                  <Tooltip title={`Add a subfolder to ${activeTopFolder.name}`} arrow>
-                    <button
-                      type="button"
-                      className={styles.addFolderButton}
-                      onClick={() => viewModel.openCreateFolderModal?.(activeTopFolder.id)}
-                      aria-label={`Add a subfolder to ${activeTopFolder.name}`}
-                    >
-                      <AddIcon fontSize="small" />
-                    </button>
-                  </Tooltip>
-                ) : null}
-              </>
+              // Only when folder CRUD is on: the spacer reserves the width of the main row's
+              // create-folder button so subfolder chips line up under the parent's chips. With
+              // CRUD off (picker), the main row has no such button, so no spacer is needed.
+              showFolderCrud ? (
+                <>
+                  <span className={`${styles.addFolderButton} ${styles.addFolderSpacer}`} aria-hidden="true" />
+                  {/* Without an id there's no parent to nest under, and the create would
+                      silently make a top-level folder instead. */}
+                  {activeTopFolder.id ? (
+                    <Tooltip title={`Add a subfolder to ${activeTopFolder.name}`} arrow>
+                      <button
+                        type="button"
+                        className={styles.addFolderButton}
+                        onClick={() => viewModel.openCreateFolderModal?.(activeTopFolder.id)}
+                        aria-label={`Add a subfolder to ${activeTopFolder.name}`}
+                      >
+                        <AddIcon fontSize="small" />
+                      </button>
+                    </Tooltip>
+                  ) : null}
+                </>
+              ) : undefined
             }
           />
         )}
