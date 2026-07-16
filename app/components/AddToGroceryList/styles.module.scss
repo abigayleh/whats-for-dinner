@@ -20,20 +20,12 @@
   white-space: nowrap;
 }
 
+// Box chrome + width come from the shared AppModal; this only lays out the
+// content (the body scrolls, header/footer stay put).
 .modal {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
-  width: min(440px, calc(100% - 24px));
   max-height: calc(100vh - 48px);
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--surface-alt);
-  box-shadow: 0 24px 42px rgba(31, 36, 33, 0.2);
-  outline: none;
 }
 
 .header {

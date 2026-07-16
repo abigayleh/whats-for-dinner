@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import { IconButton, Modal } from '@mui/material';
+import { IconButton } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 
 import Dropdown from '../../../components/Dropdown/Dropdown';
+import AppModal from '../../../components/Modal/Modal';
 import { useAutoGrowTextareas } from '../../hooks/useAutoGrowTextareas';
 import { useQuickAddItems, type QuickAddItem } from '../../hooks/useQuickAddItems';
 import { GROCERY_CATEGORIES } from '../../utils/groceryCategories';
@@ -115,21 +116,20 @@ export default function QuickAddModal({ listName, onClose, onAdd }: QuickAddModa
     onAdd(selectedRows.map(({ name, category }) => ({ name: name.trim(), category })));
 
   return (
-    <Modal open onClose={onClose}>
-      <div className={styles.quickAddModal}>
-        <h3 className={styles.quickAddTitle}>Quick add</h3>
-        <p className={styles.quickAddSubtitle}>
-          The things you buy regularly. Pick what you need and add them to {listName}.
-        </p>
+    <AppModal open onClose={onClose} width="min(560px, calc(100% - 24px))" className={styles.quickAddModal}>
+      <h3 className={styles.quickAddTitle}>Quick add</h3>
+      <p className={styles.quickAddSubtitle}>
+        The things you buy regularly. Pick what you need and add them to {listName}.
+      </p>
 
-        {(error || isError) && (
-          <p className={styles.errorText}>{error || 'Could not load your quick add list.'}</p>
-        )}
+      {(error || isError) && (
+        <p className={styles.errorText}>{error || 'Could not load your quick add list.'}</p>
+      )}
 
-        {isLoading ? (
-          <p className={styles.statusText}>Loading...</p>
-        ) : (
-          <div className={styles.quickAddList}>
+      {isLoading ? (
+        <p className={styles.statusText}>Loading...</p>
+      ) : (
+        <div className={styles.quickAddList}>
             {rows.map((row) => (
               <div key={row.id} className={styles.quickAddRow}>
                 {/* The label wraps only the checkbox, never the text: wrapping both
@@ -202,7 +202,6 @@ export default function QuickAddModal({ listName, onClose, onAdd }: QuickAddModa
             Add to grocery list
           </button>
         </div>
-      </div>
-    </Modal>
+    </AppModal>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { Modal } from '@mui/material';
 import Dropdown from '../../../components/Dropdown/Dropdown';
+import AppModal from '../../../components/Modal/Modal';
 import { useAutoGrowTextareas } from '../../hooks/useAutoGrowTextareas';
 import { type MergeableIngredient } from '../../utils/groceryItemMerge';
 import { NEW_LIST_OPTION, useAddToGroceryList } from './useAddToGroceryList';
@@ -44,9 +44,8 @@ export default function AddToGroceryListModal({
   const { register: registerLine } = useAutoGrowTextareas<number>();
 
   return (
-    <Modal open={open} onClose={isSaving ? undefined : onClose}>
-      <div className={styles.modal}>
-        <div className={styles.header}>
+    <AppModal open={open} onClose={onClose} busy={isSaving} width="min(440px, calc(100% - 24px))" className={styles.modal}>
+      <div className={styles.header}>
           <h3 className={styles.title}>Add to Grocery List</h3>
           <p className={styles.subtitle}>Pick a list, set servings, and choose what to add.</p>
         </div>
@@ -155,7 +154,6 @@ export default function AddToGroceryListModal({
             </button>
           </div>
         </div>
-      </div>
-    </Modal>
+    </AppModal>
   );
 }

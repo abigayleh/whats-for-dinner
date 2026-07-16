@@ -1,0 +1,14 @@
+@use '../../app/styles/modal' as modal;
+
+// The one modal card. Width/padding come from inline style (props); omitting
+// width leaves the mixin's null so the box sizes to its content.
+.shell {
+  @include modal.shell;
+  outline: none;
+}
+
+// Delete/destructive tint — overrides the shell's surface + line.
+.danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-line);
+}

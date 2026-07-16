@@ -1,5 +1,6 @@
 import React from 'react';
 import Image from 'next/image';
+import AppModal from '../../../components/Modal/Modal';
 import styles from '../styles.module.scss';
 import type { MealPlanRecord, MealTypeLabel, UseMealPlanGeneratorResult } from '../types';
 
@@ -17,12 +18,15 @@ type MealPlanGenerateModalProps = {
 };
 
 export default function MealPlanGenerateModal({ generator }: MealPlanGenerateModalProps) {
-  if (!generator.isGenerateModalOpen) return null;
-
   return (
-    <div className={styles.modalOverlay} role="presentation" onClick={generator.closeGenerateModal}>
-      <div className={styles.modalCard} role="dialog" aria-modal="true" onClick={(event) => event.stopPropagation()}>
-        <p className={styles.modalSubtitle}>Pick a date range and we will combine overlapping ingredients.</p>
+    <AppModal
+      open={generator.isGenerateModalOpen}
+      onClose={generator.closeGenerateModal}
+      width="min(980px, calc(100% - 24px))"
+      padding="18px"
+      className={styles.modalCard}
+    >
+      <p className={styles.modalSubtitle}>Pick a date range and we will combine overlapping ingredients.</p>
 
         {generator.mealPlanError && <p className={styles.modalError}>{generator.mealPlanError}</p>}
 
@@ -179,7 +183,6 @@ export default function MealPlanGenerateModal({ generator }: MealPlanGenerateMod
             </div>
           </>
         )}
-      </div>
-    </div>
+    </AppModal>
   );
 }

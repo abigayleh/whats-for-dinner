@@ -1,6 +1,5 @@
 @use '../../styles/recipeDetail' as detail;
 @use '../../styles/buttons' as btn;
-@use '../../styles/modal' as modal;
 @use '../../styles/recipeRows' as rows;
 
 @include detail.recipe-detail-shell;
@@ -106,14 +105,8 @@
 }
 
 // ===== Delete modal =====
-
-.deleteModalContent {
-  @include modal.shell(
-    min(520px, calc(100% - 24px)),
-    $bg: var(--danger-bg),
-    $border-color: var(--danger-line)
-  );
-}
+// Box chrome comes from the shared AppModal (variant="danger"); these style
+// only the modal's content.
 
 .deleteModalTitle {
   font-family: var(--font-display);
@@ -182,11 +175,6 @@
   color: var(--brand);
   cursor: pointer;
   text-decoration: underline dotted;
-}
-
-.convertModalContent {
-  @include modal.shell(min(420px, calc(100% - 24px)));
-  outline: none;
 }
 
 .convertModalTitle {

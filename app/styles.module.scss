@@ -1,5 +1,3 @@
-@use 'styles/modal' as modal;
-
 // ===== Global / Shared Styles =====
 
 .title {
@@ -154,8 +152,8 @@
   }
 }
 
+// Box chrome + width/padding come from AppModal; this only caps the height.
 .modalContent {
-  @include modal.shell(min(1180px, calc(100% - 24px)), $padding: 18px);
   max-height: 88vh;
   overflow: auto;
 }

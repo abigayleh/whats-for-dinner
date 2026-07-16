@@ -1,7 +1,6 @@
 @use 'sass:list';
 @use '../styles/buttons' as btn;
 @use '../styles/formCard' as card;
-@use '../styles/modal' as modal;
 
 .page {
   width: min(1720px, calc(100% - 24px));

@@ -217,25 +217,9 @@
   cursor: not-allowed;
 }
 
-.modalOverlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(8, 15, 23, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  z-index: 50;
-}
-
+// Box chrome + width/padding come from the shared AppModal; this only lays out
+// the content.
 .modalCard {
-  width: 100%;
-  max-width: 980px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: #fff;
-  box-shadow: 0 16px 32px rgba(17, 24, 39, 0.25);
-  padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;

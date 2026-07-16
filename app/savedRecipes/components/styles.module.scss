@@ -1,15 +1,11 @@
 @use '../../styles/buttons' as btn;
-@use '../../styles/modal' as modal;
 
-// SavedRecipes modal styles - Edit, Delete, and Folder modals
+// SavedRecipes modal styles - Edit, Delete, and Folder modals.
+// Box chrome comes from the shared AppModal; these style only the content.
 
 // ===== Shared recipes =====
 // Each visual concept is defined once and @extend-ed, so the Edit / Delete /
 // Folder modals can't drift apart the way they had.
-
-%modal-shell {
-  @include modal.shell;
-}
 
 // Sizing only — the colours come from the pills in _buttons.scss.
 %modal-button {
@@ -53,11 +49,6 @@
 
 // ===== Delete Modal =====
 
-.deleteModalContent {
-  @extend %modal-shell;
-  width: min(90vw, 420px);
-}
-
 .deleteModalTitle {
   @extend %modal-title;
   font-size: 20px;
@@ -88,12 +79,6 @@
 }
 
 // ===== Folder Modals =====
-
-.folderEditModalContent,
-.folderDeleteModalContent {
-  @extend %modal-shell;
-  width: min(90vw, 420px);
-}
 
 .folderModalTitle {
   @extend %modal-title;

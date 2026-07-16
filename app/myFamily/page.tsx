@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { IconButton, Modal, Tooltip } from '@mui/material';
+import { IconButton, Tooltip } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import Dropdown from '../../components/Dropdown/Dropdown';
 import { useAuth } from '../AuthContext';
+import AppModal from '../../components/Modal/Modal';
 import styles from '../auth/styles.module.scss';
 import { authedFetch } from '../utils/authedFetch';
 
@@ -488,13 +489,15 @@ export default function MyFamilyPage() {
           Send Reminder
         </button>
 
-        <Modal open={isInviteModalOpen} onClose={closeInviteModal}>
-          <div className={`${styles.modalCard} ${styles.modalCardNarrow}`}>
-            <div className={styles.modalHeader}>
-              <h2 className={styles.modalTitle}>Invite Family Member</h2>
-              <p className={styles.modalSubtitle}>Enter their email to add their existing account to your family.</p>
-            </div>
-            <form onSubmit={handleInviteSubmit}>
+        <AppModal
+          open={isInviteModalOpen}
+          onClose={closeInviteModal}
+          width="min(460px, calc(100% - 24px))"
+          className={styles.modalCard}
+        >
+          <h2 className={styles.modalTitle}>Invite Family Member</h2>
+          <p className={styles.modalSubtitle}>Enter their email to add their existing account to your family.</p>
+          <form onSubmit={handleInviteSubmit}>
               <div className={styles.field}>
                 <label htmlFor="inviteEmail">Email</label>
                 <input
@@ -510,17 +513,18 @@ export default function MyFamilyPage() {
                 {isInviting ? 'Adding...' : 'Add to Family'}
               </button>
             </form>
-          </div>
-        </Modal>
+        </AppModal>
 
-        <Modal open={isReminderModalOpen} onClose={closeReminderModal}>
-          <div className={`${styles.modalCard} ${styles.modalCardWide}`}>
-            <div className={styles.modalHeader}>
-              <h2 className={styles.modalTitle}>Send Reminder</h2>
-              <p className={styles.modalSubtitle}>Choose a family member and reminder type.</p>
-            </div>
+        <AppModal
+          open={isReminderModalOpen}
+          onClose={closeReminderModal}
+          width="min(820px, calc(100% - 24px))"
+          className={styles.modalCard}
+        >
+          <h2 className={styles.modalTitle}>Send Reminder</h2>
+          <p className={styles.modalSubtitle}>Choose a family member and reminder type.</p>
 
-            <form onSubmit={handleReminderSubmit}>
+          <form onSubmit={handleReminderSubmit}>
               <div className={styles.field}>
                 <label htmlFor="reminderFamilyMember">Family Member</label>
                 <Dropdown
@@ -645,8 +649,7 @@ export default function MyFamilyPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </Modal>
+        </AppModal>
       </div>
     </div>
   );
