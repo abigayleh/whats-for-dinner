@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { requireUser, unauthorized } from '../../lib/requireUser';
 import { BlockedUrlError, fetchPublicText } from '../../lib/safeUrl';
+import { parseServingsFromYield, resolveCookTimeMinutes } from '../../utils/parseRecipeMeta';
 
 export const runtime = 'nodejs';
 
@@ -28,6 +29,9 @@ type RecipeImportResult = {
   ingredients: ParsedIngredient[];
   ingredientSections: ImportedIngredientSection[];
   steps: ImportedStep[];
+  // Only the JSON-LD path can supply these reliably; other paths omit them.
+  cookTime?: number | null;
+  servings?: number | null;
 };
 
 const DEFAULT_UNIT = 'whole';
@@ -538,6 +542,8 @@ function parseRecipeFromJsonLd(html: string): RecipeImportResult | null {
       ingredients,
       ingredientSections: sections,
       steps,
+      cookTime: resolveCookTimeMinutes(recipeNode),
+      servings: parseServingsFromYield(recipeNode.recipeYield),
     };
   }
 

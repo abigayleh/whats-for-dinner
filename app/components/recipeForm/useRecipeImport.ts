@@ -9,6 +9,7 @@ import { authedFetch } from '../../utils/authedFetch';
 interface ImportedRecipe {
   title?: string;
   servings?: number;
+  cookTime?: number;
   imageUrl?: string;
   ingredients?: Array<{ name?: string; quantity?: number; unit?: string }>;
   ingredientSections?: Array<{ title: string; startIndex: number }>;
@@ -32,6 +33,10 @@ export function useRecipeImport(form: RecipeFormState, onImportedSourceUrl?: (ur
 
     if (Number.isFinite(payload.servings)) {
       form.setServings(Math.max(1, Math.floor(Number(payload.servings))));
+    }
+
+    if (Number.isFinite(payload.cookTime)) {
+      form.setCookTime(String(Math.max(1, Math.round(Number(payload.cookTime)))));
     }
 
     if (Array.isArray(payload.ingredients) && payload.ingredients.length > 0) {
