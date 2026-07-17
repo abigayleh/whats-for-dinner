@@ -15,6 +15,7 @@ const stopCardNavigation = (event: React.MouseEvent<HTMLElement>) => {
 interface RecipeSaveActionsProps extends Pick<RecipeRatingProps, 'recipeId' | 'isMyRecipe'> {
   onFavoriteChange?: (recipeId: string, isFavorite: boolean) => void;
   onWantToTryChange?: (recipeId: string, isWantToTry: boolean) => void;
+  onFolderChange?: (folderId: string, recipeId: string, isMyRecipe: boolean, added: boolean) => void;
 }
 
 export default function RecipeSaveActions({
@@ -22,6 +23,7 @@ export default function RecipeSaveActions({
   isMyRecipe = false,
   onFavoriteChange,
   onWantToTryChange,
+  onFolderChange,
 }: RecipeSaveActionsProps) {
   const [liked, setLiked] = useState(false);
   const [wantToTry, setWantToTry] = useState(false);
@@ -117,6 +119,9 @@ export default function RecipeSaveActions({
         await addRecipeToFolder(folderId, { recipeId, isMyRecipe });
       }
       clearSavedRecipesCache();
+      // Tell the Saved Recipes page to move this card between folder views immediately —
+      // its `folders` state is separate from this modal's snapshot and won't otherwise update.
+      onFolderChange?.(folderId, String(recipeId), Boolean(isMyRecipe), !wasInFolder);
       // `folders` is a snapshot taken when the modal opened, so patch it here to keep
       // the checkmarks honest without refetching.
       setFolders((current) =>

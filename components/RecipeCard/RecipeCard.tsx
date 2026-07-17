@@ -25,6 +25,7 @@ export interface RecipeCardProps<T extends RecipeCardData> {
   isMyRecipe?: boolean;
   onFavoriteChange?: (recipeId: string, isFavorite: boolean) => void;
   onWantToTryChange?: (recipeId: string, isWantToTry: boolean) => void;
+  onFolderChange?: (folderId: string, recipeId: string, isMyRecipe: boolean, added: boolean) => void;
   // Rendered in the footer beside the save actions. Needs `showRating` — there is no
   // other slot for it.
   actions?: ReactNode;
@@ -56,6 +57,7 @@ export default function RecipeCard<T extends RecipeCardData>({
   isMyRecipe = false,
   onFavoriteChange,
   onWantToTryChange,
+  onFolderChange,
   actions,
   className = '',
   imageSize = 'medium',
@@ -102,6 +104,7 @@ export default function RecipeCard<T extends RecipeCardData>({
         isMyRecipe={isMyRecipe}
         onFavoriteChange={onFavoriteChange}
         onWantToTryChange={onWantToTryChange}
+        onFolderChange={onFolderChange}
         actions={actions}
       />
     </div>

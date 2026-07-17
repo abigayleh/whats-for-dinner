@@ -103,6 +103,12 @@ export default function RecipeBrowserSection({
             ? (id, val) => viewModel.handleWantToTryToggled?.(id, val, config.favSnapshot)
             : undefined
         }
+        onFolderChange={
+          showSaveActions
+            ? (folderId, id, isMyRecipe, added) =>
+                viewModel.handleFolderToggled?.(folderId, id, isMyRecipe, added, config.favSnapshot)
+            : undefined
+        }
         actions={config.actions}
         unoptimizedImage={config.unoptimizedImage}
       />

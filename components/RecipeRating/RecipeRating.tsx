@@ -15,6 +15,7 @@ export default function RecipeRating({
   ratingEditable = false,
   onFavoriteChange,
   onWantToTryChange,
+  onFolderChange,
   actions,
 }: RecipeRatingProps) {
   const rating = typeof userRating === 'number' ? (userRating / 100) * 5 : null;
@@ -40,6 +41,7 @@ export default function RecipeRating({
           isMyRecipe={isMyRecipe}
           onFavoriteChange={onFavoriteChange}
           onWantToTryChange={onWantToTryChange}
+          onFolderChange={onFolderChange}
         />
         {actions}
       </div>

@@ -42,6 +42,13 @@ export interface RecipeBrowserViewModel {
   reorderActiveFolderRecipes?: (nextOrder: ResolvedFolderRecipe[]) => Promise<void>;
   handleFavoriteToggled?: (recipeId: string, isFavorite: boolean, snapshot?: Recipe) => void;
   handleWantToTryToggled?: (recipeId: string, isWantToTry: boolean, snapshot?: Recipe) => void;
+  handleFolderToggled?: (
+    folderId: string,
+    recipeId: string,
+    isMyRecipe: boolean,
+    added: boolean,
+    snapshot?: Recipe
+  ) => void;
   handleRemoveFolderRecipe?: (folder: FolderWithResolvedRecipes, recipe: ResolvedFolderRecipe) => Promise<void>;
   removingFolderRecipeKey?: string | null;
   openFolderEditModal?: (folder: FolderWithResolvedRecipes) => void;

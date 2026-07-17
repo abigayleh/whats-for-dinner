@@ -10,6 +10,7 @@ export interface RecipeRatingProps {
   ratingEditable?: boolean;
   onFavoriteChange?: (recipeId: string, isFavorite: boolean) => void;
   onWantToTryChange?: (recipeId: string, isWantToTry: boolean) => void;
+  onFolderChange?: (folderId: string, recipeId: string, isMyRecipe: boolean, added: boolean) => void;
   actions?: ReactNode;
 }
 

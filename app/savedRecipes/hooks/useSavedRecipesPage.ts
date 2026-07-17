@@ -421,6 +421,45 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     });
   };
 
+  // Same idea for a card's own folder modal (RecipeSaveActions writes to Firestore directly):
+  // move the recipe between folder views immediately so the grid doesn't wait for a refetch.
+  const handleFolderToggled = (
+    folderId: string,
+    recipeId: string,
+    isMyRecipe: boolean,
+    added: boolean,
+    snapshot?: Recipe
+  ) => {
+    const normalizedId = String(recipeId);
+    const matches = (ref: { recipeId: string; isMyRecipe: boolean }) =>
+      String(ref.recipeId) === normalizedId && Boolean(ref.isMyRecipe) === Boolean(isMyRecipe);
+
+    setFolders((prev) =>
+      prev.map((folder) => {
+        if (folder.id !== folderId) return folder;
+        const recipes = folder.recipes.filter((ref) => !matches(ref));
+        const resolvedRecipes = folder.resolvedRecipes.filter((ref) => !matches(ref));
+        if (!added) return { ...folder, recipes, resolvedRecipes };
+        return {
+          ...folder,
+          recipes: [...recipes, { recipeId: normalizedId, isMyRecipe: Boolean(isMyRecipe) }],
+          resolvedRecipes: [
+            ...resolvedRecipes,
+            {
+              recipeId: normalizedId,
+              title: snapshot?.title ?? '',
+              image: snapshot?.image ?? '',
+              isMyRecipe: Boolean(isMyRecipe),
+              ingredients: snapshot?.ingredients,
+              spoonacularScore: snapshot?.spoonacularScore,
+              readyInMinutes: snapshot?.readyInMinutes,
+            },
+          ],
+        };
+      })
+    );
+  };
+
   const toggleMyRecipeSavedStatus = async (recipeId: string, recipeType: 'favorite' | 'wantToTry') => {
     const normalizedRecipeId = String(recipeId || '').trim();
     if (!normalizedRecipeId) return;
@@ -885,6 +924,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     handleFavoriteToggled,
     handleWantToTryToggled,
     handleSaveMyRecipeToFolder,
+    handleFolderToggled,
     handleRemoveFolderRecipe,
     reorderFolders,
     reorderMyRecipesList,
