@@ -67,7 +67,7 @@ Before starting non-trivial work, especially in an unfamiliar part of the codeba
 - Server state: TanStack React Query (`app/queryProvider.tsx`). Auth/user/family/recipe state: custom `AuthContext` (`app/AuthContext.js`), not Redux/Zustand.
 - **No Prisma/SQL.** Backend is Firebase: Firestore (data) + Firebase Auth. Client init `app/firebaseConfig.js`; admin (server routes) `app/lib/firebaseAdmin.ts`.
 - Drag-and-drop: `@dnd-kit/core`+`sortable`+`utilities` already installed and used in `app/components/recipeFolders/` — reuse this, don't add a new DnD lib.
-- Vitest, tests in `tests/`. `npm test` wraps `vitest run` in `firebase emulators:exec` — `tests/familySharing.test.ts` needs the Firestore emulator (port 8080) and fails with ECONNREFUSED under a bare `npx vitest run`; pure-logic tests run fine bare. `npm run lint` is **broken** (Next 16 removed `next lint`).
+- Vitest, tests in `tests/`. `npm test` wraps `vitest run` in `firebase emulators:exec` (allow-all `firebase.emulator.json`) — `tests/familySharing.test.ts` needs the Firestore emulator (port 8080) and fails with ECONNREFUSED under a bare `npx vitest run`; pure-logic tests run fine bare. **`npm run test:rules`** runs `tests/firestoreRules.test.ts` against the **real** `firestore.rules` (via `firebase.json` + `vitest.rules.config.ts`); the default `npm test` excludes that file because its deny-assertions only hold under production rules. `npm run lint` is **broken** (Next 16 removed `next lint`).
 - Dev: `npm run dev` (port 3000). `server.js` is a separate Express proxy (port 5001, Spoonacular ingredient autocomplete) — not started by `npm run dev`, run manually if needed. Deployed on Netlify.
 
 ### Folder structure
