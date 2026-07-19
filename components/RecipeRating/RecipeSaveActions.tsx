@@ -25,12 +25,14 @@ type RecipeSaveActionsProps = Pick<RecipeRatingProps, 'recipeId' | 'isMyRecipe'>
 export default function RecipeSaveActions({ recipeId, isMyRecipe = false }: RecipeSaveActionsProps) {
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
 
-  const { user, getUserFolders } = useAuth();
+  const { user } = useAuth();
   const { showToast } = useToast();
   const { favorite, wantToTry } = useUserRecipeStatus(recipeId, isMyRecipe);
   const toggleFavorite = useToggleFavorite();
   const toggleWantToTry = useToggleWantToTry();
-  const foldersQuery = useUserFoldersQuery();
+  // Only fetch folders once the modal opens — every recipe card mounts this component, so an
+  // eager subscription would read folders on pages (e.g. Browse Recipes) that never use them.
+  const foldersQuery = useUserFoldersQuery({ enabled: isFolderModalOpen });
   const addToFolder = useAddRecipeToFolder();
   const removeFromFolder = useRemoveRecipeFromFolder();
   const folders = (foldersQuery.data ?? []) as UserFolder[];
@@ -59,10 +61,8 @@ export default function RecipeSaveActions({ recipeId, isMyRecipe = false }: Reci
 
   const openFolderModal = () => {
     if (!user) return;
+    // Opening enables the folders query above, which fetches (or reads cache) on first open.
     setIsFolderModalOpen(true);
-    // Folders may not be cached yet — this populates the shared ['userFolders'] cache the
-    // query above reads from, so the modal's list still loads lazily on first open.
-    void getUserFolders();
   };
 
   const closeFolderModal = () => {
