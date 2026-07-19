@@ -4,6 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, where, writeBatch } from 'firebase/firestore';
 import { auth, db } from '../firebaseConfig';
 import { fetchDocsForFamily } from './familyData';
+import { normalizeUserIdList } from './userRecipesCache';
+import { writeUserRecipe } from './userRecipesWrite';
 
 export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
   const queryClient = useQueryClient();
@@ -31,64 +33,19 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
 
   const resolveFamilyUserIds = async (currentUserId) => {
     const familyUserIds = await getFamilyUserIdsForCurrentUser();
-    return Array.from(
-      new Set(
-        [currentUserId, ...(Array.isArray(familyUserIds) ? familyUserIds : [])]
-          .map((id) => String(id || '').trim())
-          .filter((id) => id.length > 0)
-      )
-    );
+    return normalizeUserIdList(currentUserId, familyUserIds);
   };
 
   const addRecipeToUser = async (recipeId, recipeType, ratingValue, options = {}) => {
-    const user = auth.currentUser;
-    const { isMyRecipe = false } = options;
-
-    if (user) {
-      try {
-        const userId = user.uid;
-        const normalizedRecipeId = String(recipeId);
-        const docId = `${userId}_${isMyRecipe ? `my_${normalizedRecipeId}` : normalizedRecipeId}`;
-        const recipeRef = doc(db, 'userRecipes', docId);
-
-        const recipeSnap = await getDoc(recipeRef);
-        let existingData = { favorite: false, wantToTry: false, rating: null, isMyRecipe: Boolean(isMyRecipe) };
-
-        if (recipeSnap.exists()) {
-          existingData = recipeSnap.data();
-        }
-        const nextFavorite = recipeType === 'favorite' ? !existingData.favorite : existingData.favorite;
-        const nextWantToTry = recipeType === 'wantToTry' ? !existingData.wantToTry : existingData.wantToTry;
-
-        // setDoc below replaces the whole document (no merge), so fields not tied to this
-        // toggle (notes, list order) must be carried forward explicitly or they'd be lost.
-        const updatedData = {
-          userId,
-          recipeId: normalizedRecipeId,
-          favorite: nextFavorite,
-          wantToTry: nextWantToTry,
-          rating: recipeType === 'rating' ? ratingValue : existingData.rating,
-          isMyRecipe: Boolean(isMyRecipe),
-          notes: existingData.notes ?? null,
-          favoriteOrder: nextFavorite ? existingData.favoriteOrder ?? Date.now() : existingData.favoriteOrder ?? null,
-          wantToTryOrder: nextWantToTry ? existingData.wantToTryOrder ?? Date.now() : existingData.wantToTryOrder ?? null,
-        };
-
-        // Once nothing (favorite/wantToTry/rating/notes) is left to represent, drop the doc
-        // instead of leaving an empty husk behind every time something gets unselected.
-        if (isUserRecipeDataEmpty(updatedData)) {
-          await deleteDoc(recipeRef);
-        } else {
-          await setDoc(recipeRef, updatedData);
-        }
-        await invalidateUserRecipeQueries();
-      } catch (error) {
-        // Rethrow so callers can roll back their optimistic UI.
-        console.error('Error adding recipe:', error);
-        throw error;
-      }
-    } else {
-      console.error('User not authenticated');
+    try {
+      // The Firestore write (whole-doc replace, or delete once empty) lives in
+      // writeUserRecipe so the optimistic mutation hooks share its exact logic.
+      await writeUserRecipe(recipeId, recipeType, ratingValue, options);
+      await invalidateUserRecipeQueries();
+    } catch (error) {
+      // Rethrow so callers can roll back their optimistic UI.
+      console.error('Error adding recipe:', error);
+      throw error;
     }
   };
 
