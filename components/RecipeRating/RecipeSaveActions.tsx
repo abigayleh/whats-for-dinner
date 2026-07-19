@@ -1,11 +1,16 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { IconButton, Tooltip, Modal } from '@mui/material';
 import { Check, Favorite, FolderOpen } from '@mui/icons-material';
 import { useAuth } from '../../app/AuthContext';
 import { useToast } from '../../app/ToastContext';
-import type { RecipeRatingProps, UserFolder } from './types';
+import { useUserRecipeStatus } from '../../app/hooks/useUserRecipesQuery';
+import { useToggleFavorite, useToggleWantToTry } from '../../app/hooks/useUserRecipeMutations';
+import { useUserFoldersQuery } from '../../app/hooks/useUserFoldersQuery';
+import { useAddRecipeToFolder, useRemoveRecipeFromFolder } from '../../app/hooks/useUserFolderMutations';
+import type { UserFolder } from '../../app/savedRecipes/types';
+import type { RecipeRatingProps } from './types';
 import styles from './styles.module.scss';
 
 const stopCardNavigation = (event: React.MouseEvent<HTMLElement>) => {
@@ -13,35 +18,22 @@ const stopCardNavigation = (event: React.MouseEvent<HTMLElement>) => {
   event.stopPropagation();
 };
 
-interface RecipeSaveActionsProps extends Pick<RecipeRatingProps, 'recipeId' | 'isMyRecipe'> {
-  onFavoriteChange?: (recipeId: string, isFavorite: boolean) => void;
-  onWantToTryChange?: (recipeId: string, isWantToTry: boolean) => void;
-  onFolderChange?: (folderId: string, recipeId: string, isMyRecipe: boolean, added: boolean) => void;
-}
+type RecipeSaveActionsProps = Pick<RecipeRatingProps, 'recipeId' | 'isMyRecipe'>;
 
-export default function RecipeSaveActions({
-  recipeId,
-  isMyRecipe = false,
-  onFavoriteChange,
-  onWantToTryChange,
-  onFolderChange,
-}: RecipeSaveActionsProps) {
-  const [liked, setLiked] = useState(false);
-  const [wantToTry, setWantToTry] = useState(false);
+// Reads favorite/wantToTry/folder status straight from the shared query caches and writes
+// through the optimistic mutation hooks — no local state to keep in sync with Firestore.
+export default function RecipeSaveActions({ recipeId, isMyRecipe = false }: RecipeSaveActionsProps) {
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
-  const [folders, setFolders] = useState<UserFolder[]>([]);
-  const [loadingFolders, setLoadingFolders] = useState(false);
-  const [savingFolderId, setSavingFolderId] = useState<string | null>(null);
 
-  const {
-    user,
-    addRecipeToUser,
-    getUserRecipeById,
-    getUserFolders,
-    addRecipeToFolder,
-    removeRecipeFromFolder,
-  } = useAuth();
+  const { user, getUserFolders } = useAuth();
   const { showToast } = useToast();
+  const { favorite, wantToTry } = useUserRecipeStatus(recipeId, isMyRecipe);
+  const toggleFavorite = useToggleFavorite();
+  const toggleWantToTry = useToggleWantToTry();
+  const foldersQuery = useUserFoldersQuery();
+  const addToFolder = useAddRecipeToFolder();
+  const removeFromFolder = useRemoveRecipeFromFolder();
+  const folders = (foldersQuery.data ?? []) as UserFolder[];
   const actionsDisabled = !user;
 
   // Same normalization as addRecipeToFolder/removeRecipeFromFolder — the pair is what
@@ -51,117 +43,54 @@ export default function RecipeSaveActions({
 
   const isRecipeInFolder = (folder: UserFolder) => (folder.recipes ?? []).some(matchesRecipe);
 
-  const handleLike = async () => {
-    const nextLiked = !liked;
-    setLiked(nextLiked);
-    onFavoriteChange?.(recipeId, nextLiked);
-
-    try {
-      await addRecipeToUser(recipeId, 'favorite', undefined, { isMyRecipe });
-    } catch (error) {
-      console.error('Error updating favorite:', error);
-      setLiked(!nextLiked);
-      onFavoriteChange?.(recipeId, !nextLiked);
-      showToast('Could not update favorite. Please try again.');
-    }
+  const handleLike = () => {
+    toggleFavorite.mutate(
+      { recipeId, isMyRecipe },
+      { onError: () => showToast('Could not update favorite. Please try again.') }
+    );
   };
 
-  const handleWantToTry = async () => {
-    const nextWantToTry = !wantToTry;
-    setWantToTry(nextWantToTry);
-    onWantToTryChange?.(recipeId, nextWantToTry);
-
-    try {
-      await addRecipeToUser(recipeId, 'wantToTry', undefined, { isMyRecipe });
-    } catch (error) {
-      console.error('Error updating want to try:', error);
-      setWantToTry(!nextWantToTry);
-      onWantToTryChange?.(recipeId, !nextWantToTry);
-      showToast('Could not update want to try. Please try again.');
-    }
+  const handleWantToTry = () => {
+    toggleWantToTry.mutate(
+      { recipeId, isMyRecipe },
+      { onError: () => showToast('Could not update want to try. Please try again.') }
+    );
   };
 
-  const openFolderModal = async () => {
+  const openFolderModal = () => {
     if (!user) return;
-
     setIsFolderModalOpen(true);
-    setLoadingFolders(true);
-    try {
-      const data = await getUserFolders();
-      setFolders(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.error('Error loading folders:', error);
-      setFolders([]);
-    } finally {
-      setLoadingFolders(false);
-    }
+    // Folders may not be cached yet — this populates the shared ['userFolders'] cache the
+    // query above reads from, so the modal's list still loads lazily on first open.
+    void getUserFolders();
   };
 
   const closeFolderModal = () => {
-    if (savingFolderId) return;
+    if (addToFolder.isPending || removeFromFolder.isPending) return;
     setIsFolderModalOpen(false);
   };
 
-  const handleToggleFolder = async (folder: UserFolder) => {
+  const pendingFolderId = addToFolder.isPending
+    ? addToFolder.variables?.folderId
+    : removeFromFolder.isPending
+      ? removeFromFolder.variables?.folderId
+      : null;
+  const isRemoving = removeFromFolder.isPending;
+
+  const handleToggleFolder = (folder: UserFolder) => {
     const folderId = folder.id;
-    if (!folderId || savingFolderId) return;
+    if (!folderId || pendingFolderId) return;
 
     const wasInFolder = isRecipeInFolder(folder);
-    const previousFolders = folders;
-    setSavingFolderId(folderId);
-
-    // Optimistic: patch the modal's folder snapshot and tell the Saved Recipes page to move
-    // this card between folder views immediately, then roll both back if the write fails.
-    onFolderChange?.(folderId, String(recipeId), Boolean(isMyRecipe), !wasInFolder);
-    setFolders((current) =>
-      current.map((item) => {
-        if (item.id !== folderId) return item;
-        const remaining = (item.recipes ?? []).filter((ref) => !matchesRecipe(ref));
-        return {
-          ...item,
-          recipes: wasInFolder
-            ? remaining
-            : [...remaining, { recipeId: String(recipeId), isMyRecipe: Boolean(isMyRecipe) }],
-        };
-      })
+    const mutation = wasInFolder ? removeFromFolder : addToFolder;
+    mutation.mutate(
+      { folderId, recipeId: String(recipeId), isMyRecipe: Boolean(isMyRecipe) },
+      {
+        onError: () =>
+          showToast(`Could not ${wasInFolder ? 'remove recipe from' : 'save recipe to'} folder. Please try again.`),
+      }
     );
-
-    try {
-      if (wasInFolder) {
-        await removeRecipeFromFolder(folderId, { recipeId, isMyRecipe });
-      } else {
-        await addRecipeToFolder(folderId, { recipeId, isMyRecipe });
-      }
-    } catch (error) {
-      console.error('Error updating folder:', error);
-      setFolders(previousFolders);
-      onFolderChange?.(folderId, String(recipeId), Boolean(isMyRecipe), wasInFolder);
-      showToast(`Could not ${wasInFolder ? 'remove recipe from' : 'save recipe to'} folder. Please try again.`);
-    } finally {
-      setSavingFolderId(null);
-    }
   };
-
-  useEffect(() => {
-    if (!user) {
-      setLiked(false);
-      setWantToTry(false);
-      return;
-    }
-
-    const fetchData = async () => {
-      try {
-        const data = await getUserRecipeById(recipeId, { isMyRecipe });
-        if (data) {
-          setLiked(Boolean(data.favorite));
-          setWantToTry(Boolean(data.wantToTry));
-        }
-      } catch (error) {
-        console.error('Error fetching recipe data:', error);
-      }
-    };
-    fetchData();
-  }, [recipeId, user, getUserRecipeById, isMyRecipe]);
 
   return (
     <>
@@ -171,10 +100,10 @@ export default function RecipeSaveActions({
             <IconButton
               onClick={(event) => {
                 stopCardNavigation(event);
-                void handleLike();
+                handleLike();
               }}
               disabled={actionsDisabled}
-              style={{ color: liked ? 'var(--danger)' : 'var(--muted-soft)' }}
+              style={{ color: favorite ? 'var(--danger)' : 'var(--muted-soft)' }}
               size="small"
             >
               <Favorite />
@@ -186,7 +115,7 @@ export default function RecipeSaveActions({
             <IconButton
               onClick={(event) => {
                 stopCardNavigation(event);
-                void handleWantToTry();
+                handleWantToTry();
               }}
               disabled={actionsDisabled}
               size="small"
@@ -200,7 +129,7 @@ export default function RecipeSaveActions({
             <IconButton
               onClick={(event) => {
                 stopCardNavigation(event);
-                void openFolderModal();
+                openFolderModal();
               }}
               disabled={actionsDisabled}
               size="small"
@@ -218,7 +147,7 @@ export default function RecipeSaveActions({
           onMouseDown={stopCardNavigation}
         >
           <h3 className={styles.folderModalTitle}>Save to my Folder</h3>
-          {loadingFolders ? (
+          {foldersQuery.isLoading ? (
             <div className={styles.folderModalText}>Loading folders...</div>
           ) : folders.length === 0 ? (
             <div className={styles.folderModalText}>No folders yet. Create one in Saved Recipes.</div>
@@ -226,7 +155,7 @@ export default function RecipeSaveActions({
             <div className={styles.folderList}>
               {folders.map((folder) => {
                 const inFolder = isRecipeInFolder(folder);
-                const isSaving = savingFolderId === folder.id;
+                const isSaving = pendingFolderId === folder.id;
                 return (
                   <button
                     key={folder.id}
@@ -234,7 +163,7 @@ export default function RecipeSaveActions({
                     className={`${styles.folderSelectButton} ${inFolder ? styles.folderSelectButtonActive : ''}`}
                     onClick={(event) => {
                       stopCardNavigation(event);
-                      void handleToggleFolder(folder);
+                      handleToggleFolder(folder);
                     }}
                     disabled={isSaving}
                     aria-pressed={inFolder}
@@ -242,7 +171,7 @@ export default function RecipeSaveActions({
                   >
                     <span>{folder.name}</span>
                     {isSaving ? (
-                      <span className={styles.folderStatus}>{inFolder ? 'Removing...' : 'Saving...'}</span>
+                      <span className={styles.folderStatus}>{isRemoving ? 'Removing...' : 'Saving...'}</span>
                     ) : (
                       inFolder && <Check className={styles.folderCheck} fontSize="small" />
                     )}
@@ -259,7 +188,7 @@ export default function RecipeSaveActions({
                 stopCardNavigation(event);
                 closeFolderModal();
               }}
-              disabled={Boolean(savingFolderId)}
+              disabled={Boolean(pendingFolderId)}
             >
               Close
             </button>

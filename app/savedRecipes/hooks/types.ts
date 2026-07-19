@@ -70,17 +70,7 @@ export interface SavedRecipesHookActions {
   handleCreateFolder: () => Promise<void>;
   openRecipeFolderModal: (recipeId: string) => void;
   closeRecipeFolderModal: () => void;
-  toggleMyRecipeSavedStatus: (recipeId: string, recipeType: 'favorite' | 'wantToTry') => Promise<void>;
-  handleFavoriteToggled: (recipeId: string, isFavorite: boolean, snapshot?: Recipe) => void;
-  handleWantToTryToggled: (recipeId: string, isWantToTry: boolean, snapshot?: Recipe) => void;
   handleSaveMyRecipeToFolder: (folderId?: string) => Promise<void>;
-  handleFolderToggled: (
-    folderId: string,
-    recipeId: string,
-    isMyRecipe: boolean,
-    added: boolean,
-    snapshot?: Recipe
-  ) => void;
   handleRemoveFolderRecipe: (folder: FolderWithResolvedRecipes, recipe: ResolvedFolderRecipe) => Promise<void>;
   reorderFolders: (nextOrder: FolderWithResolvedRecipes[]) => Promise<void>;
   reorderMyRecipesList: (nextOrder: CustomRecipe[]) => Promise<void>;

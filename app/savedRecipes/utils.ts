@@ -29,7 +29,12 @@ export function userRatingKey(recipeId: string | number, isMyRecipe?: boolean): 
 
 // userRecipes is family-wide, so a recipe can carry ratings from several members. Your own
 // wins; a relative's shows only when you haven't rated it, so a shared recipe still has stars.
-export function buildUserRatingMap(docs: UserRecipes[], currentUserId?: string): UserRatingMap {
+// Typed as a pick of the fields actually read, so both UserRecipes and the reactive
+// UserRecipeDoc (whose order fields are `| null` rather than `| undefined`) satisfy it.
+export function buildUserRatingMap(
+  docs: Pick<UserRecipes, 'recipeId' | 'isMyRecipe' | 'rating' | 'userId'>[],
+  currentUserId?: string
+): UserRatingMap {
   const ratings: UserRatingMap = {};
   const ownRating = new Set<string>();
 

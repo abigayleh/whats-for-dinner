@@ -40,15 +40,6 @@ export interface RecipeBrowserViewModel {
   reorderFavoritesList?: (nextOrder: Recipe[]) => Promise<void>;
   reorderWantToTryList?: (nextOrder: Recipe[]) => Promise<void>;
   reorderActiveFolderRecipes?: (nextOrder: ResolvedFolderRecipe[]) => Promise<void>;
-  handleFavoriteToggled?: (recipeId: string, isFavorite: boolean, snapshot?: Recipe) => void;
-  handleWantToTryToggled?: (recipeId: string, isWantToTry: boolean, snapshot?: Recipe) => void;
-  handleFolderToggled?: (
-    folderId: string,
-    recipeId: string,
-    isMyRecipe: boolean,
-    added: boolean,
-    snapshot?: Recipe
-  ) => void;
   handleRemoveFolderRecipe?: (folder: FolderWithResolvedRecipes, recipe: ResolvedFolderRecipe) => Promise<void>;
   removingFolderRecipeKey?: string | null;
   openFolderEditModal?: (folder: FolderWithResolvedRecipes) => void;
@@ -80,6 +71,5 @@ export interface RecipeBrowserSectionProps {
   // When set, cards become select-buttons that call this instead of navigating.
   onSelectRecipe?: (recipe: RecipeBrowserSelection) => void;
   enableReorder?: boolean;
-  showSaveActions?: boolean;
   showRemoveFromFolder?: boolean;
 }

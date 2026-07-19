@@ -13,9 +13,6 @@ export default function RecipeRating({
   cookTime = 0,
   isMyRecipe = false,
   ratingEditable = false,
-  onFavoriteChange,
-  onWantToTryChange,
-  onFolderChange,
   actions,
 }: RecipeRatingProps) {
   const rating = typeof userRating === 'number' ? (userRating / 100) * 5 : null;
@@ -36,13 +33,7 @@ export default function RecipeRating({
         )}
       </div>
       <div className={styles.group}>
-        <RecipeSaveActions
-          recipeId={recipeId}
-          isMyRecipe={isMyRecipe}
-          onFavoriteChange={onFavoriteChange}
-          onWantToTryChange={onWantToTryChange}
-          onFolderChange={onFolderChange}
-        />
+        <RecipeSaveActions recipeId={recipeId} isMyRecipe={isMyRecipe} />
         {actions}
       </div>
     </div>

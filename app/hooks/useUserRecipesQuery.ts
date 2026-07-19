@@ -31,13 +31,14 @@ export function useUserRecipesQuery() {
 // per-card fetch. Returns falsy defaults while the query is loading or the doc
 // doesn't exist (a recipe that's never been saved has no doc).
 export function useUserRecipeStatus(recipeId: string | number, isMyRecipe = false) {
-  const { data } = useUserRecipesQuery();
+  const { data, isLoading } = useUserRecipesQuery();
   return useMemo(() => {
     const doc = data?.find((d) => sameUserRecipe(d.recipeId, d.isMyRecipe, String(recipeId), isMyRecipe));
     return {
       favorite: Boolean(doc?.favorite),
       wantToTry: Boolean(doc?.wantToTry),
       rating: doc?.rating ?? null,
+      loading: isLoading,
     };
-  }, [data, recipeId, isMyRecipe]);
+  }, [data, isLoading, recipeId, isMyRecipe]);
 }

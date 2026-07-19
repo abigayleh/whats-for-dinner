@@ -9,7 +9,7 @@ import SortableRecipeGrid from '../../savedRecipes/components/SortableRecipeGrid
 import type { CustomRecipe, Recipe, ResolvedFolderRecipe } from '../../savedRecipes/types';
 import type { RecipeBrowserSectionProps } from './types';
 import { matchesRecipeSearch } from '../recipeFolders/useFolderSearch';
-import { mapCustomRecipeToRecipe, mapFolderRecipeToRecipe } from '../../savedRecipes/utils';
+import { mapCustomRecipeToRecipe } from '../../savedRecipes/utils';
 import appStyles from '../../styles.module.scss';
 
 interface CardConfig {
@@ -21,8 +21,6 @@ interface CardConfig {
   cookTime?: number;
   spoonacularScore?: number;
   ratingRecipeId?: string;
-  // Passed to the save-action callbacks so they can add/remove this exact recipe.
-  favSnapshot?: Recipe;
   actions?: ReactNode;
   className?: string;
   unoptimizedImage?: boolean;
@@ -32,7 +30,6 @@ export default function RecipeBrowserSection({
   viewModel,
   onSelectRecipe,
   enableReorder = false,
-  showSaveActions = false,
   showRemoveFromFolder = false,
 }: RecipeBrowserSectionProps) {
   const {
@@ -93,22 +90,6 @@ export default function RecipeBrowserSection({
         ratingRecipeId={config.ratingRecipeId}
         userRating={cardRating(config.ratingRecipeId ?? config.id, config.isMyRecipe, config.spoonacularScore)}
         cookTime={config.cookTime}
-        onFavoriteChange={
-          showSaveActions && config.favSnapshot
-            ? (id, val) => viewModel.handleFavoriteToggled?.(id, val, config.favSnapshot)
-            : undefined
-        }
-        onWantToTryChange={
-          showSaveActions && config.favSnapshot
-            ? (id, val) => viewModel.handleWantToTryToggled?.(id, val, config.favSnapshot)
-            : undefined
-        }
-        onFolderChange={
-          showSaveActions
-            ? (folderId, id, isMyRecipe, added) =>
-                viewModel.handleFolderToggled?.(folderId, id, isMyRecipe, added, config.favSnapshot)
-            : undefined
-        }
         actions={config.actions}
         unoptimizedImage={config.unoptimizedImage}
       />
@@ -208,7 +189,6 @@ export default function RecipeBrowserSection({
                     cookTime: recipe.readyInMinutes,
                     spoonacularScore: recipe.spoonacularScore,
                     ratingRecipeId: recipeId,
-                    favSnapshot: recipe,
                     className: appStyles.cardEnter,
                   });
                 })}
@@ -231,7 +211,6 @@ export default function RecipeBrowserSection({
                   isMyRecipe: Boolean(recipe.isMyRecipe),
                   cookTime: recipe.readyInMinutes,
                   spoonacularScore: recipe.spoonacularScore,
-                  favSnapshot: recipe,
                   className: appStyles.cardEnter,
                 })
               )}
@@ -251,7 +230,6 @@ export default function RecipeBrowserSection({
                   isMyRecipe: Boolean(recipe.isMyRecipe),
                   cookTime: recipe.readyInMinutes,
                   spoonacularScore: recipe.spoonacularScore,
-                  favSnapshot: recipe,
                   className: appStyles.cardEnter,
                 })
               )}
@@ -270,7 +248,6 @@ export default function RecipeBrowserSection({
                 isMyRecipe: true,
                 cookTime: recipe.cookTime ?? 0,
                 ratingRecipeId: String(recipe.recipeId || recipe.id),
-                favSnapshot: mapCustomRecipeToRecipe(recipe),
               }),
             { enabled: myRecipes.length > 1, onReorder: viewModel.reorderMyRecipesList }
           )
@@ -287,7 +264,6 @@ export default function RecipeBrowserSection({
                 isMyRecipe: Boolean(recipe.isMyRecipe),
                 cookTime: recipe.readyInMinutes,
                 spoonacularScore: recipe.spoonacularScore,
-                favSnapshot: recipe,
               }),
             { enabled: savedRecipes.length > 1, onReorder: viewModel.reorderFavoritesList }
           )
@@ -304,7 +280,6 @@ export default function RecipeBrowserSection({
                 isMyRecipe: Boolean(recipe.isMyRecipe),
                 cookTime: recipe.readyInMinutes,
                 spoonacularScore: recipe.spoonacularScore,
-                favSnapshot: recipe,
               }),
             { enabled: wantToTry.length > 1, onReorder: viewModel.reorderWantToTryList }
           )
@@ -327,7 +302,6 @@ export default function RecipeBrowserSection({
                   cookTime: recipe.readyInMinutes,
                   spoonacularScore: recipe.spoonacularScore,
                   ratingRecipeId: recipe.recipeId,
-                  favSnapshot: mapFolderRecipeToRecipe(recipe),
                   actions: renderFolderActions(recipe),
                   unoptimizedImage: recipe.isMyRecipe,
                 }),
