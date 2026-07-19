@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/app/firebaseConfig';
-import { collection, query, where, getDocs } from 'firebase/firestore';
 import { adminAuth, adminDb } from '@/app/lib/firebaseAdmin';
 import { InvitationError, joinFamilyAndConsumeInvitation } from '@/app/lib/familyJoin';
 import { forbidden, requireUser, unauthorized } from '@/app/lib/requireUser';
@@ -16,10 +14,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Find the invitation by token
-    const invitationsRef = collection(db, 'invitations');
-    const q = query(invitationsRef, where('invitationToken', '==', invitationToken));
-    const querySnapshot = await getDocs(q);
+    // Find the invitation by token. Reads via admin so this stays a pre-auth
+    // lookup even after client reads of invitations are locked to family members.
+    const querySnapshot = await adminDb
+      .collection('invitations')
+      .where('invitationToken', '==', String(invitationToken))
+      .limit(1)
+      .get();
 
     if (querySnapshot.empty) {
       return NextResponse.json(

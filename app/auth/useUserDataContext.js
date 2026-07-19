@@ -1,22 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, doc, documentId, getDoc, getDocs, query, runTransaction, setDoc, where } from 'firebase/firestore';
+import { collection, doc, documentId, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
 import { auth, db } from '../firebaseConfig';
-import {
-  normalizeFamilyUserIds,
-  resolveFamilyUserIds as resolveFamilyUserIdsForFamily,
-} from './familyData';
+import { resolveFamilyUserIds as resolveFamilyUserIdsForFamily } from './familyData';
 import { authedFetch } from '../utils/authedFetch';
-
-// Generate a UUID v4
-const generateUUID = () => {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  // Fallback for environments without crypto.randomUUID
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-};
 
 export function useUserDataContext(user) {
   const [currentUserProfile, setCurrentUserProfile] = useState(null);
@@ -306,6 +294,10 @@ export function useUserDataContext(user) {
     };
   };
 
+  // Removing a member writes another user's profile and reshuffles the family
+  // doc — cross-user writes no security rule can express — so it runs on the
+  // server (POST /api/family/removeMember), which verifies the caller shares the
+  // member's family before doing the work atomically.
   const removeFamilyMember = async (memberUserId) => {
     const currentUser = auth.currentUser;
     if (!currentUser?.uid) {
@@ -317,55 +309,19 @@ export function useUserDataContext(user) {
       throw new Error('Invalid family member.');
     }
 
-    if (normalizedMemberUserId === currentUser.uid) {
-      throw new Error('You cannot remove yourself from your family.');
-    }
-
-    const profile = await getCurrentUserProfile();
-    if (!profile?.familyId) {
-      throw new Error('No family found for current user.');
-    }
-
-    const familyRef = doc(db, 'families', profile.familyId);
-    const removedUserRef = doc(db, 'users', normalizedMemberUserId);
-    const newFamilyId = generateUUID();
-    const newFamilyRef = doc(db, 'families', newFamilyId);
-
-    // All three writes (drop from the old family, create the new one, repoint
-    // the removed user) happen in one transaction so a mid-way failure can't
-    // orphan the removed user — same discipline as joinFamilyAndConsumeInvitation.
-    await runTransaction(db, async (tx) => {
-      const familySnap = await tx.get(familyRef);
-      const familyData = familySnap.exists() ? familySnap.data() : null;
-
-      const existingMemberIds = normalizeFamilyUserIds(familyData?.users);
-      const nextMembers = existingMemberIds.filter((id) => id !== normalizedMemberUserId);
-
-      // 1) Update current family by removing the selected user.
-      tx.set(familyRef, {
-        familyId: profile.familyId,
-        users: nextMembers,
-      }, { merge: true });
-
-      // 2) Create a new family object for the removed user.
-      tx.set(newFamilyRef, {
-        familyId: newFamilyId,
-        users: [normalizedMemberUserId],
-      }, { merge: true });
-
-      // 3) Update removed user's profile to point to the new family.
-      tx.set(removedUserRef, {
-        familyId: newFamilyId,
-      }, { merge: true });
+    const response = await authedFetch('/api/family/removeMember', {
+      method: 'POST',
+      body: JSON.stringify({ memberUserId: normalizedMemberUserId }),
     });
 
-    await refreshGlobalUserContext(currentUser);
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.error || 'Failed to remove family member.');
+    }
 
-    return {
-      removedUserId: normalizedMemberUserId,
-      previousFamilyId: profile.familyId,
-      newFamilyId,
-    };
+    const result = await response.json();
+    await refreshGlobalUserContext(currentUser);
+    return result;
   };
 
   // Redeem an invitation and join its family. The membership write happens on the

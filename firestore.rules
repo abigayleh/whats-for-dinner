@@ -71,18 +71,49 @@ service cloud.firestore {
     match /mealPlans/{id}      { allow read, write: if false; }
     match /groceryLists/{id}   { allow read, write: if false; }
 
-    // invitations: written only via firebase-admin. Reads stay open until Phase 3
-    // moves the unauthenticated acceptInvitation token-lookup to admin.
+    // invitations: written only via firebase-admin; the acceptInvitation token
+    // lookup now reads via admin too, so client reads are gated to family members.
+    // getFamilyInvitations queries where familyId == mine, so the get() below hits
+    // one family doc, cached across the whole query.
     match /invitations/{id} {
-      allow read:  if true;   // TODO(phase 3): gate to inFamily(resource.data.familyId)
+      allow read:  if signedIn() && inFamily(resource.data.familyId);
       allow write: if false;
     }
 
-    // --- Not yet secured — left permissive so Phase 2 regresses nothing ---
-    // TODO(phase 3): move createUserProfile / removeFamilyMember family writes to
-    // admin, then lock users (owner-only, familyId frozen) and families
-    // (read: member-only, write: false).
-    match /users/{id}    { allow read, write: if true; }
-    match /families/{id} { allow read, write: if true; }
+    // --- Phase 3: family membership (Design A) ---
+    // removeFamilyMember (cross-user writes) and account/family creation on join
+    // run through firebase-admin. What stays client-side: reading your own and
+    // your family members' user docs, and createUserProfile writing your own
+    // profile plus a family you belong to.
+    match /users/{uid} {
+      // Read your own doc, or a family member's. Keyed on the target doc's own
+      // familyId field (no get() on the member's doc) so the `documentId() in`
+      // batch read stays within Firestore's per-query get() budget: every member
+      // shares one family, so the families get() caches to a single call.
+      allow read: if isOwner(uid)
+        || (signedIn() && resource != null && resource.data.familyId != null
+            && exists(/databases/$(database)/documents/families/$(resource.data.familyId))
+            && request.auth.uid in get(/databases/$(database)/documents/families/$(resource.data.familyId)).data.users);
+      allow create: if isOwner(uid);
+      // familyId only changes via admin (join / remove), so freeze it on client
+      // updates once set — a member can't repoint themselves into another family.
+      allow update: if isOwner(uid)
+        && (request.resource.data.familyId == resource.data.familyId || !('familyId' in resource.data));
+      allow delete: if false;
+    }
+
+    // A family is readable only by its members and writable only by a member;
+    // an outsider can neither read one nor add themselves (create only applies to
+    // a not-yet-existing doc, and a member-only update can't be reached by a
+    // non-member). Modifying membership from the browser stays possible for a
+    // member — the app's existing trust posture — but removeFamilyMember's
+    // cross-user writes now go through admin. `resource == null` lets
+    // createUserProfile pre-read a fresh (non-existent) family without a denial.
+    match /families/{id} {
+      allow read:   if resource == null || (signedIn() && request.auth.uid in resource.data.users);
+      allow create: if signedIn() && request.auth.uid in request.resource.data.users;
+      allow update: if signedIn() && request.auth.uid in resource.data.users;
+      allow delete: if false;
+    }
   }
 }
