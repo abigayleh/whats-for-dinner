@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Emulator/test-only rules. The production rules live in firestore.rules (the
+// firebase.json deploy target); this allow-all file is used only by the local
+// emulator suite via firebase.emulator.json, whose tests connect unauthenticated
+// and seed one user's docs while signed in as another — so they require open rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}

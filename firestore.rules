@@ -1,11 +1,86 @@
 rules_version = '2';
 
-// NOTE: emulator/test-only rules. Production Firestore rules are managed in the
-// Firebase console — this file exists so the local emulator suite can start.
+// PRODUCTION Firestore rules — this file is the deploy target (firebase.json).
+// The emulator/test suite uses firestore.emulator.rules (allow-all) via
+// firebase.emulator.json; the two are intentionally NOT identical.
+//
+// Rollout is phased. Collections marked TODO(phase N) are left permissive on
+// purpose: their write/read paths still run through the unauthenticated client
+// SDK (server routes that re-init the public config) or client-writable docs,
+// so locking them before those migrate to firebase-admin would break the app.
+// Until Phase 3 locks users/families, the family checks below are a real
+// improvement (auth required) but not yet an airtight boundary.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    function familyOf(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.familyId;
     }
+    function inFamily(fid) {
+      return signedIn() && fid != null
+        && exists(/databases/$(database)/documents/families/$(fid))
+        && (request.auth.uid in get(/databases/$(database)/documents/families/$(fid)).data.users);
+    }
+    // Only reached for docs owned by someone else (isOwner short-circuits first),
+    // so the two get()s here don't run when reading your own data.
+    function sharesFamily(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid)) && inFamily(familyOf(uid));
+    }
+    function canAccessOwned(uid) { return isOwner(uid) || sharesFamily(uid); }
+
+    // --- Phase 1: family-shared recipe data ---
+    // Family members may read and edit shared recipes/folders; only the owner
+    // creates, and userId is frozen on update so an edit can't reassign ownership.
+    // `resource == null` keeps a getDoc of a missing composite id returning
+    // not-found (getMyRecipeById loops over family ids and relies on this) instead
+    // of throwing permission-denied.
+    match /recipes/{id} {
+      allow read:   if resource == null || canAccessOwned(resource.data.userId);
+      allow create: if isOwner(request.resource.data.userId);
+      allow update: if canAccessOwned(resource.data.userId)
+                    && request.resource.data.userId == resource.data.userId;
+      allow delete: if canAccessOwned(resource.data.userId);
+    }
+    match /folders/{id} {
+      allow read:   if resource == null || canAccessOwned(resource.data.userId);
+      allow create: if isOwner(request.resource.data.userId);
+      allow update: if canAccessOwned(resource.data.userId)
+                    && request.resource.data.userId == resource.data.userId;
+      allow delete: if canAccessOwned(resource.data.userId);
+    }
+    // userRecipes is per-user favorite/rating/notes state: family-readable, but
+    // only ever written by its owner (no cross-user write flow exists).
+    match /userRecipes/{id} {
+      allow read:   if resource == null || canAccessOwned(resource.data.userId);
+      allow create: if isOwner(request.resource.data.userId);
+      allow update: if isOwner(resource.data.userId)
+                    && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwner(resource.data.userId);
+    }
+
+    // --- Phase 1: admin-only collections (writes bypass rules; clients get nothing) ---
+    match /quickAddItems/{id}  { allow read, write: if false; }
+    match /passwordUpdate/{id} { allow read, write: if false; }
+
+    // invitations: written only via firebase-admin. Reads stay open until Phase 3
+    // moves the unauthenticated acceptInvitation token-lookup to admin.
+    match /invitations/{id} {
+      allow read:  if true;   // TODO(phase 3): gate to inFamily(resource.data.familyId)
+      allow write: if false;
+    }
+
+    // --- Not yet secured — left permissive so Phase 1 regresses nothing ---
+    // TODO(phase 2): migrate /api/mealPlans + /api/myGroceryLists* to firebase-
+    // admin, then flip these to `if false`.
+    match /mealPlans/{id}    { allow read, write: if true; }
+    match /groceryLists/{id} { allow read, write: if true; }
+    // TODO(phase 3): move createUserProfile / removeFamilyMember family writes to
+    // admin, then lock users (owner-only, familyId frozen) and families
+    // (read: member-only, write: false).
+    match /users/{id}    { allow read, write: if true; }
+    match /families/{id} { allow read, write: if true; }
   }
 }
