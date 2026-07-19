@@ -10,6 +10,17 @@ const MIN_API_REQUEST_INTERVAL_MS = 2000;
 
 let inFlightDefaultRecipesRequest: Promise<{ recipes?: Recipe[] }> | null = null;
 
+// Spoonacular's random/complexSearch endpoints return overlapping ids across pages, so
+// infinite-scroll appends can repeat a recipe — dedupe by id to keep React keys unique.
+const dedupeById = (recipes: Recipe[]): Recipe[] => {
+  const seen = new Set<Recipe['id']>();
+  return recipes.filter((recipe) => {
+    if (seen.has(recipe.id)) return false;
+    seen.add(recipe.id);
+    return true;
+  });
+};
+
 export function useBrowseRecipes(): UseBrowseRecipesResult {
   const [recipeList, setRecipeList] = useState<Recipe[]>([]);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
@@ -141,7 +152,7 @@ export function useBrowseRecipes(): UseBrowseRecipesResult {
           ? data.recipes.filter((recipe: Recipe) => hasValidImageUrl(recipe?.image))
           : [];
         setRecipeList((prev) => {
-          const updatedRecipes = append ? [...prev, ...nextRecipes] : nextRecipes;
+          const updatedRecipes = dedupeById(append ? [...prev, ...nextRecipes] : nextRecipes);
           recipeCountRef.current = updatedRecipes.length;
           return updatedRecipes;
         });
@@ -178,11 +189,10 @@ export function useBrowseRecipes(): UseBrowseRecipesResult {
         const data = await res.json();
         const nextResultsRaw = Array.isArray(data?.results) ? data.results : [];
         const nextResults = nextResultsRaw.filter((recipe: Recipe) => hasValidImageUrl(recipe?.image));
-        setRecipeList((prev) => {
-          const updatedRecipes = append ? [...prev, ...nextResults] : nextResults;
-          recipeCountRef.current = updatedRecipes.length;
-          return updatedRecipes;
-        });
+        setRecipeList((prev) => dedupeById(append ? [...prev, ...nextResults] : nextResults));
+        // Advance the paging offset by the raw page size, not the deduped/image-filtered
+        // length, so the next complexSearch page doesn't re-request rows we already have.
+        recipeCountRef.current = (append ? recipeCountRef.current : 0) + nextResultsRaw.length;
         setHasMore(nextResultsRaw.length === 20);
         setLoading(false);
       }
