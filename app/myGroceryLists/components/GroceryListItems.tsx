@@ -68,7 +68,6 @@ export default function GroceryListItems({
   const { autoSort, isSorting, sortError } = useAutoSortItems();
   const [items, setItems] = useState<EditableItem[]>(() => hydrateItems(list.items));
   const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
   const [pendingFocus, setPendingFocus] = useState<PendingFocus | null>(null);
   const { register: registerInput, elements: inputRefs } = useAutoGrowTextareas<string>();
   const focusedNameRef = useRef<string>('');
@@ -83,27 +82,25 @@ export default function GroceryListItems({
     setPendingFocus(null);
   }, [pendingFocus, items, inputRefs]);
 
-  const persistItems = async (nextItems: EditableItem[]): Promise<boolean> => {
-    setSaving(true);
+  // Fire-and-forget: the local state has already updated, so the PATCH runs
+  // silently in the background and never disables a control. Only a failure
+  // surfaces, as an error line.
+  const persistItems = (nextItems: EditableItem[]) => {
     setError('');
-    try {
-      await updateItemsMutation.mutateAsync({ listId: list.id, items: nextItems });
-      return true;
-    } catch (requestError) {
-      console.error('Failed to update grocery list:', requestError);
-      setError('Could not save changes. Please try again.');
-      return false;
-    } finally {
-      setSaving(false);
-    }
+    updateItemsMutation.mutate(
+      { listId: list.id, items: nextItems },
+      {
+        onError: (requestError) => {
+          console.error('Failed to update grocery list:', requestError);
+          setError('Could not save changes. Please try again.');
+        },
+      }
+    );
   };
 
-  // Reordering is optimistic and rolls back if the save fails.
-  const reorderItems = async (nextItems: EditableItem[]) => {
-    const previousItems = items;
+  const reorderItems = (nextItems: EditableItem[]) => {
     setItems(nextItems);
-    const saved = await persistItems(nextItems);
-    if (!saved) setItems(previousItems);
+    persistItems(nextItems);
   };
 
   // Held in a ref so the signal effect below can stay keyed on the signal alone
@@ -111,7 +108,7 @@ export default function GroceryListItems({
   const runAutoSortRef = useRef(async () => {});
   runAutoSortRef.current = async () => {
     const sorted = await autoSort(items);
-    if (sorted) await reorderItems(sorted);
+    if (sorted) reorderItems(sorted);
   };
 
   useEffect(() => {
@@ -145,7 +142,7 @@ export default function GroceryListItems({
       if (item.category) tagByName.set(normalizeIngredientName(extractItemName(item.name)), item.category);
     });
 
-    await reorderItems(
+    reorderItems(
       merged.map((item) => {
         if (item.category) return item;
         const category = tagByName.get(normalizeIngredientName(extractItemName(item.name)));
@@ -176,15 +173,9 @@ export default function GroceryListItems({
     sortingChangeRef.current(isSorting);
   }, [isSorting]);
 
-  const handleToggleItem = (index: number) => {
-    const nextItems = items.map((item, i) => (i === index ? { ...item, checked: !item.checked } : item));
-    setItems(nextItems);
-    void persistItems(nextItems);
-  };
-
   const handleSendToTop = (index: number) => {
     if (index <= 0) return;
-    void reorderItems([items[index], ...items.filter((_item, i) => i !== index)]);
+    reorderItems([items[index], ...items.filter((_item, i) => i !== index)]);
   };
 
   const handleNameChange = (index: number, name: string) => {
@@ -201,15 +192,16 @@ export default function GroceryListItems({
     const item = items[index];
     if (!item?.name.trim()) return;
     if (item.name === focusedNameRef.current) return;
-    void persistItems(items);
+    persistItems(items);
   };
 
-  // Deleting an existing item persists immediately. Emptying the list is allowed;
+  // Removing an item persists immediately. Ticking the checkbox routes here too:
+  // a checked item is done, so it just disappears. Emptying the list is allowed;
   // a blank row is kept so there's always an input to type into.
   const handleDeleteItem = (index: number) => {
     const nextItems = items.filter((_item, i) => i !== index);
     setItems(nextItems.length > 0 ? nextItems : hydrateItems([]));
-    void persistItems(nextItems);
+    persistItems(nextItems);
   };
 
   // Enter always inserts a fresh blank item right after the current one and
@@ -234,7 +226,7 @@ export default function GroceryListItems({
     const nextItems = items.filter((_item, i) => i !== index);
     setItems(nextItems);
     setPendingFocus({ index: index - 1, caret: previous.name.length });
-    void persistItems(nextItems);
+    persistItems(nextItems);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>, index: number) => {
@@ -257,7 +249,7 @@ export default function GroceryListItems({
       <SortableVerticalList
         items={items}
         getKey={(item) => item.id}
-        onReorder={(nextItems) => void reorderItems(nextItems)}
+        onReorder={(nextItems) => reorderItems(nextItems)}
         className={styles.itemsList}
         dragMode="row"
         renderItem={(item, handleProps, isOverlay) => {
@@ -273,11 +265,10 @@ export default function GroceryListItems({
               <Checkbox
                 className={styles.itemCheckbox}
                 checked={Boolean(item.checked)}
-                onChange={() => handleToggleItem(index)}
+                onChange={() => handleDeleteItem(index)}
                 onMouseDown={(event) => event.stopPropagation()}
                 onTouchStart={(event) => event.stopPropagation()}
-                disabled={saving}
-                inputProps={{ 'aria-label': `toggle ${item.name || 'item'}` }}
+                inputProps={{ 'aria-label': `check off ${item.name || 'item'}` }}
               />
 
               <textarea
@@ -294,7 +285,6 @@ export default function GroceryListItems({
                 // starting a row drag.
                 onMouseDown={(event) => event.stopPropagation()}
                 onTouchStart={(event) => event.stopPropagation()}
-                disabled={saving}
               />
 
               <div className={styles.itemFooter}>
@@ -304,9 +294,8 @@ export default function GroceryListItems({
                   </span>
                 )}
 
-                {/* preventDefault on mousedown keeps focus in the field: a blur would fire a
-                    save that disables these buttons mid-click, swallowing it. stopPropagation
-                    keeps the click from arming a row drag. */}
+                {/* preventDefault on mousedown keeps focus in the field so the click
+                    lands; stopPropagation keeps it from arming a row drag. */}
                 <IconButton
                   className={styles.itemSendToTopButton}
                   onMouseDown={(event) => {
@@ -315,7 +304,7 @@ export default function GroceryListItems({
                   }}
                   onTouchStart={(event) => event.stopPropagation()}
                   onClick={() => handleSendToTop(index)}
-                  disabled={saving || index <= 0}
+                  disabled={index <= 0}
                   aria-label={`Send ${item.name || 'item'} to top`}
                   size="small"
                 >
@@ -330,7 +319,6 @@ export default function GroceryListItems({
                   }}
                   onTouchStart={(event) => event.stopPropagation()}
                   onClick={() => handleDeleteItem(index)}
-                  disabled={saving}
                   aria-label={`Delete ${item.name || 'item'}`}
                   size="small"
                 >
