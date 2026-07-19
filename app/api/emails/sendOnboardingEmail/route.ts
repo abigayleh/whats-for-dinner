@@ -208,6 +208,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to send email' }, { status: 500 });
     }
 
+    // Best-effort heads-up to the admin that a new user signed up. Never blocks
+    // or fails the signup — a rejected notification just gets logged.
+    void notifyAdminOfNewUser(FROM_EMAIL, email, name);
+
     return NextResponse.json({ success: true, id: result.data?.id });
   } catch (error) {
     console.error('Email sending error:', error);
@@ -215,5 +219,31 @@ export async function POST(request: NextRequest) {
       { error: 'Failed to send email' },
       { status: 500 }
     );
+  }
+}
+
+async function notifyAdminOfNewUser(fromEmail: string, userEmail: string, userName?: string) {
+  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || 'abigayle@openscreen.com';
+  const safeName = escapeHtml(userName || 'Unknown');
+  const safeEmail = escapeHtml(userEmail);
+
+  try {
+    const result = await resend.emails.send({
+      from: fromEmail,
+      to: adminEmail,
+      subject: `New sign-up: ${userName || userEmail}`,
+      html: `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #3A423D;">
+          <h2 style="color: #12574A; margin: 0 0 12px;">A new user just signed up 🎉</h2>
+          <p style="margin: 0 0 6px;"><strong>Name:</strong> ${safeName}</p>
+          <p style="margin: 0;"><strong>Email:</strong> ${safeEmail}</p>
+        </div>
+      `,
+    });
+    if (result.error) {
+      console.error('Resend rejected the new-user notification:', result.error);
+    }
+  } catch (error) {
+    console.error('New-user notification error:', error);
   }
 }
