@@ -61,9 +61,15 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.userId);
     }
 
-    // --- Phase 1: admin-only collections (writes bypass rules; clients get nothing) ---
+    // --- Admin-only collections (writes bypass rules; clients get nothing) ---
+    // All reads/writes go through authenticated firebase-admin routes; no client
+    // Firestore path remains for these.
     match /quickAddItems/{id}  { allow read, write: if false; }
     match /passwordUpdate/{id} { allow read, write: if false; }
+    // mealPlans + groceryLists: served only by /api/mealPlans and
+    // /api/myGroceryLists* (requireUser + loadFamilyAccess ownership checks).
+    match /mealPlans/{id}      { allow read, write: if false; }
+    match /groceryLists/{id}   { allow read, write: if false; }
 
     // invitations: written only via firebase-admin. Reads stay open until Phase 3
     // moves the unauthenticated acceptInvitation token-lookup to admin.
@@ -72,11 +78,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // --- Not yet secured — left permissive so Phase 1 regresses nothing ---
-    // TODO(phase 2): migrate /api/mealPlans + /api/myGroceryLists* to firebase-
-    // admin, then flip these to `if false`.
-    match /mealPlans/{id}    { allow read, write: if true; }
-    match /groceryLists/{id} { allow read, write: if true; }
+    // --- Not yet secured — left permissive so Phase 2 regresses nothing ---
     // TODO(phase 3): move createUserProfile / removeFamilyMember family writes to
     // admin, then lock users (owner-only, familyId frozen) and families
     // (read: member-only, write: false).
