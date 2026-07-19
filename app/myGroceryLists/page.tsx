@@ -10,6 +10,7 @@ import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../AuthContext';
 import type { QuickAddItem } from '../hooks/useQuickAddItems';
+import { authedFetch } from '../utils/authedFetch';
 import GroceryListItems from './components/GroceryListItems';
 import QuickAddModal from './components/QuickAddModal';
 import SortableVerticalList from './components/SortableVerticalList';
@@ -93,7 +94,7 @@ export default function MyGroceryListsPage() {
       ));
 
       const params = new URLSearchParams({ userIds: normalizedUserIds.join(',') });
-      const response = await fetch(`/api/myGroceryLists?${params.toString()}`);
+      const response = await authedFetch(`/api/myGroceryLists?${params.toString()}`);
 
       if (!response.ok) {
         throw new Error('Failed to load grocery lists.');
@@ -107,7 +108,7 @@ export default function MyGroceryListsPage() {
 
   const deleteListMutation = useMutation({
     mutationFn: async (normalizedListId: string) => {
-      const response = await fetch(`/api/myGroceryLists/${encodeURIComponent(normalizedListId)}`, {
+      const response = await authedFetch(`/api/myGroceryLists/${encodeURIComponent(normalizedListId)}`, {
         method: 'DELETE',
       });
 
@@ -150,9 +151,8 @@ export default function MyGroceryListsPage() {
     setError('');
 
     try {
-      const response = await fetch('/api/myGroceryLists/reorder', {
+      const response = await authedFetch('/api/myGroceryLists/reorder', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderedIds: stamped.map((list) => list.id) }),
       });
 

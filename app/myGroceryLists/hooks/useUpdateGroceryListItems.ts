@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '../../AuthContext';
+import { authedFetch } from '../../utils/authedFetch';
 
 export interface GroceryListItem {
   name: string;
@@ -21,9 +22,8 @@ export function useUpdateGroceryListItems() {
 
   return useMutation({
     mutationFn: async ({ listId, items }: { listId: string; items: GroceryListItem[] }) => {
-      const response = await fetch(`/api/myGroceryLists/${listId}`, {
+      const response = await authedFetch(`/api/myGroceryLists/${listId}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items: items.map(({ name, checked, category }) => ({ name, checked, category })) }),
       });
 

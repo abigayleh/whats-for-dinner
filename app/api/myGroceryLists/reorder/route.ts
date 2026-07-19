@@ -1,23 +1,17 @@
 import { NextResponse } from 'next/server';
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { doc, getFirestore, writeBatch } from 'firebase/firestore';
 
-const firebaseConfig = {
-  apiKey: 'AIzaSyA_0Tq8pYxdri8AhdgpcLXCAtpsYMZDiEg',
-  authDomain: 'forkyeah-89109.firebaseapp.com',
-  projectId: 'forkyeah-89109',
-  storageBucket: 'forkyeah-89109.firebasestorage.app',
-  messagingSenderId: '888702110970',
-  appId: '1:888702110970:web:33b28857d881145755cd43',
-  measurementId: 'G-FFC8KQR6N0',
-};
+import { loadFamilyAccess } from '../../../lib/familyAccess';
+import { adminDb } from '../../../lib/firebaseAdmin';
+import { forbidden, requireUser, unauthorized } from '../../../lib/requireUser';
 
-const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const db = getFirestore(firebaseApp);
+export const runtime = 'nodejs';
 
 // Stamp `order` on every list to match its position in orderedIds. A list with no
 // `order` yet sorts last (by createdAt) until the first reorder stamps them all.
 export async function PATCH(request: Request) {
+  const caller = await requireUser(request);
+  if (!caller) return unauthorized();
+
   try {
     const body = await request.json();
     const rawIds = Array.isArray(body?.orderedIds) ? body.orderedIds : [];
@@ -29,9 +23,20 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Missing orderedIds.' }, { status: 400 });
     }
 
-    const batch = writeBatch(db);
-    orderedIds.forEach((id, index) => {
-      batch.set(doc(db, 'groceryLists', id), { order: index }, { merge: true });
+    const { userIds } = await loadFamilyAccess(caller);
+    const refs = orderedIds.map((id) => adminDb.collection('groceryLists').doc(id));
+    const snapshots = await adminDb.getAll(...refs);
+
+    for (const snapshot of snapshots) {
+      if (!snapshot.exists) {
+        return NextResponse.json({ error: 'Grocery list not found.' }, { status: 404 });
+      }
+      if (!userIds.includes(String(snapshot.data()?.userId || ''))) return forbidden();
+    }
+
+    const batch = adminDb.batch();
+    refs.forEach((ref, index) => {
+      batch.set(ref, { order: index }, { merge: true });
     });
     await batch.commit();
 

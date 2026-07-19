@@ -10,6 +10,7 @@ import type {
 import type { ActiveMealCell, Meal } from '../components/types';
 import type { UseRecipePickerProps, UserRecipeRecord } from './types';
 import type { RecipeBrowserSelection, RecipeBrowserViewModel } from '../../components/recipeBrowser/types';
+import { authedFetch } from '../../utils/authedFetch';
 import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
 import {
   getSpoonacularIngredientNames,
@@ -75,7 +76,7 @@ export function useRecipePicker({
       }
 
       const params = new URLSearchParams({ userIds: normalizedFamilyUserIds.join(',') });
-      const mealPlansResponse = await fetch(`/api/mealPlans?${params.toString()}`);
+      const mealPlansResponse = await authedFetch(`/api/mealPlans?${params.toString()}`);
       if (!mealPlansResponse.ok) {
         throw new Error('Failed to load meal plans.');
       }
@@ -98,15 +99,9 @@ export function useRecipePicker({
         throw new Error('User not authenticated');
       }
 
-      const response = await fetch('/api/mealPlans', {
+      const response = await authedFetch('/api/mealPlans', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userId: currentUserId,
-          ...payload,
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
@@ -120,7 +115,7 @@ export function useRecipePicker({
 
   const deleteMealPlanMutation = useMutation({
     mutationFn: async (mealPlanId: string) => {
-      const response = await fetch(`/api/mealPlans?id=${encodeURIComponent(mealPlanId)}`, {
+      const response = await authedFetch(`/api/mealPlans?id=${encodeURIComponent(mealPlanId)}`, {
         method: 'DELETE',
       });
 

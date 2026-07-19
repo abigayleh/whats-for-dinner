@@ -8,6 +8,7 @@ import { IconButton } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../AuthContext';
+import { authedFetch } from '../utils/authedFetch';
 import type { GroceryListFormData } from './types';
 import { useMealPlanGenerator } from './hooks/useMealPlanGenerator';
 import MealPlanGenerateModal from './components/MealPlanGenerateModal';
@@ -33,12 +34,9 @@ export default function AddGroceryListPage() {
   const itemInput = watch('itemInput');
 
   const createListMutation = useMutation({
-    mutationFn: async (payload: { name: string; userId: string; items: string[] }) => {
-      const response = await fetch('/api/myGroceryLists', {
+    mutationFn: async (payload: { name: string; items: string[] }) => {
+      const response = await authedFetch('/api/myGroceryLists', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify(payload),
       });
 
@@ -93,8 +91,7 @@ export default function AddGroceryListPage() {
   const onSubmit = async (data: GroceryListFormData) => {
     setIsSaving(true);
     try {
-      const userId = String(user?.uid || '').trim();
-      if (!userId) {
+      if (!user?.uid) {
         alert('You must be logged in to save a grocery list.');
         setIsSaving(false);
         return;
@@ -102,7 +99,6 @@ export default function AddGroceryListPage() {
 
       await createListMutation.mutateAsync({
         name: data.title,
-        userId,
         items: data.items,
       });
 

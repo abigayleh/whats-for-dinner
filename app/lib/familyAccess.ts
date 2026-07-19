@@ -59,3 +59,29 @@ export async function loadFamilyAccess(caller: Caller): Promise<FamilyAccess> {
 
   return { userIds: ids, emails, familyId };
 }
+
+// Shared "get everything for the whole family" read, admin-SDK equivalent of the
+// client-side fetchDocsForFamily in app/auth/familyData.js. 'in' queries cap at 30
+// values; chunk at 10 to stay well under that even as Firestore's own limit shifts.
+export async function fetchFamilyDocs<T = Record<string, unknown>>(
+  collectionName: string,
+  userIds: string[]
+): Promise<(T & { id: string })[]> {
+  const ids = userIds.filter((id) => id.length > 0);
+  if (ids.length === 0) return [];
+
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += 10) chunks.push(ids.slice(i, i + 10));
+
+  const snapshots = await Promise.all(
+    chunks.map((chunk) => adminDb.collection(collectionName).where('userId', 'in', chunk).get())
+  );
+
+  const docs: (T & { id: string })[] = [];
+  snapshots.forEach((snapshot) => {
+    snapshot.forEach((docSnap) => {
+      docs.push({ id: docSnap.id, ...(docSnap.data() as T) });
+    });
+  });
+  return docs;
+}

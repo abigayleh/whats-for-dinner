@@ -254,7 +254,7 @@ export default function MyFamilyPage() {
         const targetUserIds = Array.from(new Set([user.uid, ...normalizedFamilyUserIds]));
 
         const params = new URLSearchParams({ userIds: targetUserIds.join(',') });
-        const response = await fetch(`/api/myGroceryLists?${params.toString()}`);
+        const response = await authedFetch(`/api/myGroceryLists?${params.toString()}`);
         if (!response.ok) {
           throw new Error('Failed to load grocery lists.');
         }

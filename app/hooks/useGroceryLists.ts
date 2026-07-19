@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../AuthContext';
+import { authedFetch } from '../utils/authedFetch';
 import type { GroceryItem } from '../utils/groceryItemMerge';
 
 export interface GroceryListRecord {
@@ -30,7 +31,7 @@ export function useGroceryLists(enabled = true) {
       ));
 
       const params = new URLSearchParams({ userIds: normalizedUserIds.join(',') });
-      const response = await fetch(`/api/myGroceryLists?${params.toString()}`);
+      const response = await authedFetch(`/api/myGroceryLists?${params.toString()}`);
 
       if (!response.ok) {
         throw new Error('Failed to load grocery lists.');

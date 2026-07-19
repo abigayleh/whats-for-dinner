@@ -1,44 +1,19 @@
 import { NextResponse } from 'next/server';
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import {
-  addDoc,
-  collection,
-  getFirestore,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { fetchDocsForFamily } from '../../auth/familyData';
+import { FieldValue } from 'firebase-admin/firestore';
 
-const firebaseConfig = {
-  apiKey: 'AIzaSyA_0Tq8pYxdri8AhdgpcLXCAtpsYMZDiEg',
-  authDomain: 'forkyeah-89109.firebaseapp.com',
-  projectId: 'forkyeah-89109',
-  storageBucket: 'forkyeah-89109.firebasestorage.app',
-  messagingSenderId: '888702110970',
-  appId: '1:888702110970:web:33b28857d881145755cd43',
-  measurementId: 'G-FFC8KQR6N0',
-};
+import { fetchFamilyDocs, loadFamilyAccess } from '../../lib/familyAccess';
+import { adminDb } from '../../lib/firebaseAdmin';
+import { requireUser, unauthorized } from '../../lib/requireUser';
 
-const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const db = getFirestore(firebaseApp);
+export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
+  const caller = await requireUser(request);
+  if (!caller) return unauthorized();
+
   try {
-    const { searchParams } = new URL(request.url);
-    const userIdsParam = searchParams.get('userIds') || '';
-    const singleUserIdParam = searchParams.get('userId') || '';
-
-    const normalizedUserIds = Array.from(new Set(
-      `${userIdsParam}${singleUserIdParam ? `,${singleUserIdParam}` : ''}`
-        .split(',')
-        .map((id) => id.trim())
-        .filter((id) => id.length > 0)
-    ));
-
-    if (normalizedUserIds.length === 0) {
-      return NextResponse.json({ error: 'Missing userId(s).' }, { status: 400 });
-    }
-
-    const groceryLists = await fetchDocsForFamily(db, 'groceryLists', normalizedUserIds);
+    const { userIds } = await loadFamilyAccess(caller);
+    const groceryLists = await fetchFamilyDocs('groceryLists', userIds);
 
     return NextResponse.json({ groceryLists }, { status: 200 });
   } catch (error) {
@@ -48,9 +23,11 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const caller = await requireUser(request);
+  if (!caller) return unauthorized();
+
   try {
     const body = await request.json();
-    const userId = String(body?.userId || '').trim();
     const name = String(body?.name || '').trim();
 
     const rawItems = Array.isArray(body?.items) ? body.items : [];
@@ -60,18 +37,18 @@ export async function POST(request: Request) {
       .map((item: string) => ({ name: item, checked: false }));
 
     // An empty list is valid — items can be added after it's created.
-    if (!userId || !name) {
+    if (!name) {
       return NextResponse.json({ error: 'Invalid grocery list payload.' }, { status: 400 });
     }
 
     const payload = {
-      userId,
+      userId: caller.uid,
       name,
       items: normalizedItems,
-      createdAt: serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     };
 
-    const docRef = await addDoc(collection(db, 'groceryLists'), payload);
+    const docRef = await adminDb.collection('groceryLists').add(payload);
     return NextResponse.json({ id: docRef.id, ...payload }, { status: 201 });
   } catch (error) {
     console.error('Error creating grocery list:', error);

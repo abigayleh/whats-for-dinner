@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { authedFetch } from '../../utils/authedFetch';
 import { getSpoonacularRecipesByIds } from '../../utils/spoonacularRecipeCache';
 import type { CustomRecipe, CustomRecipeIngredient } from '../../savedRecipes/types';
 import type {
@@ -172,7 +173,7 @@ export function useMealPlanGenerator({
       const plans = await queryClient.fetchQuery({
         queryKey: ['mealPlans', { userIds: normalizedUserIds.join(',') }],
         queryFn: async () => {
-          const response = await fetch(`/api/mealPlans?${params.toString()}`);
+          const response = await authedFetch(`/api/mealPlans?${params.toString()}`);
           if (!response.ok) throw new Error('Failed to load meal plans.');
 
           const payload = await response.json();

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '../../AuthContext';
 import { useGroceryLists } from '../../hooks/useGroceryLists';
+import { authedFetch } from '../../utils/authedFetch';
 import {
   ingredientToLine,
   lineToIngredient,
@@ -26,7 +26,6 @@ export function useAddToGroceryList({
   initialServings,
   onClose,
 }: UseAddToGroceryListParams) {
-  const { user } = useAuth();
   const queryClient = useQueryClient();
   const listsQuery = useGroceryLists(open);
   const lists = useMemo(() => listsQuery.data || [], [listsQuery.data]);
@@ -120,18 +119,16 @@ export function useAddToGroceryList({
   };
 
   const createListWithItems = async (name: string, itemNames: string[]) => {
-    const response = await fetch('/api/myGroceryLists', {
+    const response = await authedFetch('/api/myGroceryLists', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: user?.uid, name, items: itemNames }),
+      body: JSON.stringify({ name, items: itemNames }),
     });
     if (!response.ok) throw new Error('Failed to create grocery list.');
   };
 
   const patchListItems = async (listId: string, items: { name: string; checked: boolean }[]) => {
-    const response = await fetch(`/api/myGroceryLists/${encodeURIComponent(listId)}`, {
+    const response = await authedFetch(`/api/myGroceryLists/${encodeURIComponent(listId)}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ items }),
     });
     if (!response.ok) throw new Error('Failed to update grocery list.');

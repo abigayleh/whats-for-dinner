@@ -1,46 +1,19 @@
 import { NextResponse } from 'next/server';
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getFirestore,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { fetchDocsForFamily } from '../../auth/familyData';
+import { FieldValue } from 'firebase-admin/firestore';
 
-const firebaseConfig = {
-  apiKey: 'AIzaSyA_0Tq8pYxdri8AhdgpcLXCAtpsYMZDiEg',
-  authDomain: 'forkyeah-89109.firebaseapp.com',
-  projectId: 'forkyeah-89109',
-  storageBucket: 'forkyeah-89109.firebasestorage.app',
-  messagingSenderId: '888702110970',
-  appId: '1:888702110970:web:33b28857d881145755cd43',
-  measurementId: 'G-FFC8KQR6N0',
-};
+import { fetchFamilyDocs, loadFamilyAccess } from '../../lib/familyAccess';
+import { adminDb } from '../../lib/firebaseAdmin';
+import { forbidden, requireUser, unauthorized } from '../../lib/requireUser';
 
-const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const db = getFirestore(firebaseApp);
+export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
+  const caller = await requireUser(request);
+  if (!caller) return unauthorized();
+
   try {
-    const { searchParams } = new URL(request.url);
-    const userIdsParam = searchParams.get('userIds') || '';
-    const singleUserIdParam = searchParams.get('userId') || '';
-
-    const normalizedUserIds = Array.from(new Set(
-      `${userIdsParam}${singleUserIdParam ? `,${singleUserIdParam}` : ''}`
-        .split(',')
-        .map((id) => id.trim())
-        .filter((id) => id.length > 0)
-    ));
-
-    if (normalizedUserIds.length === 0) {
-      return NextResponse.json({ error: 'Missing userId(s).' }, { status: 400 });
-    }
-
-    const plans = await fetchDocsForFamily(db, 'mealPlans', normalizedUserIds);
+    const { userIds } = await loadFamilyAccess(caller);
+    const plans = await fetchFamilyDocs('mealPlans', userIds);
 
     return NextResponse.json({ plans }, { status: 200 });
   } catch (error) {
@@ -50,40 +23,35 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const caller = await requireUser(request);
+  if (!caller) return unauthorized();
+
   try {
     const body = await request.json();
-    const {
-      userId,
-      recipeId,
-      isMyRecipe,
-      servings,
-      date,
-      type,
-    } = body || {};
+    const { recipeId, isMyRecipe, servings, date, type } = body || {};
 
-    const normalizedUserId = String(userId || '').trim();
     const normalizedRecipeId = String(recipeId || '').trim();
     const normalizedDate = String(date || '').trim();
     const normalizedType = String(type || '').trim().toLowerCase();
     const validTypes = new Set(['breakfast', 'lunch', 'dinner', 'snack']);
 
-    if (!normalizedUserId || !normalizedRecipeId || !normalizedDate || !validTypes.has(normalizedType)) {
+    if (!normalizedRecipeId || !normalizedDate || !validTypes.has(normalizedType)) {
       return NextResponse.json({ error: 'Invalid meal plan payload.' }, { status: 400 });
     }
 
     const parsedServings = Number.parseInt(String(servings), 10);
 
     const payload = {
-      userId: normalizedUserId,
+      userId: caller.uid,
       recipeId: normalizedRecipeId,
       isMyRecipe: Boolean(isMyRecipe),
       servings: Number.isFinite(parsedServings) ? Math.max(1, parsedServings) : 2,
       date: normalizedDate,
       type: normalizedType,
-      createdAt: serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     };
 
-    const docRef = await addDoc(collection(db, 'mealPlans'), payload);
+    const docRef = await adminDb.collection('mealPlans').add(payload);
 
     return NextResponse.json({ id: docRef.id, ...payload }, { status: 201 });
   } catch (error) {
@@ -93,6 +61,9 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const caller = await requireUser(request);
+  if (!caller) return unauthorized();
+
   try {
     const { searchParams } = new URL(request.url);
     const id = String(searchParams.get('id') || '').trim();
@@ -101,7 +72,17 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Missing meal plan id.' }, { status: 400 });
     }
 
-    await deleteDoc(doc(db, 'mealPlans', id));
+    const docRef = adminDb.collection('mealPlans').doc(id);
+    const snapshot = await docRef.get();
+
+    if (!snapshot.exists) {
+      return NextResponse.json({ error: 'Meal plan not found.' }, { status: 404 });
+    }
+
+    const { userIds } = await loadFamilyAccess(caller);
+    if (!userIds.includes(String(snapshot.data()?.userId || ''))) return forbidden();
+
+    await docRef.delete();
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
     console.error('Error deleting meal plan:', error);
