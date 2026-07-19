@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { useToast } from '../../ToastContext';
 
 export function useListOrdering<T>(
   list: T[],
@@ -8,6 +9,7 @@ export function useListOrdering<T>(
   persist: (orderedList: T[]) => Promise<void>
 ) {
   const [isReordering, setIsReordering] = useState(false);
+  const { showToast } = useToast();
 
   const reorder = async (nextOrder: T[]) => {
     const previousList = list;
@@ -18,7 +20,7 @@ export function useListOrdering<T>(
     } catch (error) {
       console.error('Error reordering list:', error);
       setList(previousList);
-      alert('Could not save the new order. Please try again.');
+      showToast('Could not save the new order. Please try again.');
     } finally {
       setIsReordering(false);
     }

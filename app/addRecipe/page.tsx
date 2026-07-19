@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../AuthContext';
 import { useRecipeForm } from '../hooks/useRecipeForm';
 import { useSaveRecipeRating } from '../hooks/useSaveRecipeRating';
-import { useClearSavedRecipesCache } from '../hooks/useClearSavedRecipesCache';
 import RecipeForm from '../components/recipeForm/RecipeForm';
 import BackButton from '../../components/BackButton/BackButton';
 import styles from './styles.module.scss';
@@ -19,7 +18,6 @@ export default function AddRecipePage() {
   const folderIdFromQuery = (searchParams.get('folderId') || '').trim();
 
   const { form, buildPayload } = useRecipeForm();
-  const clearSavedRecipesCache = useClearSavedRecipesCache();
   const saveRating = useSaveRecipeRating();
 
   const onSubmit = async (event: React.FormEvent) => {
@@ -57,7 +55,6 @@ export default function AddRecipePage() {
         }
       }
 
-      clearSavedRecipesCache();
       if (typeof window !== 'undefined' && user?.uid && folderIdFromQuery) {
         sessionStorage.setItem(
           `savedRecipesFilters:${user.uid}`,

@@ -76,14 +76,6 @@ export interface UserRecipes {
 // recipes rather than on them: it's per-user data, and myRecipes holds raw recipe docs.
 export type UserRatingMap = Record<string, number>;
 
-export interface SavedRecipesCacheData {
-  savedRecipes: Recipe[];
-  wantToTry: Recipe[];
-  myRecipes: CustomRecipe[];
-  folders: FolderWithResolvedRecipes[];
-  ratings?: UserRatingMap;
-}
-
 export interface FolderRecipeRef {
   recipeId: string;
   isMyRecipe: boolean;

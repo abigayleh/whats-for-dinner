@@ -8,7 +8,6 @@ import { useGoBack } from '../../../hooks/useGoBack';
 import { useUserRating } from '../../../hooks/useUserRating';
 import { useSaveRecipeRating } from '../../../hooks/useSaveRecipeRating';
 import { starsToRating } from '../../../utils/recipeRating';
-import { useClearSavedRecipesCache } from '../../../hooks/useClearSavedRecipesCache';
 import type { CustomRecipe } from '../../../savedRecipes/types';
 import { normalizeSteps } from '../../../savedRecipes/types';
 import { useRecipeDetails } from '../../../recipe/[id]/hooks/useRecipeDetails';
@@ -20,7 +19,6 @@ export function useEditRecipePage(recipeId: string, isFork: boolean) {
   const router = useRouter();
   const { getMyRecipeById, updateMyRecipe, convertSpoonacularToMyRecipe } = useAuth();
   const goBack = useGoBack(isFork ? `/recipe/${recipeId}` : `/myRecipe/${recipeId}`);
-  const clearSavedRecipesCache = useClearSavedRecipesCache();
   const saveRating = useSaveRecipeRating();
   // Forking reads the Spoonacular-keyed doc; editing reads the custom one.
   const { stars: savedStars, loading: isLoadingRating } = useUserRating(recipeId, !isFork);
@@ -89,8 +87,6 @@ export function useEditRecipePage(recipeId: string, isFork: boolean) {
 
     setIsSaving(true);
     try {
-      clearSavedRecipesCache();
-
       if (isFork) {
         const { recipeId: newRecipeId } = await convertSpoonacularToMyRecipe(recipeId, payload);
         // After the convert, which carries the pre-fork rating forward — so the form's

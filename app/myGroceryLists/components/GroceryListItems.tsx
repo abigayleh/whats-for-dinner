@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Checkbox, IconButton } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import VerticalAlignTopIcon from '@mui/icons-material/VerticalAlignTop';
+import { useToast } from '../../ToastContext';
 import { useAutoGrowTextareas } from '../../hooks/useAutoGrowTextareas';
 import type { QuickAddItem } from '../../hooks/useQuickAddItems';
 import { isGroceryCategory } from '../../utils/groceryCategories';
@@ -66,8 +67,8 @@ export default function GroceryListItems({
 }: GroceryListItemsProps) {
   const updateItemsMutation = useUpdateGroceryListItems();
   const { autoSort, isSorting, sortError } = useAutoSortItems();
+  const { showToast } = useToast();
   const [items, setItems] = useState<EditableItem[]>(() => hydrateItems(list.items));
-  const [error, setError] = useState('');
   const [pendingFocus, setPendingFocus] = useState<PendingFocus | null>(null);
   const { register: registerInput, elements: inputRefs } = useAutoGrowTextareas<string>();
   const focusedNameRef = useRef<string>('');
@@ -84,15 +85,14 @@ export default function GroceryListItems({
 
   // Fire-and-forget: the local state has already updated, so the PATCH runs
   // silently in the background and never disables a control. Only a failure
-  // surfaces, as an error line.
+  // surfaces, as a toast.
   const persistItems = (nextItems: EditableItem[]) => {
-    setError('');
     updateItemsMutation.mutate(
       { listId: list.id, items: nextItems },
       {
         onError: (requestError) => {
           console.error('Failed to update grocery list:', requestError);
-          setError('Could not save changes. Please try again.');
+          showToast('Could not save changes. Please try again.');
         },
       }
     );
@@ -245,7 +245,7 @@ export default function GroceryListItems({
 
   return (
     <div>
-      {(error || sortError) && <p className={styles.errorText}>{error || sortError}</p>}
+      {sortError && <p className={styles.errorText}>{sortError}</p>}
       <SortableVerticalList
         items={items}
         getKey={(item) => item.id}

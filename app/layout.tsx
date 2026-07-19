@@ -3,6 +3,7 @@ import { Bitter, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "./AuthContext";
 import { QueryProvider } from "./queryProvider";
+import { ToastProvider } from "./ToastContext";
 import Menu from "@/components/Menu";
 
 const bitter = Bitter({
@@ -41,10 +42,12 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${bitter.variable} ${nunitoSans.variable} antialiased`}>
         <QueryProvider>
-          <AuthProvider>
-            <Menu />
-            {children}
-          </AuthProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <Menu />
+              {children}
+            </AuthProvider>
+          </ToastProvider>
         </QueryProvider>
       </body>
     </html>

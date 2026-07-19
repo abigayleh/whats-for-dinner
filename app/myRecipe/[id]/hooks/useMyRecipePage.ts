@@ -5,13 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../AuthContext';
 import type { CustomRecipe } from '../../../savedRecipes/types';
 import { normalizeSteps } from '../../../savedRecipes/types';
-import { useClearSavedRecipesCache } from '../../../hooks/useClearSavedRecipesCache';
 import { convertToSystem, detectDominantSystem, type UnitSystem } from '../../../utils/unitConversion';
 
 export function useMyRecipePage(recipeId: string) {
   const router = useRouter();
   const { getMyRecipeById, updateMyRecipe, deleteMyRecipe } = useAuth();
-  const clearSavedRecipesCache = useClearSavedRecipesCache();
 
   const [recipe, setRecipe] = useState<CustomRecipe | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,7 +50,6 @@ export function useMyRecipePage(recipeId: string) {
     setIsDeleting(true);
     try {
       await deleteMyRecipe(currentRecipeId);
-      clearSavedRecipesCache();
       router.push('/savedRecipes');
     } catch (error) {
       console.error('Error deleting recipe:', error);
@@ -73,7 +70,6 @@ export function useMyRecipePage(recipeId: string) {
 
     try {
       await updateMyRecipe(currentRecipeId, { ingredients: nextIngredients });
-      clearSavedRecipesCache();
       setRecipe((prev) => (prev ? { ...prev, ingredients: nextIngredients } : prev));
     } catch (error) {
       console.error('Error converting ingredient unit:', error);
@@ -98,7 +94,6 @@ export function useMyRecipePage(recipeId: string) {
 
     try {
       await updateMyRecipe(currentRecipeId, { ingredients: nextIngredients });
-      clearSavedRecipesCache();
       setRecipe((prev) => (prev ? { ...prev, ingredients: nextIngredients } : prev));
     } catch (error) {
       console.error('Error converting ingredients:', error);

@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../AuthContext';
+import { useToast } from '../../ToastContext';
 import type {
   CustomRecipe,
   FolderWithResolvedRecipes,
   Recipe,
   ResolvedFolderRecipe,
-  SavedRecipesCacheData,
   SpoonacularBulkRecipe,
   UserFolder,
   UserRecipes,
@@ -39,6 +39,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     reorderWantToTryRecipes,
     deleteMyRecipe,
   } = useAuth();
+  const { showToast } = useToast();
 
   const [savedRecipes, setSavedRecipes] = useState<Recipe[]>([]);
   const [wantToTry, setWantToTry] = useState<Recipe[]>([]);
@@ -159,33 +160,13 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     } catch (error) {
       console.error('Error reordering folder recipes:', error);
       setFolders(previousFolders);
-      alert('Could not save the new order. Please try again.');
+      showToast('Could not save the new order. Please try again.');
     }
-  };
-
-  const readCache = (): SavedRecipesCacheData | null => {
-    // Cache disabled for Saved Recipes page
-    return null;
-  };
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const writeCache = (cacheData?: SavedRecipesCacheData) => {
-    // Cache disabled for Saved Recipes page
   };
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const cachedData = readCache();
-        if (cachedData) {
-          setSavedRecipes(cachedData.savedRecipes);
-          setWantToTry(cachedData.wantToTry);
-          setMyRecipes(cachedData.myRecipes);
-          setFolders(cachedData.folders);
-          setLoading(false);
-          return;
-        }
-
         const [userRecipeData, customRecipeData, folderData] = await Promise.all([
           getUserRecipes(),
           getMyRecipes(),
@@ -378,13 +359,6 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
 
         setFolders(resolvedFolders);
 
-        writeCache({
-          myRecipes: safeCustomRecipeData as CustomRecipe[],
-          savedRecipes: fetchedFavoriteRecipes,
-          wantToTry: fetchedWantToTryRecipes,
-          folders: resolvedFolders,
-        });
-
         setLoading(false);
       } catch (error) {
         console.error('Error fetching recipe data:', error);
@@ -534,7 +508,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
         });
       }
       console.error(`Error updating my recipe ${recipeType}:`, error);
-      alert('Could not update recipe status. Please try again.');
+      showToast('Could not update recipe status. Please try again.');
     }
   };
 
@@ -568,17 +542,6 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
 
       setMyRecipes((prev) => {
         const nextRecipes = prev.filter((item) => (item.recipeId || item.id) !== currentRecipeId);
-        writeCache({
-          myRecipes: nextRecipes,
-          savedRecipes: nextSavedRecipes,
-          wantToTry: nextWantToTry,
-          folders: folders.map((folder) => ({
-            ...folder,
-            resolvedRecipes: folder.resolvedRecipes.filter(
-              (folderRecipe) => !(folderRecipe.isMyRecipe && folderRecipe.recipeId === currentRecipeId)
-            ),
-          })),
-        });
 
         setFolders((prevFolders) =>
           prevFolders.map((folder) => ({
@@ -595,7 +558,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
       setRecipePendingDelete(null);
     } catch (error) {
       console.error('Error deleting recipe:', error);
-      alert('Could not delete recipe. Please try again.');
+      showToast('Could not delete recipe. Please try again.');
     } finally {
       setDeletingRecipeId(null);
     }
@@ -630,12 +593,6 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
         const nextFolders = prev.map((item) =>
           item.id === folderPendingAction.id ? { ...item, name: nextName } : item
         );
-        writeCache({
-          myRecipes,
-          savedRecipes,
-          wantToTry,
-          folders: nextFolders,
-        });
         return nextFolders;
       });
       setIsFolderEditOpen(false);
@@ -643,7 +600,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
       setFolderNameInput('');
     } catch (error) {
       console.error('Error renaming folder:', error);
-      alert('Could not rename folder. Please try again.');
+      showToast('Could not rename folder. Please try again.');
     } finally {
       setIsSavingFolderEdit(false);
     }
@@ -669,12 +626,6 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
       const deletedIds = new Set<string>(await deleteUserFolder(folderPendingAction.id));
       setFolders((prev) => {
         const nextFolders = prev.filter((item) => !item.id || !deletedIds.has(item.id));
-        writeCache({
-          myRecipes,
-          savedRecipes,
-          wantToTry,
-          folders: nextFolders,
-        });
         return nextFolders;
       });
       const deletedFolderKeys = new Set(
@@ -690,7 +641,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
       setFolderPendingAction(null);
     } catch (error) {
       console.error('Error deleting folder:', error);
-      alert('Could not delete folder. Please try again.');
+      showToast('Could not delete folder. Please try again.');
     } finally {
       setIsDeletingFolder(false);
     }
@@ -726,23 +677,14 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
         parentId: createdFolder.parentId,
       };
 
-      setFolders((prev) => {
-        const nextFolders = [...prev, nextFolder];
-        writeCache({
-          myRecipes,
-          savedRecipes,
-          wantToTry,
-          folders: nextFolders,
-        });
-        return nextFolders;
-      });
+      setFolders((prev) => [...prev, nextFolder]);
 
       setIsCreateFolderOpen(false);
       setCreateFolderParentId(null);
       setNewFolderName('');
     } catch (error) {
       console.error('Error creating folder:', error);
-      alert('Could not create folder. Please try again.');
+      showToast('Could not create folder. Please try again.');
     } finally {
       setIsCreatingFolder(false);
     }
@@ -767,7 +709,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
       const result = await addRecipeToFolder(folderId, { recipeId: folderTargetRecipeId, isMyRecipe: true });
 
       if (result?.alreadyExists) {
-        alert('Recipe is already in this folder.');
+        showToast('Recipe is already in this folder.');
         return;
       }
 
@@ -776,8 +718,8 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
       );
 
       if (recipeToAdd) {
-        setFolders((prev) => {
-          const nextFolders = prev.map((folder) => {
+        setFolders((prev) =>
+          prev.map((folder) => {
             if (folder.id !== folderId) return folder;
             return {
               ...folder,
@@ -792,24 +734,15 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
                 },
               ],
             };
-          });
-
-          writeCache({
-            myRecipes,
-            savedRecipes,
-            wantToTry,
-            folders: nextFolders,
-          });
-
-          return nextFolders;
-        });
+          })
+        );
       }
 
       setIsRecipeFolderModalOpen(false);
       setFolderTargetRecipeId('');
     } catch (error) {
       console.error('Error saving recipe to folder:', error);
-      alert('Could not save recipe to folder. Please try again.');
+      showToast('Could not save recipe to folder. Please try again.');
     } finally {
       setSavingRecipeFolderId(null);
     }
@@ -823,8 +756,8 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     try {
       await removeRecipeFromFolder(folder.id, { recipeId: recipe.recipeId, isMyRecipe: recipe.isMyRecipe });
 
-      setFolders((prev) => {
-        const nextFolders = prev.map((item) => {
+      setFolders((prev) =>
+        prev.map((item) => {
           if (item.id !== folder.id) return item;
 
           return {
@@ -838,20 +771,11 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
                 !(folderRecipe.recipeId === recipe.recipeId && folderRecipe.isMyRecipe === recipe.isMyRecipe)
             ),
           };
-        });
-
-        writeCache({
-          myRecipes,
-          savedRecipes,
-          wantToTry,
-          folders: nextFolders,
-        });
-
-        return nextFolders;
-      });
+        })
+      );
     } catch (error) {
       console.error('Error removing recipe from folder:', error);
-      alert('Could not remove recipe from folder. Please try again.');
+      showToast('Could not remove recipe from folder. Please try again.');
     } finally {
       setRemovingFolderRecipeKey(null);
     }

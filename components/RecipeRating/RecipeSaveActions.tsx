@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { IconButton, Tooltip, Modal } from '@mui/material';
 import { Check, Favorite, FolderOpen } from '@mui/icons-material';
 import { useAuth } from '../../app/AuthContext';
+import { useToast } from '../../app/ToastContext';
 import type { RecipeRatingProps, UserFolder } from './types';
 import styles from './styles.module.scss';
 
@@ -40,6 +41,7 @@ export default function RecipeSaveActions({
     addRecipeToFolder,
     removeRecipeFromFolder,
   } = useAuth();
+  const { showToast } = useToast();
   const actionsDisabled = !user;
 
   // Same normalization as addRecipeToFolder/removeRecipeFromFolder — the pair is what
@@ -49,16 +51,9 @@ export default function RecipeSaveActions({
 
   const isRecipeInFolder = (folder: UserFolder) => (folder.recipes ?? []).some(matchesRecipe);
 
-  const clearSavedRecipesCache = () => {
-    if (typeof window !== 'undefined' && user?.uid) {
-      sessionStorage.removeItem(`savedRecipesCache:${user.uid}`);
-    }
-  };
-
   const handleLike = async () => {
     const nextLiked = !liked;
     setLiked(nextLiked);
-    clearSavedRecipesCache();
     onFavoriteChange?.(recipeId, nextLiked);
 
     try {
@@ -67,13 +62,13 @@ export default function RecipeSaveActions({
       console.error('Error updating favorite:', error);
       setLiked(!nextLiked);
       onFavoriteChange?.(recipeId, !nextLiked);
+      showToast('Could not update favorite. Please try again.');
     }
   };
 
   const handleWantToTry = async () => {
     const nextWantToTry = !wantToTry;
     setWantToTry(nextWantToTry);
-    clearSavedRecipesCache();
     onWantToTryChange?.(recipeId, nextWantToTry);
 
     try {
@@ -82,6 +77,7 @@ export default function RecipeSaveActions({
       console.error('Error updating want to try:', error);
       setWantToTry(!nextWantToTry);
       onWantToTryChange?.(recipeId, !nextWantToTry);
+      showToast('Could not update want to try. Please try again.');
     }
   };
 
@@ -111,34 +107,36 @@ export default function RecipeSaveActions({
     if (!folderId || savingFolderId) return;
 
     const wasInFolder = isRecipeInFolder(folder);
+    const previousFolders = folders;
     setSavingFolderId(folderId);
+
+    // Optimistic: patch the modal's folder snapshot and tell the Saved Recipes page to move
+    // this card between folder views immediately, then roll both back if the write fails.
+    onFolderChange?.(folderId, String(recipeId), Boolean(isMyRecipe), !wasInFolder);
+    setFolders((current) =>
+      current.map((item) => {
+        if (item.id !== folderId) return item;
+        const remaining = (item.recipes ?? []).filter((ref) => !matchesRecipe(ref));
+        return {
+          ...item,
+          recipes: wasInFolder
+            ? remaining
+            : [...remaining, { recipeId: String(recipeId), isMyRecipe: Boolean(isMyRecipe) }],
+        };
+      })
+    );
+
     try {
       if (wasInFolder) {
         await removeRecipeFromFolder(folderId, { recipeId, isMyRecipe });
       } else {
         await addRecipeToFolder(folderId, { recipeId, isMyRecipe });
       }
-      clearSavedRecipesCache();
-      // Tell the Saved Recipes page to move this card between folder views immediately —
-      // its `folders` state is separate from this modal's snapshot and won't otherwise update.
-      onFolderChange?.(folderId, String(recipeId), Boolean(isMyRecipe), !wasInFolder);
-      // `folders` is a snapshot taken when the modal opened, so patch it here to keep
-      // the checkmarks honest without refetching.
-      setFolders((current) =>
-        current.map((item) => {
-          if (item.id !== folderId) return item;
-          const remaining = (item.recipes ?? []).filter((ref) => !matchesRecipe(ref));
-          return {
-            ...item,
-            recipes: wasInFolder
-              ? remaining
-              : [...remaining, { recipeId: String(recipeId), isMyRecipe: Boolean(isMyRecipe) }],
-          };
-        })
-      );
     } catch (error) {
       console.error('Error updating folder:', error);
-      alert(`Could not ${wasInFolder ? 'remove recipe from' : 'save recipe to'} folder. Please try again.`);
+      setFolders(previousFolders);
+      onFolderChange?.(folderId, String(recipeId), Boolean(isMyRecipe), wasInFolder);
+      showToast(`Could not ${wasInFolder ? 'remove recipe from' : 'save recipe to'} folder. Please try again.`);
     } finally {
       setSavingFolderId(null);
     }

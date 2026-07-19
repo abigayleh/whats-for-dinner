@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { useToast } from '../../ToastContext';
 
 export function useFolderOrdering<F extends { id?: string; order?: number }>(
   folders: F[],
@@ -8,6 +9,7 @@ export function useFolderOrdering<F extends { id?: string; order?: number }>(
   reorderUserFolders: (orderedFolderIds: string[]) => Promise<void>
 ) {
   const [isReordering, setIsReordering] = useState(false);
+  const { showToast } = useToast();
 
   const reorderFolders = async (nextOrder: F[]) => {
     const previousFolders = folders;
@@ -21,7 +23,7 @@ export function useFolderOrdering<F extends { id?: string; order?: number }>(
     } catch (error) {
       console.error('Error reordering folders:', error);
       setFolders(previousFolders);
-      alert('Could not save folder order. Please try again.');
+      showToast('Could not save folder order. Please try again.');
     } finally {
       setIsReordering(false);
     }

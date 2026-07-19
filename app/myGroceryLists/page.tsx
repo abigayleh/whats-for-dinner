@@ -9,6 +9,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../AuthContext';
+import { useToast } from '../ToastContext';
 import type { QuickAddItem } from '../hooks/useQuickAddItems';
 import { authedFetch } from '../utils/authedFetch';
 import GroceryListItems from './components/GroceryListItems';
@@ -44,7 +45,7 @@ const sortLists = (records: GroceryListRecord[]) =>
 export default function MyGroceryListsPage() {
   const queryClient = useQueryClient();
   const { user, getFamilyUserIdsForCurrentUser } = useAuth();
-  const [error, setError] = useState('');
+  const { showToast } = useToast();
   const [deletingListId, setDeletingListId] = useState<string | null>(null);
   const [sortingListId, setSortingListId] = useState<string | null>(null);
   const [expandedListIds, setExpandedListIds] = useState<Set<string>>(new Set());
@@ -140,7 +141,7 @@ export default function MyGroceryListsPage() {
   const loading = listsQuery.isLoading;
   // Sort failures deliberately stay out of this: pageError replaces the whole
   // list, and a non-fatal sort warning must not blank the page.
-  const pageError = error || (listsQuery.isError ? 'Could not load grocery lists.' : '');
+  const pageError = listsQuery.isError ? 'Could not load grocery lists.' : '';
 
   // Optimistic reorder: stamp each list's `order` to its new position, roll back on failure.
   const handleReorderLists = async (nextOrder: GroceryListRecord[]) => {
@@ -148,7 +149,6 @@ export default function MyGroceryListsPage() {
     const stamped = nextOrder.map((list, index) => ({ ...list, order: index }));
     setDroppedOrder(stamped.map((list) => list.id));
     queryClient.setQueryData(listsQueryKey, stamped);
-    setError('');
 
     try {
       const response = await authedFetch('/api/myGroceryLists/reorder', {
@@ -162,7 +162,7 @@ export default function MyGroceryListsPage() {
     } catch (requestError) {
       console.error('Failed to reorder grocery lists:', requestError);
       queryClient.setQueryData(listsQueryKey, previousLists);
-      setError('Could not save the new list order. Please try again.');
+      showToast('Could not save the new list order. Please try again.');
     } finally {
       // Cache now agrees (or was rolled back), so stop overriding it — otherwise a
       // family member's later reorder could never show up.
@@ -175,13 +175,12 @@ export default function MyGroceryListsPage() {
     if (!normalizedListId || deletingListId) return;
 
     setDeletingListId(normalizedListId);
-    setError('');
 
     try {
       await deleteListMutation.mutateAsync(normalizedListId);
     } catch (requestError) {
       console.error('Failed to delete grocery list:', requestError);
-      setError('Could not delete grocery list. Please try again.');
+      showToast('Could not delete grocery list. Please try again.');
     } finally {
       setDeletingListId(null);
     }
