@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, doc, documentId, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
+import { collection, doc, documentId, getDoc, getDocs, query, runTransaction, setDoc, where } from 'firebase/firestore';
 import { auth, db } from '../firebaseConfig';
 import {
   normalizeFamilyUserIds,
@@ -327,34 +327,37 @@ export function useUserDataContext(user) {
     }
 
     const familyRef = doc(db, 'families', profile.familyId);
-    const familySnap = await getDoc(familyRef);
-    const familyData = familySnap.exists() ? familySnap.data() : null;
-
-    const existingMemberIds = normalizeFamilyUserIds(familyData?.users);
-    const nextMembers = existingMemberIds.filter((id) => id !== normalizedMemberUserId);
-
-    // 1) Update current family by removing the selected user.
-    await setDoc(familyRef, {
-      familyId: profile.familyId,
-      users: nextMembers,
-    }, { merge: true });
-
     const removedUserRef = doc(db, 'users', normalizedMemberUserId);
+    const newFamilyId = generateUUID();
+    const newFamilyRef = doc(db, 'families', newFamilyId);
 
-    const newFamilyId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    // All three writes (drop from the old family, create the new one, repoint
+    // the removed user) happen in one transaction so a mid-way failure can't
+    // orphan the removed user — same discipline as joinFamilyAndConsumeInvitation.
+    await runTransaction(db, async (tx) => {
+      const familySnap = await tx.get(familyRef);
+      const familyData = familySnap.exists() ? familySnap.data() : null;
 
-    // 2) Create a new family object for the removed user.
-    await setDoc(doc(db, 'families', newFamilyId), {
-      familyId: newFamilyId,
-      users: [normalizedMemberUserId],
-    }, { merge: true });
+      const existingMemberIds = normalizeFamilyUserIds(familyData?.users);
+      const nextMembers = existingMemberIds.filter((id) => id !== normalizedMemberUserId);
 
-    // 3) Update removed user's profile to point to the new family.
-    await setDoc(removedUserRef, {
-      familyId: newFamilyId,
-    }, { merge: true });
+      // 1) Update current family by removing the selected user.
+      tx.set(familyRef, {
+        familyId: profile.familyId,
+        users: nextMembers,
+      }, { merge: true });
+
+      // 2) Create a new family object for the removed user.
+      tx.set(newFamilyRef, {
+        familyId: newFamilyId,
+        users: [normalizedMemberUserId],
+      }, { merge: true });
+
+      // 3) Update removed user's profile to point to the new family.
+      tx.set(removedUserRef, {
+        familyId: newFamilyId,
+      }, { merge: true });
+    });
 
     await refreshGlobalUserContext(currentUser);
 
