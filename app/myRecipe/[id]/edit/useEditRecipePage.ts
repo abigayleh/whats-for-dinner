@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../AuthContext';
+import { useToast } from '../../../ToastContext';
 import { useRecipeForm } from '../../../hooks/useRecipeForm';
 import { useGoBack } from '../../../hooks/useGoBack';
 import { useUserRating } from '../../../hooks/useUserRating';
@@ -20,6 +21,7 @@ export function useEditRecipePage(recipeId: string, isFork: boolean) {
   const { getMyRecipeById, updateMyRecipe, convertSpoonacularToMyRecipe } = useAuth();
   const goBack = useGoBack(isFork ? `/recipe/${recipeId}` : `/myRecipe/${recipeId}`);
   const saveRating = useSaveRecipeRating();
+  const { showToast } = useToast();
   // Forking reads the Spoonacular-keyed doc; editing reads the custom one.
   const { stars: savedStars, loading: isLoadingRating } = useUserRating(recipeId, !isFork);
 
@@ -87,11 +89,14 @@ export function useEditRecipePage(recipeId: string, isFork: boolean) {
 
     setIsSaving(true);
     try {
+      // The rating is a best-effort second write on an already-saved recipe, so it stays
+      // out of the critical path — awaiting a write that never settles would strand the
+      // form on "Saving..." forever (same bug the Add Recipe page had).
       if (isFork) {
         const { recipeId: newRecipeId } = await convertSpoonacularToMyRecipe(recipeId, payload);
         // After the convert, which carries the pre-fork rating forward — so the form's
         // value is the one that sticks.
-        await saveRating(String(newRecipeId), form.rating);
+        void saveRating(String(newRecipeId), form.rating);
         // The Spoonacular page this came from no longer owns the recipe, so replace
         // rather than go back to it.
         router.replace(`/myRecipe/${newRecipeId}`);
@@ -99,11 +104,12 @@ export function useEditRecipePage(recipeId: string, isFork: boolean) {
       }
 
       await updateMyRecipe(recipeId, payload);
-      await saveRating(recipeId, form.rating);
+      void saveRating(recipeId, form.rating);
       goBack();
     } catch (error) {
       console.error('Error saving recipe:', error);
-      alert('Could not save your changes. Please try again.');
+      showToast('Could not save your changes. Please try again.');
+    } finally {
       setIsSaving(false);
     }
   };

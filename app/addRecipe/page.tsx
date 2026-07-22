@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../AuthContext';
+import { useToast } from '../ToastContext';
 import { useRecipeForm } from '../hooks/useRecipeForm';
 import { useSaveRecipeRating } from '../hooks/useSaveRecipeRating';
 import RecipeForm from '../components/recipeForm/RecipeForm';
@@ -19,6 +20,7 @@ export default function AddRecipePage() {
 
   const { form, buildPayload } = useRecipeForm();
   const saveRating = useSaveRecipeRating();
+  const { showToast } = useToast();
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -29,30 +31,25 @@ export default function AddRecipePage() {
     setIsSaving(true);
     try {
       const createdRecipe = await addMyRecipe(payload);
+      const newRecipeId = createdRecipe?.recipeId ? String(createdRecipe.recipeId) : null;
 
-      // Skipped when unrated — there'd be nothing to store, and the write would only
-      // create a userRecipes doc for isUserRecipeDataEmpty to delete again.
-      if (form.rating && createdRecipe?.recipeId) {
-        await saveRating(String(createdRecipe.recipeId), form.rating);
+      if (newRecipeId && folderIdFromQuery) {
+        await addRecipeToFolder(folderIdFromQuery, { recipeId: newRecipeId, isMyRecipe: true });
       }
 
-      if (folderIdFromQuery && createdRecipe?.recipeId) {
-        await addRecipeToFolder(folderIdFromQuery, {
-          recipeId: String(createdRecipe.recipeId),
+      // The rating and the imported-source note are best-effort extras on an already-saved
+      // recipe, so they must never sit in the critical path — awaiting a write that never
+      // settled is what used to strand this form on "Saving Recipe..." indefinitely.
+      // Skipped when unrated: there'd be nothing to store, and the write would only create
+      // a userRecipes doc for isUserRecipeDataEmpty to delete again.
+      if (newRecipeId && form.rating) {
+        void saveRating(newRecipeId, form.rating);
+      }
+
+      if (newRecipeId && importedSourceUrl) {
+        void updateRecipeNotes(newRecipeId, `View original recipe here: ${importedSourceUrl}`, {
           isMyRecipe: true,
-        });
-      }
-
-      if (importedSourceUrl && createdRecipe?.recipeId) {
-        try {
-          await updateRecipeNotes(
-            String(createdRecipe.recipeId),
-            `View original recipe here: ${importedSourceUrl}`,
-            { isMyRecipe: true }
-          );
-        } catch (error) {
-          console.error('Failed to save source link to notes:', error);
-        }
+        }).catch((error: unknown) => console.error('Failed to save source link to notes:', error));
       }
 
       if (typeof window !== 'undefined' && user?.uid && folderIdFromQuery) {
@@ -65,7 +62,8 @@ export default function AddRecipePage() {
       router.push('/savedRecipes');
     } catch (error) {
       console.error('Failed to save recipe:', error);
-      alert('Could not save recipe. Please try again.');
+      showToast('Could not save recipe. Please try again.');
+    } finally {
       setIsSaving(false);
     }
   };
