@@ -1,36 +1,99 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# What's for Dinner? 🍴
 
-## Getting Started
+A family recipe box, meal planner, and smart grocery-list app. Save recipes you find online or add your own, organize them into folders, plan your week, and turn it all into a shared grocery list — with everything synced across your household.
 
-First, run the development server:
+> Repo: **fork-yeah** · Package: `hammy-eats`
+
+---
+
+## Features
+
+- **Recipe box** — Add your own recipes or save ones from the web. Organize them into folders (with subfolders), keep **Favorites** and **Want to Try** lists, add **star ratings** and **notes**.
+- **Fork any recipe** — Turn a web recipe into your own fully editable copy and tweak it however you like.
+- **Quick import** — Start a recipe from a **link** or a **photo** (OCR), then review and adjust before saving.
+- **Meal planner** — Pick recipes into a plan for the week.
+- **Smart grocery lists** — Auto-build a list from your recipes, drag to reorder, and use **Auto sort** to group items by grocery-store section for a faster shop. Quick-add your regulars, and check items off as you go.
+- **Family sharing** — Invite your household; recipes, folders, and grocery lists are shared across the whole family in real time.
+
+## Tech stack
+
+- **[Next.js 16](https://nextjs.org)** (App Router, Turbopack) + **TypeScript**
+- **[Firebase](https://firebase.google.com)** — Firestore (data) + Firebase Auth, with the Admin SDK on server routes
+- **[TanStack React Query](https://tanstack.com/query)** for server state, with an optimistic cache-as-source-of-truth pattern
+- **[MUI](https://mui.com)** + **Tailwind** + SCSS Modules for UI, **[@dnd-kit](https://dndkit.com)** for drag-and-drop
+- **External services** — [Spoonacular](https://spoonacular.com/food-api) (recipe data), [OpenRouter](https://openrouter.ai) (AI grocery categorization), [Resend](https://resend.com) (transactional email), Tesseract.js (photo OCR)
+- **Testing** — [Vitest](https://vitest.dev) against the Firebase emulator · Deployed on **Netlify**
+
+## Getting started
+
+**Prerequisites:** Node.js 18+ and a Firebase project.
+
+```bash
+git clone https://github.com/abigayleh/fork-yeah.git
+cd fork-yeah
+npm install
+```
+
+Create a `.env.local` in the project root:
+
+```bash
+# Firebase Admin (server) — from your Firebase service account
+FIREBASE_PROJECT_ID=your-project-id
+FIREBASE_CLIENT_EMAIL=your-service-account@your-project.iam.gserviceaccount.com
+FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
+
+# Recipe data (client)
+NEXT_PUBLIC_SPOONACULAR_API_KEY=your-spoonacular-key
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+# Transactional email
+RESEND_API_KEY=your-resend-key
+RESEND_FROM_EMAIL=you@yourdomain.com
+
+# AI grocery categorization (optional — falls back to a local dictionary)
+OPENROUTER_API_KEY=your-openrouter-key
+OPENROUTER_MODEL=openai/gpt-4o-mini
+```
+
+> The Firebase **client** config lives in `app/firebaseConfig.js` (these values are public by design). Never commit `.env.local` — secrets belong there, and it's gitignored.
+
+Run the dev server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server (Turbopack) on port 3000 |
+| `npm run build` | Production build — the real gate for catching broken imports |
+| `npm run start` | Serve the production build |
+| `npm test` | Run the Vitest suite inside the Firebase emulator |
+| `npm run test:rules` | Test `firestore.rules` against the production ruleset |
 
-## Learn More
+There's also a small Express proxy in `server.js` (port 5001) for Spoonacular ingredient autocomplete — run it manually with `node server.js` if you need that feature locally.
 
-To learn more about Next.js, take a look at the following resources:
+## Project layout
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+app/             Next.js App Router — routes, pages, API routes (app/api), and Firebase logic
+components/      Global, reusable UI atoms (RecipeCard, RecipeRating, …)
+app/components/  Feature-area components (recipeBrowser, recipeFolders, recipeForm)
+app/hooks/       React Query hooks and shared logic
+app/lib/         Server-side helpers (auth, family access, safe URL fetch, email)
+firestore.rules  Production Firestore security rules
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Backend is Firebase — no SQL. The source of truth for the Firestore data model is `app/auth/useRecipeApi.js`. A detailed architecture map lives in **[CLAUDE.md](CLAUDE.md)**.
 
-## Deploy on Vercel
+## Deployment
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Deployed on **Netlify**. Set the same environment variables in your Netlify site settings, and make sure `firestore.rules` is deployed to Firebase (`firebase deploy`) so production runs the real security rules rather than the console defaults.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## License
+
+© 2026 Abigayle. All rights reserved. This project is proprietary — see [LICENSE](LICENSE). It's shared for reference only and may not be used, copied, or distributed without permission.
