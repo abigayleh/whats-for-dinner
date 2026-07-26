@@ -15,14 +15,40 @@
   border-bottom: 1px solid var(--line-soft);
 }
 
-// Decorative: the design's checkbox, rendered unchecked and never toggled.
+// The design's checkbox, toggled to tick off ingredients as you cook.
 @mixin check-box {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 23px;
   height: 23px;
+  padding: 0;
   border: 2px solid var(--line-check);
   border-radius: 7px;
   background: #fff;
+  cursor: pointer;
+}
+
+// Checked state: brand fill + a white tick drawn with a rotated border.
+@mixin check-box-checked {
+  border-color: var(--brand);
+  background: var(--brand);
+
+  &::after {
+    content: '';
+    width: 6px;
+    height: 11px;
+    margin-top: -2px;
+    border: solid #fff;
+    border-width: 0 2.5px 2.5px 0;
+    transform: rotate(45deg);
+  }
+}
+
+@mixin name-checked {
+  color: var(--muted);
+  text-decoration: line-through;
 }
 
 @mixin amount {

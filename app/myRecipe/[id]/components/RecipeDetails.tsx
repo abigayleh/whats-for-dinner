@@ -8,6 +8,7 @@ import RecipeNotes from '../../../../components/RecipeNotes/RecipeNotes';
 import RecipeMeta from '../../../../components/RecipeMeta/RecipeMeta';
 import AddToGroceryListButton from '../../../components/AddToGroceryList/AddToGroceryListButton';
 import { useUserRating } from '../../../hooks/useUserRating';
+import { useCheckedIngredients } from '../../../hooks/useCheckedIngredients';
 import ConvertUnitModal from './ConvertUnitModal';
 import { getUnitType, detectDominantSystem, convertQuantity } from '../../../utils/unitConversion';
 import { formatQuantityAsFraction } from '../../../utils/parseQuantity';
@@ -19,6 +20,7 @@ import styles from '../styles.module.scss';
 export default function RecipeDetails({ recipe, onEdit, onDelete, onConvertIngredient, onConvertAll }: RecipeDetailsProps) {
   const [currentServings, setCurrentServings] = useState(recipe.servings || 2);
   const [convertingIndex, setConvertingIndex] = useState<number | null>(null);
+  const { isChecked, toggle } = useCheckedIngredients<number>();
   const { stars, saveStars, canRate } = useUserRating(String(recipe.recipeId || recipe.id), true);
 
   // The edit modal can change the base servings — resync, or every quantity below
@@ -135,10 +137,18 @@ export default function RecipeDetails({ recipe, onEdit, onDelete, onConvertIngre
                   {section.items.map(({ ingredient, index }) => {
                     const adjustedQuantity = getAdjustedQuantity(ingredient.quantity, ingredient.measurement);
                     const isConvertible = getUnitType(ingredient.measurement) !== 'count';
+                    const checked = isChecked(index);
 
                     return (
                       <li key={`${ingredient.name}-${index}`} className={styles.ingredientRow}>
-                        <span className={styles.ingredientCheck} aria-hidden="true" />
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={checked}
+                          aria-label={`Mark ${ingredient.name} as done`}
+                          className={`${styles.ingredientCheck} ${checked ? styles.checked : ''}`}
+                          onClick={() => toggle(index)}
+                        />
                         <span className={styles.ingredientAmount}>
                           {isConvertible ? (
                             <Tooltip title="Click to convert" arrow>
@@ -155,7 +165,9 @@ export default function RecipeDetails({ recipe, onEdit, onDelete, onConvertIngre
                           )}{' '}
                           {ingredient.measurement}
                         </span>
-                        <span className={styles.ingredientName}>{ingredient.name}</span>
+                        <span className={`${styles.ingredientName} ${checked ? styles.checked : ''}`}>
+                          {ingredient.name}
+                        </span>
                       </li>
                     );
                   })}

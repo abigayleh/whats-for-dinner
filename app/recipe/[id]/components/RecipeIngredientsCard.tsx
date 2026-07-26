@@ -1,5 +1,6 @@
 import React from 'react';
 import AddToGroceryListButton from '../../../components/AddToGroceryList/AddToGroceryListButton';
+import { useCheckedIngredients } from '../../../hooks/useCheckedIngredients';
 import type { Ingredient, Recipe } from '../types';
 import styles from '../styles.module.scss';
 
@@ -16,6 +17,7 @@ export default function RecipeIngredientsCard({
   onAdjustServings,
   getAdjustedAmount,
 }: RecipeIngredientsCardProps) {
+  const { isChecked, toggle } = useCheckedIngredients<string>();
   // Amounts are per the recipe's own servings — the modal rescales from there.
   const groceryIngredients = recipe.extendedIngredients.map((ingredient) => ({
     name: ingredient.nameClean || ingredient.name || ingredient.originalName || ingredient.original,
@@ -48,12 +50,24 @@ export default function RecipeIngredientsCard({
         />
       </div>
       <ul className={styles.ingredientsList}>
-        {recipe.extendedIngredients.map((ingredient: Ingredient) => (
-          <li key={ingredient.id} className={styles.ingredientRow}>
-            <span className={styles.ingredientCheck} aria-hidden="true" />
-            <span className={styles.ingredientName}>{getAdjustedAmount(ingredient)}</span>
-          </li>
-        ))}
+        {recipe.extendedIngredients.map((ingredient: Ingredient) => {
+          const checked = isChecked(ingredient.id);
+          return (
+            <li key={ingredient.id} className={styles.ingredientRow}>
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={checked}
+                aria-label={`Mark ${ingredient.name || ingredient.original} as done`}
+                className={`${styles.ingredientCheck} ${checked ? styles.checked : ''}`}
+                onClick={() => toggle(ingredient.id)}
+              />
+              <span className={`${styles.ingredientName} ${checked ? styles.checked : ''}`}>
+                {getAdjustedAmount(ingredient)}
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

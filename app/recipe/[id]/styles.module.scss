@@ -13,12 +13,20 @@
 
 .ingredientCheck {
   @include rows.check-box;
+
+  &.checked {
+    @include rows.check-box-checked;
+  }
 }
 
 // Spoonacular gives one pre-joined "2 tbsp soy sauce" string per ingredient, so
 // these rows have no separate amount column like /myRecipe/[id]'s do.
 .ingredientName {
   @include rows.name;
+
+  &.checked {
+    @include rows.name-checked;
+  }
 }
 
 .hero {
