@@ -118,6 +118,21 @@ Before starting non-trivial work, especially in an unfamiliar part of the codeba
 - **Immediate list sync on toggle** is now automatic via the cache — no callbacks. `RecipeSaveActions` reads status from `useUserRecipeStatus(recipeId)` and writes via `useToggleFavorite`/`useToggleWantToTry` (`app/hooks/useUserRecipeMutations.ts`), whose `onMutate` optimistically patches the shared `['userRecipes']` cache. `useSavedRecipesData` derives the grids from that same cache, so unselecting from within Favorites/Want to Try removes the card immediately. The old `onFavoriteChange`/`onWantToTryChange`/`onFolderChange` prop fan-out (RecipeSaveActions→RecipeRating→RecipeCard→RecipeBrowserSection) and the `favSnapshot` plumbing are **deleted** — don't reintroduce them.
 - **Saved Recipes section titles removed**: `SavedRecipesSection.tsx` no longer renders per-view `<h2>` headings (My Recipes/Favorites/Want to Try/folder name/combined heading) — the active tab highlighting in the header is the only indicator now. The Add Recipe (My Recipes/folder) and Edit/Delete (folder) buttons moved out of Section entirely and live in `SavedRecipesHeader.tsx`'s `trailing` slot on `FolderTabsRow` (`.tabRowActions`, right-aligned via `margin-left: auto`), next to the Create Folder button — conditioned on `singleSelectionKey`/`activeFolder` from the view model.
 
+## Testing
+
+Vitest. Three run modes:
+- **`npm run test:unit`** — fast, no emulator. Runs every pure/hook/component test. Use this while iterating and as the default regression gate before merging a feature.
+- **`npm test`** — the full run inside the Firestore/Auth emulators (sets `VITEST_EMULATOR=1`, which `vitest.config.ts` uses to *include* the emulator-only files `familySharing`/`apiRouteAuth`). Needs Java + the emulator.
+- **`npm run test:rules`** — `firestoreRules.test.ts` against the real production `firestore.rules` (its own config; excluded from the other two).
+
+**Environment:** default is `node`. A component/hook test opts into a DOM by starting the file with `// @vitest-environment jsdom`. `globals: true` is on so `@testing-library/react` auto-cleans between tests.
+
+**Harness (`tests/setup/`), reuse it — don't reinvent:**
+- `renderWithProviders(ui, { seed })` / `renderHookWithProviders(hook, { seed })` — wraps in a fresh seedable `QueryClient` (retries off, `staleTime: Infinity`, so seeded cache data is never refetched) + the real `ToastProvider`. `seed` is `[[queryKey, data], …]`. Returns `{ ...result, queryClient }`.
+- `authContextMock.tsx` — a test file redirects auth with `vi.mock('@/app/AuthContext', () => import('@/tests/setup/authContextMock'))`, then calls `setAuth({ user, familyUserIds, … })` / `resetAuth()` (in `afterEach`). Persist callbacks (`reorder*`, `addRecipeToFolder`, …) are `vi.fn()`s — make one reject to test optimistic rollback.
+
+**Patterns to copy:** `tests/useUserRecipeMutations.test.tsx` (optimistic-mutation hook: seed the cache key from its source key-builder, `act`→`mutate`, `waitFor` the patch, reject to assert rollback) and `tests/RecipeSaveActions.test.tsx` (component reading/writing the cache). Seed the exact query key by importing the source's key-builder — never hardcode a guessed shape. Firestore/Spoonacular writes are `vi.mock`ed to `vi.fn()`s (`userRecipesWrite`, `authedFetch`, global `fetch`); tests never hit a network or real Firebase.
+
 ## Subagents
 
 If you notice a recurring task that would benefit from a dedicated subagent (e.g. a specialized reviewer, tester, or domain-specific helper), proactively create one in `.claude/agents/`. Don't wait to be asked — if you recognize a pattern where a focused subagent would improve quality or efficiency, define it.
