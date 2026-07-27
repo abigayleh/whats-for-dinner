@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { escapeHtml } from '../../../lib/escapeHtml';
 import { forbidden, requireUser, unauthorized } from '../../../lib/requireUser';
+import { isDemoEmail } from '../../../lib/demo';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -10,6 +11,8 @@ export async function POST(request: NextRequest) {
   try {
     const caller = await requireUser(request);
     if (!caller) return unauthorized();
+    // Demo account: swallow real-world side effects so a visitor can't send mail.
+    if (isDemoEmail(caller.email)) return NextResponse.json({ ok: true, skipped: 'demo' }, { status: 200 });
 
     const { email, name } = await request.json();
     const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';

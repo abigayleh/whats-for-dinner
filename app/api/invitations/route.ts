@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { loadFamilyAccess } from '../../lib/familyAccess';
 import { adminDb } from '../../lib/firebaseAdmin';
 import { requireUser, unauthorized } from '../../lib/requireUser';
+import { isDemoEmail } from '../../lib/demo';
 
 export const runtime = 'nodejs';
 
@@ -20,6 +21,8 @@ export async function POST(request: Request) {
   try {
     const caller = await requireUser(request);
     if (!caller) return unauthorized();
+    // Demo account: don't mint real family invitations for a shared demo user.
+    if (isDemoEmail(caller.email)) return NextResponse.json({ ok: true, skipped: 'demo' }, { status: 200 });
 
     const { email } = await request.json();
     const normalizedEmail = String(email || '')

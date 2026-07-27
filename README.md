@@ -53,9 +53,23 @@ RESEND_FROM_EMAIL=you@yourdomain.com
 # AI grocery categorization (optional — falls back to a local dictionary)
 OPENROUTER_API_KEY=your-openrouter-key
 OPENROUTER_MODEL=openai/gpt-4o-mini
+
+# Demo account (optional — the /demo auto-login link; public by design)
+NEXT_PUBLIC_DEMO_EMAIL=demo@forkyeah.app
+NEXT_PUBLIC_DEMO_PASSWORD=demo-forkyeah-2026
 ```
 
 > The Firebase **client** config lives in `app/firebaseConfig.js` (these values are public by design). Never commit `.env.local` — secrets belong there, and it's gitignored.
+
+## Demo account
+
+Share `/demo` and visitors auto-login to a shared, pre-seeded demo account to explore the app. The credentials are intentionally public (the browser signs in with them). Create/reset the account and its data with:
+
+```bash
+node --env-file=.env.local scripts/seedDemo.mjs
+```
+
+The script is idempotent — re-run it any time to wipe the demo user's data and restore a clean state. It needs Admin credentials (the `FIREBASE_*` vars above). The demo user is blocked server-side from sending real emails or family invitations.
 
 Run the dev server:
 

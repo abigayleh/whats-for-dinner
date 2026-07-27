@@ -4,6 +4,7 @@ import { adminDb } from '../../../lib/firebaseAdmin';
 import { escapeHtml } from '../../../lib/escapeHtml';
 import { loadFamilyAccess } from '../../../lib/familyAccess';
 import { forbidden, requireUser, unauthorized } from '../../../lib/requireUser';
+import { isDemoEmail } from '../../../lib/demo';
 
 type ReminderPayload = {
   reminderType: 'mealPlan' | 'groceries';
@@ -217,6 +218,8 @@ export async function POST(request: NextRequest) {
   try {
     const caller = await requireUser(request);
     if (!caller) return unauthorized();
+    // Demo account: swallow real-world side effects so a visitor can't send mail.
+    if (isDemoEmail(caller.email)) return NextResponse.json({ ok: true, skipped: 'demo' }, { status: 200 });
 
     if (!process.env.RESEND_API_KEY) {
       return NextResponse.json({ error: 'Email service is not configured' }, { status: 500 });
