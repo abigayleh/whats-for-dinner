@@ -9,6 +9,7 @@ const DISALLOW = [
   '/addGroceryList',
   '/addRecipe',
   '/createAccount',
+  '/demo',
   '/forgotPassword',
   '/mealPlanner',
   '/myFamily',
