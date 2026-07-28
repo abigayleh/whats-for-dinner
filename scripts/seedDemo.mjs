@@ -85,13 +85,17 @@ const isoDay = (offsetFromWeekStart) => {
 };
 
 // --- Curated demo data -------------------------------------------------------
+// Unsplash (free licence), cropped to a landscape ratio so the cards line up.
+const photo = (id) =>
+  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&h=560&q=70`;
+
 const RECIPES = [
   {
     recipeId: 'demo-pancakes',
     name: 'Fluffy Buttermilk Pancakes',
     servings: 4,
     cookTime: 25,
-    imageUrl: '',
+    imageUrl: photo('photo-1528207776546-365bb710ee93'),
     ingredients: [
       { name: 'all-purpose flour', quantity: 2, measurement: 'cups' },
       { name: 'buttermilk', quantity: 2, measurement: 'cups' },
@@ -112,7 +116,7 @@ const RECIPES = [
     name: 'Weeknight Chicken Tacos',
     servings: 4,
     cookTime: 30,
-    imageUrl: '',
+    imageUrl: photo('photo-1629793980446-192d630f0dbe'),
     ingredients: [
       { name: 'chicken thighs', quantity: 1.5, measurement: 'lb' },
       { name: 'taco seasoning', quantity: 2, measurement: 'tbsp' },
@@ -132,7 +136,7 @@ const RECIPES = [
     name: 'Cozy Tomato Basil Soup',
     servings: 6,
     cookTime: 40,
-    imageUrl: '',
+    imageUrl: photo('photo-1547592166-23ac45744acd'),
     ingredients: [
       { name: 'canned whole tomatoes', quantity: 28, measurement: 'oz' },
       { name: 'yellow onion', quantity: 1, measurement: '' },
@@ -152,7 +156,7 @@ const RECIPES = [
     name: 'Brown Butter Chocolate Chip Cookies',
     servings: 24,
     cookTime: 45,
-    imageUrl: '',
+    imageUrl: photo('photo-1499636136210-6f4ee915583e'),
     ingredients: [
       { name: 'all-purpose flour', quantity: 2.25, measurement: 'cups' },
       { name: 'butter', quantity: 1, measurement: 'cup' },
