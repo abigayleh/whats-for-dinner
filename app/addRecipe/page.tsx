@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../AuthContext';
 import { useToast } from '../ToastContext';
@@ -10,7 +10,7 @@ import RecipeForm from '../components/recipeForm/RecipeForm';
 import BackButton from '../../components/BackButton/BackButton';
 import styles from './styles.module.scss';
 
-export default function AddRecipePage() {
+function AddRecipePageContent() {
   const [isSaving, setIsSaving] = useState(false);
   const [importedSourceUrl, setImportedSourceUrl] = useState<string | null>(null);
   const router = useRouter();
@@ -90,5 +90,14 @@ export default function AddRecipePage() {
         </div>
       </form>
     </div>
+  );
+}
+
+// useSearchParams() bails out of prerendering unless it sits under a Suspense boundary.
+export default function AddRecipePage() {
+  return (
+    <Suspense fallback={null}>
+      <AddRecipePageContent />
+    </Suspense>
   );
 }

@@ -32,7 +32,7 @@ const CreateAccountPage = () => {
       setIsSaving(true);
       await createUserProfile(name);
       await sendOnboardingEmail(name);
-      router.push('/');
+      router.push('/browse');
     } catch (profileError) {
       const err = profileError as { message?: string };
       setError(err?.message || 'Could not save your profile. Please try again.');

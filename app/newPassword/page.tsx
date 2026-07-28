@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import styles from '../auth/styles.module.scss';
 
-export default function NewPasswordPage() {
+function NewPasswordPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = String(searchParams.get('token') || '').trim();
@@ -161,5 +161,14 @@ export default function NewPasswordPage() {
         )}
       </div>
     </div>
+  );
+}
+
+// useSearchParams() bails out of prerendering unless it sits under a Suspense boundary.
+export default function NewPasswordPage() {
+  return (
+    <Suspense fallback={null}>
+      <NewPasswordPageContent />
+    </Suspense>
   );
 }

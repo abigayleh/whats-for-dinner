@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../AuthContext';
 import styles from '../auth/styles.module.scss';
@@ -18,7 +18,7 @@ type InvitationState = {
   invitationId?: string;
 };
 
-export default function AcceptInvitationPage() {
+function AcceptInvitationPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get('inviteToken');
@@ -184,7 +184,7 @@ export default function AcceptInvitationPage() {
           <button
             type="button"
             className={`${styles.primaryBtn} ${styles.primaryBtnMt}`}
-            onClick={() => router.push('/')}
+            onClick={() => router.push('/browse')}
           >
             Go to Home
           </button>
@@ -217,7 +217,7 @@ export default function AcceptInvitationPage() {
           <button
             type="button"
             className={`${styles.primaryBtn} ${styles.primaryBtnMt}`}
-            onClick={() => router.push('/')}
+            onClick={() => router.push('/browse')}
           >
             Go to Home
           </button>
@@ -332,5 +332,14 @@ export default function AcceptInvitationPage() {
         </form>
       </div>
     </div>
+  );
+}
+
+// useSearchParams() bails out of prerendering unless it sits under a Suspense boundary.
+export default function AcceptInvitationPage() {
+  return (
+    <Suspense fallback={null}>
+      <AcceptInvitationPageContent />
+    </Suspense>
   );
 }

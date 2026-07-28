@@ -1,0 +1,95 @@
+.landing {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 4rem;
+}
+
+.hero {
+  text-align: center;
+}
+
+.eyebrow {
+  color: var(--brand);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 6vw, 3.5rem);
+  color: var(--brand-strong);
+  margin: 0.5rem 0;
+}
+
+.lede {
+  font-size: 1.25rem;
+  color: var(--muted);
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 2rem 0 0.75rem;
+}
+
+.primaryAction,
+.secondaryAction {
+  padding: 0.75rem 1.5rem;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.primaryAction {
+  background: var(--brand);
+  color: var(--surface);
+}
+
+.secondaryAction {
+  border: 1px solid var(--line);
+  color: var(--brand-strong);
+}
+
+.actionNote {
+  color: var(--muted-soft);
+}
+
+.features {
+  margin-top: 4rem;
+}
+
+.featuresHeading {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  color: var(--brand-strong);
+  text-align: center;
+}
+
+.featureList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+
+.feature {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+}
+
+.featureTitle {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  color: var(--brand-strong);
+  margin-bottom: 0.5rem;
+}
+
+.featureBody {
+  color: var(--muted);
+}

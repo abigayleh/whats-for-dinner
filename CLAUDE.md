@@ -75,7 +75,14 @@ Before starting non-trivial work, especially in an unfamiliar part of the codeba
 - `app/components/` — shared within a feature area but not global: `recipeFolders/` (folder tabs/search/order), `recipeForm/`, `recipeBrowser/` (the shared filter-tabs header + card-grid section + `useRecipeBrowser` selection hook, consumed by both Saved Recipes and the Meal Planner picker).
 - `app/<route>/components/` and `app/<route>/hooks/` — per-route pieces (e.g. `app/savedRecipes/`, `app/mealPlanner/`, `app/myGroceryLists/`, `app/myRecipe/[id]/`).
 - `app/auth/useRecipeApi.js` — central Firestore CRUD for recipes/folders/meal plans (React Query mutations). `app/auth/useUserDataContext.js` — users/families Firestore logic.
-- No `middleware.ts`; route protection is per-page (`useAuth()` + `router.replace` if no user).
+- No `middleware.ts`, and **no route protection at all** — pages just render with `user === null` when signed out. The only login redirect is `newPassword/page.tsx`. Firestore rules are the real boundary.
+- `/` is the **public marketing landing page** (`app/page.tsx`, a server component — the one page with no `"use client"`). Browse Recipes lives at **`/browse`**. Post-auth redirects and the Spoonacular back-button fallback all point at `/browse`, not `/`.
+
+### Server-rendered HTML / SEO
+- **Never gate `children` on an auth/loading flag in a provider.** `AuthProvider` used to render `{!loading && children}`; `loading` only flips in `onAuthStateChanged`, which never runs on the server, so **every route in the app shipped an empty `<body>`** — crawlers and link-preview bots saw nothing. Not detectable from the browser (the RSC flight payload is still inline, so the page looks fine) or by grepping the response, since the content is in `<script>` tags. Check the *body* of `.next/server/app/<route>.html`.
+- `useSearchParams()` must sit under a `<Suspense>` boundary or the page fails to prerender. `acceptInvitation`/`addRecipe`/`myRecipe/[id]/edit`/`newPassword` each wrap their content component for this reason.
+- `export const metadata` is illegal in a `"use client"` file, so public client routes carry metadata in a sibling `layout.tsx` that just returns `children` (`browse/`, `login/`, `signup/`).
+- `app/lib/siteConfig.ts` is the single source for site name/description/URL and the public-route list; `robots.ts`, `sitemap.ts`, `opengraph-image.tsx`, and the layout metadata all read from it. Canonical/OG URLs come from `NEXT_PUBLIC_APP_URL` — **it must be set in Netlify** or they fall back to localhost.
 
 ### Data model (Firestore collections, no schema file — source of truth is `useRecipeApi.js`)
 - `recipes` — custom "My Recipes" (`CustomRecipe`: id, name, steps[], ingredients[], servings, `order`).

@@ -29,7 +29,7 @@ export default function RecipePage() {
     <div className={styles.page}>
       <div className={styles.headerRow}>
         <div className={styles.headerBack}>
-          <BackButton fallbackHref="/" />
+          <BackButton fallbackHref="/browse" />
         </div>
         <div className={styles.headerCenter}>
           <h1 className={styles.title}>{recipe.title}</h1>

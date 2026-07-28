@@ -1,13 +1,13 @@
 "use client";
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import BackButton from '../../../../components/BackButton/BackButton';
 import RecipeForm from '../../../components/recipeForm/RecipeForm';
 import { useEditRecipePage } from './useEditRecipePage';
 import styles from './styles.module.scss';
 
-export default function EditRecipePage() {
+function EditRecipePageContent() {
   const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const recipeId = String(params?.id || '');
@@ -73,5 +73,14 @@ export default function EditRecipePage() {
         </div>
       </form>
     </div>
+  );
+}
+
+// useSearchParams() bails out of prerendering unless it sits under a Suspense boundary.
+export default function EditRecipePage() {
+  return (
+    <Suspense fallback={null}>
+      <EditRecipePageContent />
+    </Suspense>
   );
 }

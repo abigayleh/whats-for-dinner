@@ -5,6 +5,7 @@ import { AuthProvider } from "./AuthContext";
 import { QueryProvider } from "./queryProvider";
 import { ToastProvider } from "./ToastContext";
 import Menu from "@/components/Menu";
+import { siteDescription, siteName, siteUrl } from "./lib/siteConfig";
 
 const bitter = Bitter({
   variable: "--font-bitter",
@@ -19,12 +20,26 @@ const nunitoSans = Nunito_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "What's for Dinner?",
-  description:
-    "Save recipes, plan your week, and build grocery lists your family shares.",
+  metadataBase: new URL(siteUrl),
+  title: { default: siteName, template: `%s · ${siteName}` },
+  description: siteDescription,
+  applicationName: siteName,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName,
+    title: siteName,
+    description: siteDescription,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteName,
+    description: siteDescription,
+  },
   appleWebApp: {
     capable: true,
-    title: "What's for Dinner?",
+    title: siteName,
     statusBarStyle: "default",
   },
 };

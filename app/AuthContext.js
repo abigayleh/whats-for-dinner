@@ -60,7 +60,9 @@ export function AuthProvider({ children }) {
         ...recipeApi,
         loading }}
     >
-      {!loading && children}
+      {/* Never gate children on `loading` — it renders the whole tree to nothing on the
+          server, leaving every route's HTML empty. Consumers read `loading` themselves. */}
+      {children}
     </AuthContext.Provider>
   );
 }

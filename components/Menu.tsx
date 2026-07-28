@@ -7,7 +7,7 @@ import { useAuth } from '../app/AuthContext'
 import styles from './styles.module.scss';
 
 const NAV_LINKS = [
-  { href: '/', label: 'Browse Recipes' },
+  { href: '/browse', label: 'Browse Recipes' },
   { href: '/savedRecipes', label: 'Saved Recipes' },
   { href: '/mealPlanner', label: 'Meal Planner' },
   { href: '/myGroceryLists', label: 'My Grocery Lists' },
@@ -15,7 +15,7 @@ const NAV_LINKS = [
 ];
 
 export default function Menu() {
-  const { user, logOut } = useAuth()
+  const { user, logOut, loading } = useAuth()
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -26,9 +26,11 @@ export default function Menu() {
     logOut();
   };
 
-  // Browse Recipes is "/", so it must match exactly or it would light up everywhere.
-  const isActive = (href: string) =>
-    href === '/' ? pathname === '/' : pathname?.startsWith(href) ?? false;
+  const isActive = (href: string) => pathname?.startsWith(href) ?? false;
+
+  // Until Firebase resolves, show neither the signed-in nor signed-out chrome — server
+  // HTML has no user, and guessing wrong flashes the wrong state on every load.
+  const isLinkEnabled = (href: string) => href === '/browse' || loading || Boolean(user);
 
   return (
     <div className={styles.menuRoot}>
@@ -48,7 +50,7 @@ export default function Menu() {
         </button>
         <nav className={styles.navLinks}>
           {NAV_LINKS.map(({ href, label }) =>
-            href === '/' || user ? (
+            isLinkEnabled(href) ? (
               <Link
                 key={href}
                 href={href}
@@ -61,7 +63,7 @@ export default function Menu() {
               <span key={href} className={styles.disabledLinkButton} aria-disabled="true">{label}</span>
             )
           )}
-          {user ? (
+          {loading ? null : user ? (
             <button className={styles.linkButton} onClick={logOut}>Logout</button>
           ) : (
             <Link href="/login" className={styles.linkButton}>Login</Link>
@@ -84,7 +86,7 @@ export default function Menu() {
 
         <nav className={styles.mobileDrawerNav}>
           {NAV_LINKS.map(({ href, label }) =>
-            href === '/' || user ? (
+            isLinkEnabled(href) ? (
               <Link
                 key={href}
                 href={href}
@@ -98,7 +100,7 @@ export default function Menu() {
               <span key={href} className={styles.mobileDrawerDisabled} aria-disabled="true">{label}</span>
             )
           )}
-          {user ? (
+          {loading ? null : user ? (
             <button type="button" className={styles.mobileDrawerLinkButton} onClick={handleLogout}>Logout</button>
           ) : (
             <Link href="/login" className={styles.mobileDrawerLink} onClick={closeMobileMenu}>Login</Link>

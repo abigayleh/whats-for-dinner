@@ -17,7 +17,7 @@ const LoginPage = () => {
     e.preventDefault();
     try {
       await signInWithEmail(email, password);
-      router.push('/');
+      router.push('/browse');
     } catch (error) {
       console.error('Login failed:', error);
     }
@@ -26,7 +26,7 @@ const LoginPage = () => {
   const handleGoogleLogin = async () => {
     try {
       await signInWithGoogle();
-      router.push('/');
+      router.push('/browse');
     } catch (error) {
       console.error('Google login failed:', error);
     }
