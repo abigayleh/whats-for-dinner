@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 const DAYS_PER_WEEK = 7;
 
@@ -39,31 +39,43 @@ const formatRange = (start: Date, end: Date) => {
 };
 
 export function useMealCalendar() {
-  const [currentWeekStart, setCurrentWeekStart] = useState(() => getStartOfWeek(new Date()));
+  // Resolved after mount, not during render: "this week" differs between the build
+  // machine and the visitor, and baking it into the prerendered HTML makes every
+  // visit a hydration mismatch once the deploy is a day old.
+  const [currentWeekStart, setCurrentWeekStart] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setCurrentWeekStart(getStartOfWeek(new Date()));
+  }, []);
 
   const weekDates = useMemo(
-    () => Array.from({ length: DAYS_PER_WEEK }, (_value, index) => addDays(currentWeekStart, index)),
+    () =>
+      currentWeekStart
+        ? Array.from({ length: DAYS_PER_WEEK }, (_value, index) => addDays(currentWeekStart, index))
+        : [],
     [currentWeekStart]
   );
 
   const weekRangeLabel = useMemo(
-    () => formatRange(weekDates[0], weekDates[weekDates.length - 1]),
+    () => (weekDates.length ? formatRange(weekDates[0], weekDates[weekDates.length - 1]) : ''),
     [weekDates]
   );
 
-  const todayWeekStart = getStartOfWeek(new Date());
-  const maxForwardDate = addMonths(new Date(), 1);
-  const canMoveBackward = currentWeekStart > todayWeekStart;
-  const canMoveForward = addDays(currentWeekStart, DAYS_PER_WEEK) <= maxForwardDate;
+  const canMoveBackward = currentWeekStart
+    ? currentWeekStart > getStartOfWeek(new Date())
+    : false;
+  const canMoveForward = currentWeekStart
+    ? addDays(currentWeekStart, DAYS_PER_WEEK) <= addMonths(new Date(), 1)
+    : false;
 
   const handlePreviousWeek = () => {
     if (!canMoveBackward) return;
-    setCurrentWeekStart((prev) => addDays(prev, -DAYS_PER_WEEK));
+    setCurrentWeekStart((prev) => (prev ? addDays(prev, -DAYS_PER_WEEK) : prev));
   };
 
   const handleNextWeek = () => {
     if (!canMoveForward) return;
-    setCurrentWeekStart((prev) => addDays(prev, DAYS_PER_WEEK));
+    setCurrentWeekStart((prev) => (prev ? addDays(prev, DAYS_PER_WEEK) : prev));
   };
 
   return {
