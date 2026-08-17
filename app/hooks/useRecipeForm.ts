@@ -76,6 +76,8 @@ export function useRecipeForm() {
   };
 
   // Null means a line failed to parse — both editors surface their own inline errors.
+  // buildPayload returns null when a line fails to parse. Callers must say so — a
+  // silent return looks exactly like a dead Save button when the bad row is off-screen.
   const buildPayload = (): RecipePayload | null => {
     const ingredientsResult = ingredientsEditor.validateAndParse();
     if ('errors' in ingredientsResult) return null;
@@ -115,5 +117,8 @@ export function useRecipeForm() {
 
   return { form, resetForm, buildPayload };
 }
+
+export const RECIPE_VALIDATION_MESSAGE =
+  'Check the highlighted lines — each ingredient needs a quantity and a name, and every section needs a title.';
 
 export type RecipeFormState = ReturnType<typeof useRecipeForm>['form'];

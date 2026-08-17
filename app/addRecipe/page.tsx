@@ -4,7 +4,7 @@ import React, { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../AuthContext';
 import { useToast } from '../ToastContext';
-import { useRecipeForm } from '../hooks/useRecipeForm';
+import { RECIPE_VALIDATION_MESSAGE, useRecipeForm } from '../hooks/useRecipeForm';
 import { useSaveRecipeRating } from '../hooks/useSaveRecipeRating';
 import RecipeForm from '../components/recipeForm/RecipeForm';
 import BackButton from '../../components/BackButton/BackButton';
@@ -26,7 +26,10 @@ function AddRecipePageContent() {
     event.preventDefault();
 
     const payload = buildPayload();
-    if (!payload) return;
+    if (!payload) {
+      showToast(RECIPE_VALIDATION_MESSAGE);
+      return;
+    }
 
     setIsSaving(true);
     try {

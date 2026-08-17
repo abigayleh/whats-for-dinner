@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../AuthContext';
 import { useToast } from '../../../ToastContext';
-import { useRecipeForm } from '../../../hooks/useRecipeForm';
+import { RECIPE_VALIDATION_MESSAGE, useRecipeForm } from '../../../hooks/useRecipeForm';
 import { useGoBack } from '../../../hooks/useGoBack';
 import { useUserRating } from '../../../hooks/useUserRating';
 import { useSaveRecipeRating } from '../../../hooks/useSaveRecipeRating';
@@ -85,7 +85,10 @@ export function useEditRecipePage(recipeId: string, isFork: boolean) {
 
   const handleSave = async () => {
     const payload = buildPayload();
-    if (!payload) return;
+    if (!payload) {
+      showToast(RECIPE_VALIDATION_MESSAGE);
+      return;
+    }
 
     setIsSaving(true);
     try {
