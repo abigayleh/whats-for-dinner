@@ -102,7 +102,11 @@ export default function RecipeCard<T extends RecipeCardData>({
   ) : null;
 
   const cardContent = (
-    <div className={`${styles.card} ${compact ? styles.compact : ''} ${className}`}>
+    <div
+      className={`${styles.card} ${compact ? styles.compact : ''} ${className}`}
+      data-testid="recipe-card"
+      data-recipe-id={String(recipe.id)}
+    >
       {href ? (
         <Link href={href} className={styles.cardLink}>
           {mediaAndTitle}

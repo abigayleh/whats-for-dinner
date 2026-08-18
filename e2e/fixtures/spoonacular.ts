@@ -50,7 +50,24 @@ export const SUMMARIES: Record<string, SpoonSummary> = {
   },
 };
 
-export const ALL_SUMMARIES = Object.values(SUMMARIES);
+/**
+ * Filler so a page of results is 20, matching what Spoonacular returns. With only
+ * a handful of cards the infinite-scroll anchor sits in the viewport from the
+ * start and Browse re-fetches every 2s, churning the grid under the test.
+ */
+const FILLER: SpoonSummary[] = Array.from({ length: 16 }, (_, i) => {
+  const id = String(100005 + i);
+  return {
+    id,
+    title: `Filler Recipe ${i + 1}`,
+    image: image(id),
+    spoonacularScore: 50 + i,
+    readyInMinutes: 10 + i,
+  };
+});
+
+export const ALL_SUMMARIES = [...Object.values(SUMMARIES), ...FILLER];
+export const PAGE_SIZE = ALL_SUMMARIES.length;
 
 const ingredient = (name: string, amount: number, unit: string) => ({
   id: name.length * 100,

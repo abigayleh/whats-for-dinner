@@ -183,7 +183,7 @@ export default function Filter(
       </div>
 
         <div className={styles.searchFilterContainer}>
-        <div className={styles.borderContainer}>
+        <div className={styles.borderContainer} data-testid="filter-group" data-group="include-ingredients">
           <span className={styles.groupTitle}>Ingredients To Include</span>
           <TextField
             variant="outlined"
@@ -209,6 +209,7 @@ export default function Filter(
                     updateIngredientList(ingredient);
                     setIngredientSearch("");
                   }}
+                  data-testid="ingredient-suggestion"
                   className={styles.searchResultItem}
                 >
                   {ingredient}
@@ -229,7 +230,7 @@ export default function Filter(
             ))}
           </div>
         </div>
-        <div className={styles.borderContainer}>
+        <div className={styles.borderContainer} data-testid="filter-group" data-group="exclude-ingredients">
           <span className={styles.groupTitle}>Exclude Ingredients</span>
           <TextField
             variant="outlined"
@@ -255,6 +256,7 @@ export default function Filter(
                     updateBlacklistList(item);
                     setBlacklistSearch("");
                   }}
+                  data-testid="ingredient-suggestion"
                   className={styles.searchResultItem}
                 >
                   {item}

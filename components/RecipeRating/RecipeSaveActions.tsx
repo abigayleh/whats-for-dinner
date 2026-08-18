@@ -98,6 +98,7 @@ export default function RecipeSaveActions({ recipeId, isMyRecipe = false }: Reci
         <Tooltip title={actionsDisabled ? 'Login to save recipes' : 'Save to my recipes'} arrow>
           <span>
             <IconButton
+              data-testid="save-favorite"
               onClick={(event) => {
                 stopCardNavigation(event);
                 handleLike();
@@ -113,6 +114,7 @@ export default function RecipeSaveActions({ recipeId, isMyRecipe = false }: Reci
         <Tooltip title={actionsDisabled ? 'Login to save recipes' : 'Want to try'} arrow>
           <span>
             <IconButton
+              data-testid="save-want-to-try"
               onClick={(event) => {
                 stopCardNavigation(event);
                 handleWantToTry();
@@ -127,6 +129,7 @@ export default function RecipeSaveActions({ recipeId, isMyRecipe = false }: Reci
         <Tooltip title={actionsDisabled ? 'Login to save recipes' : 'Save to my folder'} arrow>
           <span>
             <IconButton
+              data-testid="save-to-folder"
               onClick={(event) => {
                 stopCardNavigation(event);
                 openFolderModal();
@@ -142,6 +145,7 @@ export default function RecipeSaveActions({ recipeId, isMyRecipe = false }: Reci
 
       <Modal open={isFolderModalOpen} onClose={closeFolderModal}>
         <div
+          data-testid="folder-modal"
           className={styles.folderModalContent}
           onClick={stopCardNavigation}
           onMouseDown={stopCardNavigation}
@@ -160,6 +164,7 @@ export default function RecipeSaveActions({ recipeId, isMyRecipe = false }: Reci
                   <button
                     key={folder.id}
                     type="button"
+                    data-testid="folder-option"
                     className={`${styles.folderSelectButton} ${inFolder ? styles.folderSelectButtonActive : ''}`}
                     onClick={(event) => {
                       stopCardNavigation(event);
