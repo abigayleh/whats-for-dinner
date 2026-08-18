@@ -47,3 +47,9 @@ ui-debug.log
 
 # claude code — per-agent scratch notes. agents/ and skills/ stay committable.
 .claude/agent-memory/
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

@@ -6,12 +6,16 @@ import { useRecipeForm } from '@/app/hooks/useRecipeForm';
 
 // buildPayload calls setErrors internally, so run it inside act to flush that state
 // update before reading errors / asserting.
+type RecipePayload = ReturnType<ReturnType<typeof useRecipeForm>['buildPayload']>;
+
 function build(result: { current: ReturnType<typeof useRecipeForm> }) {
-  let payload: ReturnType<ReturnType<typeof useRecipeForm>['buildPayload']> = null;
+  let payload: RecipePayload = null;
   act(() => {
     payload = result.current.buildPayload();
   });
-  return payload;
+  // Re-assert the type: TS can't see the assignment inside the act() callback and
+  // narrows `payload` to never, which breaks every property read at the call sites.
+  return payload as RecipePayload;
 }
 
 describe('useRecipeForm buildPayload', () => {

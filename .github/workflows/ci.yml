@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '20'
+  # Pinned so an upstream release can't change emulator behaviour mid-week.
+  FIREBASE_TOOLS_VERSION: '14.2.2'
+
+jobs:
+  static:
+    name: Typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_APP_URL: https://forkyeah.app
+          # Not a real key and never used at build time. `next build` collects page
+          # data for the API routes, and four of them run `new Resend(...)` at module
+          # scope, which throws on import without a key and fails the whole build.
+          # Remove once those constructions move inside their handlers.
+          RESEND_API_KEY: re_ci_placeholder_key
+
+  emulator-tests:
+    name: Vitest against emulators + Firestore rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - run: npm i -g firebase-tools@${{ env.FIREBASE_TOOLS_VERSION }}
+      # Both scripts wrap the run in `firebase emulators:exec`, which blocks until
+      # the emulators report ready and tears them down after — no sleep, no polling.
+      - run: npm test
+      - run: npm run test:rules
+
+  e2e:
+    name: Playwright E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - run: npm i -g firebase-tools@${{ env.FIREBASE_TOOLS_VERSION }}
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+
+      # emulators:exec starts auth+firestore, waits for readiness, runs Playwright,
+      # then shuts them down. Playwright's own webServer block boots `next dev` and
+      # polls the base URL until it answers, so neither startup is timing-dependent.
+      - run: npm run test:e2e
+        env:
+          CI: 'true'
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+      - name: Upload failure traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 14
