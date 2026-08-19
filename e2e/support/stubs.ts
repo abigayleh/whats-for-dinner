@@ -21,12 +21,20 @@ export function createRecorder(): StubRecorder {
     imports: [],
     categoryRequests: [],
     categoryResponse: {},
+    // Shape per ImportedRecipe in app/components/recipeForm/useRecipeImport.ts.
     importResponse: {
       title: 'Imported Sheet Pan Chicken',
       servings: 4,
-      image: '',
-      ingredients: ['2 lbs chicken thighs', '1 lb baby potatoes', '2 tablespoons olive oil'],
-      steps: ['Heat the oven to 425F.', 'Toss everything on a sheet pan.', 'Roast 35 minutes.'],
+      ingredients: [
+        { name: 'chicken thighs', quantity: 2, unit: 'lbs' },
+        { name: 'baby potatoes', quantity: 1, unit: 'lb' },
+        { name: 'olive oil', quantity: 2, unit: 'tablespoons' },
+      ],
+      steps: [
+        { text: 'Heat the oven to 425F.' },
+        { text: 'Toss everything on a sheet pan.' },
+        { text: 'Roast 35 minutes.' },
+      ],
     },
     spoonacularDown: false,
   };
