@@ -77,6 +77,8 @@ function SortableFolderTab({
     <div
       ref={setNodeRef}
       style={style}
+      data-testid="folder-tab"
+      data-folder-key={item.key}
       className={`${styles.sectionSwitchButton} ${styles.userFolderButton} ${isActive ? styles.sectionSwitchButtonActive : ''}`}
       {...(reorderEnabled ? attributes : {})}
       {...(reorderEnabled ? listeners : {})}
