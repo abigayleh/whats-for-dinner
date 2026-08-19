@@ -7,6 +7,8 @@ import { isGroceryCategory } from '../../../utils/groceryCategories';
 
 export const runtime = 'nodejs';
 
+type GroceryListItem = { name: string; checked: boolean; category?: string };
+
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const caller = await requireUser(request);
   if (!caller) return unauthorized();
@@ -59,22 +61,38 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (!userIds.includes(String(snapshot.data()?.userId || ''))) return forbidden();
 
     const body = await request.json();
-    const rawItems = Array.isArray(body?.items) ? body.items : [];
+    // Only the keys present are written, so renaming a list leaves its items
+    // untouched and vice versa.
+    const update: { items?: GroceryListItem[]; name?: string } = {};
 
-    const normalizedItems = rawItems
-      .map((item: { name?: unknown; checked?: unknown; category?: unknown }) => {
-        const name = String(item?.name || '').trim();
-        const checked = Boolean(item?.checked);
-        // Firestore rejects undefined, so an unlabelled item omits the field
-        // entirely rather than storing a blank one.
-        if (!isGroceryCategory(item?.category)) return { name, checked };
-        return { name, checked, category: item.category };
-      })
-      .filter((item: { name: string }) => item.name.length > 0);
+    if (Array.isArray(body?.items)) {
+      update.items = body.items
+        .map((item: { name?: unknown; checked?: unknown; category?: unknown }) => {
+          const name = String(item?.name || '').trim();
+          const checked = Boolean(item?.checked);
+          // Firestore rejects undefined, so an unlabelled item omits the field
+          // entirely rather than storing a blank one.
+          if (!isGroceryCategory(item?.category)) return { name, checked };
+          return { name, checked, category: item.category };
+        })
+        .filter((item: { name: string }) => item.name.length > 0);
+    }
 
-    await docRef.update({ items: normalizedItems });
+    if (body?.name !== undefined) {
+      const name = String(body.name || '').trim();
+      if (!name) {
+        return NextResponse.json({ error: 'Invalid grocery list name.' }, { status: 400 });
+      }
+      update.name = name;
+    }
 
-    return NextResponse.json({ success: true, items: normalizedItems }, { status: 200 });
+    if (Object.keys(update).length === 0) {
+      return NextResponse.json({ error: 'Nothing to update.' }, { status: 400 });
+    }
+
+    await docRef.update(update);
+
+    return NextResponse.json({ success: true, ...update }, { status: 200 });
   } catch (error) {
     console.error('Error updating grocery list:', error);
     return NextResponse.json({ error: 'Failed to update grocery list.' }, { status: 500 });
