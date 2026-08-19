@@ -6,6 +6,7 @@ import { useAuth } from '../AuthContext';
 import { normalizeUserIdList } from '../auth/userRecipesCache';
 import { userFoldersQueryKey } from './useUserFoldersQuery';
 import type { FolderRecipeRef, UserFolder } from '../savedRecipes/types';
+import { captureError } from '../lib/captureError';
 
 function useFoldersQueryKey() {
   const { user, familyUserIds } = useAuth();
@@ -51,7 +52,8 @@ export function useAddRecipeToFolder() {
       );
       return { previous };
     },
-    onError: (_error, _vars, context) => {
+    onError: (error, _vars, context) => {
+      captureError(error, { op: 'useAddRecipeToFolder' });
       if (context?.previous !== undefined) queryClient.setQueryData(queryKey, context.previous);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['userFolders'] }),
@@ -77,7 +79,8 @@ export function useRemoveRecipeFromFolder() {
       );
       return { previous };
     },
-    onError: (_error, _vars, context) => {
+    onError: (error, _vars, context) => {
+      captureError(error, { op: 'useRemoveRecipeFromFolder' });
       if (context?.previous !== undefined) queryClient.setQueryData(queryKey, context.previous);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['userFolders'] }),
@@ -102,7 +105,8 @@ export function useReorderFolderRecipes() {
       );
       return { previous };
     },
-    onError: (_error, _vars, context) => {
+    onError: (error, _vars, context) => {
+      captureError(error, { op: 'useReorderFolderRecipes' });
       if (context?.previous !== undefined) queryClient.setQueryData(queryKey, context.previous);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['userFolders'] }),
@@ -129,7 +133,8 @@ export function useReorderUserFolders() {
       );
       return { previous };
     },
-    onError: (_error, _vars, context) => {
+    onError: (error, _vars, context) => {
+      captureError(error, { op: 'useReorderUserFolders' });
       if (context?.previous !== undefined) queryClient.setQueryData(queryKey, context.previous);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['userFolders'] }),

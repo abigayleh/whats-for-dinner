@@ -17,6 +17,7 @@ import {
   type SpoonacularRecipeWithIngredients,
 } from '../../components/recipeFolders/spoonacularIngredients';
 import { ALL_KEY, useRecipeBrowser } from '../../components/recipeBrowser/useRecipeBrowser';
+import { captureError } from '../../lib/captureError';
 
 type SpoonacularPickerRecipe = Recipe & SpoonacularRecipeWithIngredients;
 
@@ -201,6 +202,7 @@ export function useRecipePicker({
       setCalendarMeals(nextCalendarMeals);
     } catch (error) {
       console.error('Error hydrating calendar meal plans:', error);
+      captureError(error, { op: 'hydrateCalendarMealPlans' });
       setCalendarMeals({});
     }
   };
@@ -347,6 +349,7 @@ export function useRecipePicker({
       setPickerFolders(data.folders);
     } catch (error) {
       console.error('Error loading recipe picker data:', error);
+      captureError(error, { op: 'loadRecipePickerData' });
       setPickerMyRecipes([]);
       setPickerFavorites([]);
       setPickerWantToTry([]);
@@ -426,6 +429,7 @@ export function useRecipePicker({
         });
       } catch (error) {
         console.error('Error saving meal plan selection:', error);
+        captureError(error, { op: 'confirmRecipeSelectionForCell' });
       }
     }
 
@@ -456,6 +460,7 @@ export function useRecipePicker({
       await deleteMealPlanMutation.mutateAsync(mealPlanId);
     } catch (error) {
       console.error('Error deleting meal plan:', error);
+      captureError(error, { op: 'handleDeleteMealPlanForCell' });
     }
   };
 

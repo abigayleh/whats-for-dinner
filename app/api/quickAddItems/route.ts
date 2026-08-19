@@ -4,6 +4,7 @@ import { loadFamilyAccess } from '../../lib/familyAccess';
 import { adminDb } from '../../lib/firebaseAdmin';
 import { requireUser, unauthorized } from '../../lib/requireUser';
 import { isGroceryCategory } from '../../utils/groceryCategories';
+import { captureError } from '../../lib/captureError';
 
 export const runtime = 'nodejs';
 
@@ -37,6 +38,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ items: normalizeItems(snapshot.data()?.items) });
   } catch (error) {
     console.error('Failed to load quick add items:', error);
+    captureError(error, { route: 'GET /api/quickAddItems' });
     return NextResponse.json({ error: 'Failed to load quick add items.' }, { status: 500 });
   }
 }
@@ -58,6 +60,7 @@ export async function PUT(request: Request) {
     return NextResponse.json({ items });
   } catch (error) {
     console.error('Failed to save quick add items:', error);
+    captureError(error, { route: 'PUT /api/quickAddItems' });
     return NextResponse.json({ error: 'Failed to save quick add items.' }, { status: 500 });
   }
 }

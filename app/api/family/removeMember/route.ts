@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto';
 import { loadFamilyAccess, normalizeUserIds } from '../../../lib/familyAccess';
 import { adminDb } from '../../../lib/firebaseAdmin';
 import { forbidden, requireUser, unauthorized } from '../../../lib/requireUser';
+import { captureError } from '../../../lib/captureError';
 
 export const runtime = 'nodejs';
 
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     console.error('Error removing family member:', error);
+    captureError(error, { route: 'POST /api/family/removeMember' });
     return NextResponse.json({ error: 'Failed to remove family member.' }, { status: 500 });
   }
 }

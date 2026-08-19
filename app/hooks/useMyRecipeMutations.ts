@@ -6,6 +6,7 @@ import { useAuth } from '../AuthContext';
 import { normalizeUserIdList } from '../auth/userRecipesCache';
 import { myRecipesQueryKey } from './useMyRecipesQuery';
 import type { CustomRecipe } from '../savedRecipes/types';
+import { captureError } from '../lib/captureError';
 
 // Optimistically stamps `order` on the reordered set so a drag shows immediately instead of
 // waiting for reorderMyRecipes' invalidated query to refetch — mirrors useReorderFavorites.
@@ -31,7 +32,8 @@ export function useReorderMyRecipes() {
       );
       return { previous };
     },
-    onError: (_error, _vars, context) => {
+    onError: (error, _vars, context) => {
+      captureError(error, { op: 'useReorderMyRecipes' });
       if (context?.previous !== undefined) queryClient.setQueryData(queryKey, context.previous);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['myRecipes'] }),

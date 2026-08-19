@@ -12,6 +12,7 @@ import {
   type UserRecipeWrite,
 } from '../auth/userRecipesCache';
 import type { Recipe } from '../savedRecipes/types';
+import { captureError } from '../lib/captureError';
 
 type ToggleVars = { recipeId: string | number; isMyRecipe?: boolean; ratingValue?: number | null };
 
@@ -45,7 +46,8 @@ function useUserRecipeMutation(recipeType: UserRecipeWrite['recipeType']) {
       );
       return { previous };
     },
-    onError: (_error, _vars, context) => {
+    onError: (error, _vars, context) => {
+      captureError(error, { op: 'useUserRecipeMutation', recipeType });
       if (context?.previous !== undefined) queryClient.setQueryData(queryKey, context.previous);
     },
     onSettled: () =>
@@ -88,7 +90,8 @@ function useReorderUserRecipeList(orderField: 'favoriteOrder' | 'wantToTryOrder'
       );
       return { previous };
     },
-    onError: (_error, _vars, context) => {
+    onError: (error, _vars, context) => {
+      captureError(error, { op: 'useSetRating' });
       if (context?.previous !== undefined) queryClient.setQueryData(queryKey, context.previous);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['userRecipes'] }),

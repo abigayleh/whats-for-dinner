@@ -6,6 +6,7 @@ import { auth, db } from '../firebaseConfig';
 import { fetchDocsForFamily } from './familyData';
 import { normalizeUserIdList } from './userRecipesCache';
 import { writeUserRecipe } from './userRecipesWrite';
+import { captureError } from './../lib/captureError';
 
 export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
   const queryClient = useQueryClient();
@@ -45,6 +46,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
     } catch (error) {
       // Rethrow so callers can roll back their optimistic UI.
       console.error('Error adding recipe:', error);
+      captureError(error, { op: 'addRecipeToUser', collection: 'userRecipes' });
       throw error;
     }
   };
@@ -68,6 +70,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         });
       } catch (error) {
         console.error('Error retrieving document:', error);
+        captureError(error, { op: 'getUserRecipeById', collection: 'userRecipes' });
         return null;
       }
     } else {
@@ -88,6 +91,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         });
       } catch (error) {
         console.error('Error retrieving user recipes:', error);
+        captureError(error, { op: 'getUserRecipes', collection: 'userRecipes' });
         return [];
       }
     } else {
@@ -109,6 +113,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         });
       } catch (error) {
         console.error('Error getting user folders:', error);
+        captureError(error, { op: 'getUserFolders', collection: 'folders' });
         return [];
       }
     } else {
@@ -127,6 +132,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         await invalidateFolderQueries();
       } catch (error) {
         console.error('Error updating folder name:', error);
+        captureError(error, { op: 'updateUserFolderName', collection: 'folders' });
         throw error;
       }
     } else {
@@ -162,6 +168,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         return { id: folderDocRef.id, ...newFolder };
       } catch (error) {
         console.error('Error creating folder:', error);
+        captureError(error, { op: 'createUserFolder', collection: 'folders' });
         throw error;
       }
     } else {
@@ -211,6 +218,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         return [folderId, ...childIds];
       } catch (error) {
         console.error('Error deleting folder:', error);
+        captureError(error, { op: 'deleteUserFolder', collection: 'folders' });
         throw error;
       }
     } else {
@@ -370,6 +378,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         await invalidateUserRecipeQueries();
       } catch (error) {
         console.error('Error reordering favorite recipes:', error);
+        captureError(error, { op: 'reorderFavoriteRecipes', collection: 'userRecipes' });
         throw error;
       }
     } else {
@@ -391,6 +400,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         await invalidateUserRecipeQueries();
       } catch (error) {
         console.error('Error reordering want-to-try recipes:', error);
+        captureError(error, { op: 'reorderWantToTryRecipes', collection: 'userRecipes' });
         throw error;
       }
     } else {
@@ -435,6 +445,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         await invalidateUserRecipeQueries();
       } catch (error) {
         console.error('Error updating recipe notes:', error);
+        captureError(error, { op: 'updateRecipeNotes', collection: 'userRecipes' });
         throw error;
       }
     } else {
@@ -455,6 +466,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         });
       } catch (error) {
         console.error('Error getting custom recipes:', error);
+        captureError(error, { op: 'getMyRecipes', collection: 'recipes' });
         return [];
       }
     } else {
@@ -503,6 +515,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         });
       } catch (error) {
         console.error('Error getting custom recipe by id:', error);
+        captureError(error, { op: 'getMyRecipeById', collection: 'recipes' });
         return null;
       }
     } else {
@@ -544,6 +557,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         return { id: docId, recipeId };
       } catch (error) {
         console.error('Error adding custom recipe:', error);
+        captureError(error, { op: 'addMyRecipe', collection: 'recipes' });
         throw error;
       }
     } else {
@@ -614,6 +628,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         return { id: newDocId, recipeId: newRecipeId };
       } catch (error) {
         console.error('Error converting Spoonacular recipe to my recipe:', error);
+        captureError(error, { op: 'convertSpoonacularToMyRecipe', collection: 'recipes' });
         throw error;
       }
     } else {
@@ -645,6 +660,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         return { id: docId, recipeId };
       } catch (error) {
         console.error('Error updating custom recipe:', error);
+        captureError(error, { op: 'updateMyRecipe', collection: 'recipes' });
         throw error;
       }
     } else {
@@ -669,6 +685,7 @@ export function useRecipeApi(getFamilyUserIdsForCurrentUser) {
         ]);
       } catch (error) {
         console.error('Error deleting custom recipe:', error);
+        captureError(error, { op: 'deleteMyRecipe', collection: 'recipes' });
         throw error;
       }
     } else {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/app/lib/firebaseAdmin';
 import { InvitationError, joinFamilyAndConsumeInvitation } from '@/app/lib/familyJoin';
 import { forbidden, requireUser, unauthorized } from '@/app/lib/requireUser';
+import { captureError } from '@/app/lib/captureError';
 
 export async function POST(request: NextRequest) {
   try {
@@ -80,6 +81,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error('Accept invitation error:', error);
+    captureError(error, { route: 'POST /api/acceptInvitation' });
     return NextResponse.json(
       { error: 'Failed to process invitation' },
       { status: 500 }
@@ -143,6 +145,7 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
     console.error('Join family error:', error);
+    captureError(error, { route: 'PUT /api/acceptInvitation' });
     return NextResponse.json({ error: 'Failed to join family' }, { status: 500 });
   }
 }

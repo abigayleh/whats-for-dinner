@@ -5,6 +5,7 @@ import { loadFamilyAccess } from '../../lib/familyAccess';
 import { adminDb } from '../../lib/firebaseAdmin';
 import { requireUser, unauthorized } from '../../lib/requireUser';
 import { isDemoEmail } from '../../lib/demo';
+import { captureError } from '../../lib/captureError';
 
 export const runtime = 'nodejs';
 
@@ -73,6 +74,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error('Create invitation error:', error);
+    captureError(error, { route: 'POST /api/invitations' });
     return NextResponse.json({ error: 'Failed to create invitation' }, { status: 500 });
   }
 }

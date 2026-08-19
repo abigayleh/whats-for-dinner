@@ -4,6 +4,7 @@ import { loadFamilyAccess } from '../../../lib/familyAccess';
 import { adminDb } from '../../../lib/firebaseAdmin';
 import { forbidden, requireUser, unauthorized } from '../../../lib/requireUser';
 import { isGroceryCategory } from '../../../utils/groceryCategories';
+import { captureError } from '../../../lib/captureError';
 
 export const runtime = 'nodejs';
 
@@ -34,6 +35,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ groceryList: { id: snapshot.id, ...snapshot.data() } }, { status: 200 });
   } catch (error) {
     console.error('Error fetching grocery list:', error);
+    captureError(error, { route: 'GET /api/myGroceryLists/[id]' });
     return NextResponse.json({ error: 'Failed to fetch grocery list.' }, { status: 500 });
   }
 }
@@ -95,6 +97,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ success: true, ...update }, { status: 200 });
   } catch (error) {
     console.error('Error updating grocery list:', error);
+    captureError(error, { route: 'PATCH /api/myGroceryLists/[id]' });
     return NextResponse.json({ error: 'Failed to update grocery list.' }, { status: 500 });
   }
 }
@@ -125,6 +128,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
     console.error('Error deleting grocery list:', error);
+    captureError(error, { route: 'DELETE /api/myGroceryLists/[id]' });
     return NextResponse.json({ error: 'Failed to delete grocery list.' }, { status: 500 });
   }
 }

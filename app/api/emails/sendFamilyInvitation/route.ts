@@ -1,4 +1,4 @@
-import { Resend } from 'resend';
+import { createResendClient } from '../../../lib/resendClient';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { escapeHtml } from '../../../lib/escapeHtml';
@@ -6,8 +6,9 @@ import { adminDb } from '../../../lib/firebaseAdmin';
 import { loadFamilyAccess } from '../../../lib/familyAccess';
 import { forbidden, requireUser, unauthorized } from '../../../lib/requireUser';
 import { isDemoEmail } from '../../../lib/demo';
+import { captureError } from '../../../lib/captureError';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = createResendClient();
 
 export async function POST(request: NextRequest) {
   try {
@@ -241,12 +242,14 @@ export async function POST(request: NextRequest) {
 
     if (result.error) {
       console.error('Resend rejected the invitation email:', result.error);
+      captureError(result.error, { route: 'POST /api/emails/sendFamilyInvitation', stage: 'resend' });
       return NextResponse.json({ error: 'Failed to send email' }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, id: result.data?.id });
   } catch (error) {
     console.error('Family invitation email error:', error);
+    captureError(error, { route: 'POST /api/emails/sendFamilyInvitation' });
     return NextResponse.json(
       { error: 'Failed to send invitation email' },
       { status: 500 }

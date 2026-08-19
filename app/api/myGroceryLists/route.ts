@@ -4,6 +4,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { fetchFamilyDocs, loadFamilyAccess } from '../../lib/familyAccess';
 import { adminDb } from '../../lib/firebaseAdmin';
 import { requireUser, unauthorized } from '../../lib/requireUser';
+import { captureError } from '../../lib/captureError';
 
 export const runtime = 'nodejs';
 
@@ -18,6 +19,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ groceryLists }, { status: 200 });
   } catch (error) {
     console.error('Error fetching grocery lists:', error);
+    captureError(error, { route: 'GET /api/myGroceryLists' });
     return NextResponse.json({ error: 'Failed to fetch grocery lists.' }, { status: 500 });
   }
 }
@@ -52,6 +54,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ id: docRef.id, ...payload }, { status: 201 });
   } catch (error) {
     console.error('Error creating grocery list:', error);
+    captureError(error, { route: 'POST /api/myGroceryLists' });
     return NextResponse.json({ error: 'Failed to create grocery list.' }, { status: 500 });
   }
 }

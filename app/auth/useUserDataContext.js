@@ -5,6 +5,7 @@ import { collection, doc, documentId, getDoc, getDocs, query, setDoc, where } fr
 import { auth, db } from '../firebaseConfig';
 import { resolveFamilyUserIds as resolveFamilyUserIdsForFamily } from './familyData';
 import { authedFetch } from '../utils/authedFetch';
+import { captureError } from './../lib/captureError';
 
 export function useUserDataContext(user) {
   const [currentUserProfile, setCurrentUserProfile] = useState(null);
@@ -38,6 +39,7 @@ export function useUserDataContext(user) {
       return { profile, familyUserIds: nextFamilyUserIds };
     } catch (error) {
       console.error('Error refreshing user context:', error);
+      captureError(error, { op: 'refreshGlobalUserContext', collection: 'users/families' });
       setCurrentUserProfile(null);
       setFamilyUserIds(targetUser?.uid ? [targetUser.uid] : []);
       return { profile: null, familyUserIds: targetUser?.uid ? [targetUser.uid] : [] };
@@ -173,6 +175,7 @@ export function useUserDataContext(user) {
             found.set(id, { ...match.data(), id: match.id });
           } catch (error) {
             console.error('Error resolving user by id:', id, error);
+            captureError(error, { op: 'getUsersByIds', collection: 'users' });
           }
         })
       );

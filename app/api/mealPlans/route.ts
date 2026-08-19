@@ -4,6 +4,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { fetchFamilyDocs, loadFamilyAccess } from '../../lib/familyAccess';
 import { adminDb } from '../../lib/firebaseAdmin';
 import { forbidden, requireUser, unauthorized } from '../../lib/requireUser';
+import { captureError } from '../../lib/captureError';
 
 export const runtime = 'nodejs';
 
@@ -18,6 +19,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ plans }, { status: 200 });
   } catch (error) {
     console.error('Error fetching meal plans:', error);
+    captureError(error, { route: 'GET /api/mealPlans' });
     return NextResponse.json({ error: 'Failed to fetch meal plans.' }, { status: 500 });
   }
 }
@@ -56,6 +58,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ id: docRef.id, ...payload }, { status: 201 });
   } catch (error) {
     console.error('Error creating meal plan:', error);
+    captureError(error, { route: 'POST /api/mealPlans' });
     return NextResponse.json({ error: 'Failed to create meal plan.' }, { status: 500 });
   }
 }
@@ -86,6 +89,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
     console.error('Error deleting meal plan:', error);
+    captureError(error, { route: 'DELETE /api/mealPlans' });
     return NextResponse.json({ error: 'Failed to delete meal plan.' }, { status: 500 });
   }
 }

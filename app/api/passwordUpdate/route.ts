@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { Resend } from 'resend';
+import { createResendClient } from '@/app/lib/resendClient';
 import { adminAuth, adminDb } from '@/app/lib/firebaseAdmin';
+import { captureError } from '@/app/lib/captureError';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = createResendClient();
 const RESET_TOKEN_TTL_MS = 1000 * 60 * 60;
 const APP_BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://whats-for-dinnner.netlify.app';
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
@@ -103,12 +104,14 @@ export async function POST(request: NextRequest) {
 
     if (emailResult.error) {
       console.error('Resend error:', emailResult.error);
+      captureError(emailResult.error, { route: 'POST /api/passwordUpdate', stage: 'resend' });
       return NextResponse.json({ error: 'Could not send reset email' }, { status: 500 });
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Password reset email error:', error);
+    captureError(error, { route: 'POST /api/passwordUpdate' });
     return NextResponse.json({ error: 'Could not send reset email' }, { status: 500 });
   }
 }
@@ -136,6 +139,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: true, email: tokenDoc.email });
   } catch (error) {
     console.error('Token validation error:', error);
+    captureError(error, { route: 'GET /api/passwordUpdate' });
     return NextResponse.json({ error: 'Could not validate token' }, { status: 500 });
   }
 }
@@ -178,6 +182,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Password update error:', error);
+    captureError(error, { route: 'PATCH /api/passwordUpdate' });
     return NextResponse.json({ error: 'Could not update password' }, { status: 500 });
   }
 }

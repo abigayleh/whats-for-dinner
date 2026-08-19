@@ -1,10 +1,11 @@
-import { Resend } from 'resend';
+import { createResendClient } from '../../../lib/resendClient';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '../../../lib/firebaseAdmin';
 import { escapeHtml } from '../../../lib/escapeHtml';
 import { loadFamilyAccess } from '../../../lib/familyAccess';
 import { forbidden, requireUser, unauthorized } from '../../../lib/requireUser';
 import { isDemoEmail } from '../../../lib/demo';
+import { captureError } from '../../../lib/captureError';
 
 type ReminderPayload = {
   reminderType: 'mealPlan' | 'groceries';
@@ -16,7 +17,7 @@ type ReminderPayload = {
   groceryListName?: string;
 };
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = createResendClient();
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://whats-for-dinnner.netlify.app';
 
@@ -339,6 +340,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, id: result.data?.id });
   } catch (error) {
     console.error('Reminder email error:', error);
+    captureError(error, { route: 'POST /api/emails/sendReminder' });
     return NextResponse.json({ error: 'Failed to send reminder email' }, { status: 500 });
   }
 }

@@ -1,11 +1,12 @@
-import { Resend } from 'resend';
+import { createResendClient } from '../../../lib/resendClient';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { escapeHtml } from '../../../lib/escapeHtml';
 import { forbidden, requireUser, unauthorized } from '../../../lib/requireUser';
 import { isDemoEmail } from '../../../lib/demo';
+import { captureError } from '../../../lib/captureError';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = createResendClient();
 
 export async function POST(request: NextRequest) {
   try {
@@ -208,6 +209,7 @@ export async function POST(request: NextRequest) {
 
     if (result.error) {
       console.error('Resend rejected the onboarding email:', result.error);
+      captureError(result.error, { route: 'POST /api/emails/sendOnboardingEmail', stage: 'resend' });
       return NextResponse.json({ error: 'Failed to send email' }, { status: 500 });
     }
 
@@ -218,6 +220,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, id: result.data?.id });
   } catch (error) {
     console.error('Email sending error:', error);
+    captureError(error, { route: 'POST /api/emails/sendOnboardingEmail' });
     return NextResponse.json(
       { error: 'Failed to send email' },
       { status: 500 }
@@ -245,8 +248,10 @@ async function notifyAdminOfNewUser(fromEmail: string, userEmail: string, userNa
     });
     if (result.error) {
       console.error('Resend rejected the new-user notification:', result.error);
+      captureError(result.error, { route: 'POST /api/emails/sendOnboardingEmail', stage: 'admin-notify' });
     }
   } catch (error) {
     console.error('New-user notification error:', error);
+    captureError(error, { route: 'POST /api/emails/sendOnboardingEmail', stage: 'admin-notify' });
   }
 }

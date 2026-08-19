@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { loadFamilyAccess } from '../../../lib/familyAccess';
 import { adminDb } from '../../../lib/firebaseAdmin';
 import { forbidden, requireUser, unauthorized } from '../../../lib/requireUser';
+import { captureError } from '../../../lib/captureError';
 
 export const runtime = 'nodejs';
 
@@ -43,6 +44,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
     console.error('Error reordering grocery lists:', error);
+    captureError(error, { route: 'PATCH /api/myGroceryLists/reorder' });
     return NextResponse.json({ error: 'Failed to reorder grocery lists.' }, { status: 500 });
   }
 }

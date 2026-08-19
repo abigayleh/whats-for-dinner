@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { adminAuth } from '../../lib/firebaseAdmin';
 import { GROCERY_CATEGORIES, isGroceryCategory, type GroceryCategory } from '../../utils/groceryCategories';
+import { captureError } from '../../lib/captureError';
 
 export const runtime = 'nodejs';
 
@@ -96,6 +97,7 @@ export async function POST(request: Request) {
     const content = payload?.choices?.[0]?.message?.content;
     return NextResponse.json({ categories: parseCategories(content, names) }, { status: 200 });
   } catch (error) {
+    captureError(error, { route: 'POST /api/groceryCategories' });
     return degraded(`Unexpected error: ${error}`);
   }
 }
