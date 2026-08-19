@@ -109,7 +109,10 @@ test.describe('Quick import', () => {
     await gotoHydrated(app, '/addRecipe');
 
     await app.getByPlaceholder('https://...').fill('https://recipes.test/sheet-pan-chicken');
-    await app.getByRole('button', { name: 'Import', exact: true }).click();
+    // The dev server compiles this route's chunks on demand and the import panel
+    // is the heaviest of them, so under parallel load the click can queue well past
+    // the default action timeout.
+    await app.getByRole('button', { name: 'Import', exact: true }).click({ timeout: 45_000 });
 
     const form = new RecipeFormPage(app);
     await expect(form.title).toHaveValue('Imported Sheet Pan Chicken');
@@ -122,7 +125,10 @@ test.describe('Quick import', () => {
   test('an imported recipe can be saved as-is', async ({ app, user }) => {
     await gotoHydrated(app, '/addRecipe');
     await app.getByPlaceholder('https://...').fill('https://recipes.test/sheet-pan-chicken');
-    await app.getByRole('button', { name: 'Import', exact: true }).click();
+    // The dev server compiles this route's chunks on demand and the import panel
+    // is the heaviest of them, so under parallel load the click can queue well past
+    // the default action timeout.
+    await app.getByRole('button', { name: 'Import', exact: true }).click({ timeout: 45_000 });
 
     const form = new RecipeFormPage(app);
     await expect(form.title).toHaveValue('Imported Sheet Pan Chicken');
