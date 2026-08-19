@@ -129,6 +129,12 @@ Before starting non-trivial work, especially in an unfamiliar part of the codeba
 
 ## Testing
 
+Vitest for units/hooks/rules, **Playwright for end-to-end**. Four run modes.
+
+**`npm run test:e2e`** — the browser suite (`e2e/`, 142 tests, ~3 min): real Chromium against the Firebase emulators with every external service stubbed. Conventions, fixtures and the flake traps are in **`e2e/README.md`**; the working procedure is the **`e2e-tests` skill**. Read one of them before touching `e2e/`. Also `npm run typecheck` (`tsc --noEmit`) — CI gates on it. CI lives in `.github/workflows/ci.yml` and runs all of these on every push.
+
+Two E2E-only notes about app code: `app/firebaseConfig.js` points the browser SDK at the emulators (and overrides `projectId`) behind `NEXT_PUBLIC_USE_EMULATOR`, inert otherwise; and a handful of components carry attribute-only `data-testid`s listed in `e2e/README.md` — don't remove them.
+
 Vitest. Three run modes:
 - **`npm run test:unit`** — fast, no emulator. Runs every pure/hook/component test. Use this while iterating and as the default regression gate before merging a feature.
 - **`npm test`** — the full run inside the Firestore/Auth emulators (sets `VITEST_EMULATOR=1`, which `vitest.config.ts` uses to *include* the emulator-only files `familySharing`/`apiRouteAuth`). Needs Java + the emulator.
