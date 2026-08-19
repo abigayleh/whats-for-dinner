@@ -30,7 +30,19 @@ export class SavedRecipesPage {
     );
   }
 
+  /**
+   * Tabs toggle, and the selection is persisted to sessionStorage per uid — so
+   * after a reload the tab may already be active and clicking would clear it.
+   */
   async selectTab(name: CoreTab) {
+    if (!(await this.isTabActive(name))) {
+      await this.tab(name).click();
+    }
+    await expect(this.tab(name)).toHaveClass(/sectionSwitchButtonActive/);
+  }
+
+  /** Always clicks — use when the toggle itself is what is under test. */
+  async toggleTab(name: CoreTab) {
     await this.tab(name).click();
   }
 

@@ -57,7 +57,16 @@ export async function signIn(page: Page, user: { email: string; password: string
   await page.getByLabel('Password').fill(user.password);
   await page.getByRole('button', { name: 'Log In', exact: true }).click();
   await page.waitForURL('**/browse');
-  await expect(page.getByRole('button', { name: 'Logout' }).first()).toBeVisible();
+  // Attached, not visible: on a narrow viewport the only Logout lives inside the
+  // closed mobile drawer. Checking for the *absence* of Login would be wrong — the
+  // nav renders neither control while auth is still initialising, so that passes
+  // before the user is actually signed in and races every later navigation.
+  // A CSS locator, not getByRole: role queries skip aria-hidden subtrees, and on a
+  // narrow viewport the only Logout sits inside the closed drawer (aria-hidden) while
+  // the desktop one is display:none. Checking for the *absence* of Login would be
+  // wrong too — the nav renders neither control while auth is still initialising, so
+  // that passes before sign-in completes and races every later navigation.
+  await expect(page.locator('button:has-text("Logout")').first()).toBeAttached();
 }
 
 export { expect };

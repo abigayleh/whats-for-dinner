@@ -20,9 +20,15 @@ export class GroceryListsPage {
   }
 
   async expand(name: string) {
-    const toggle = this.page.getByLabel(`Expand ${name}`);
-    if (await toggle.count()) await toggle.click();
-    await expect(this.page.getByLabel(`Collapse ${name}`)).toBeVisible();
+    // Wait for the card before probing with count(), which does not auto-wait:
+    // on a slower render it returns 0 and the click would be skipped silently.
+    await expect(this.card(name)).toBeVisible();
+
+    const collapse = this.page.getByLabel(`Collapse ${name}`);
+    if ((await collapse.count()) === 0) {
+      await this.page.getByLabel(`Expand ${name}`).click();
+    }
+    await expect(collapse).toBeVisible();
   }
 
   async collapse(name: string) {

@@ -48,6 +48,8 @@ export default defineConfig({
     {
       name: 'desktop',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } },
+      // The mobile project's testMatch only selects; it does not deselect here.
+      testIgnore: /mobile\.spec\.ts$/,
     },
     {
       // components/Menu.tsx renders a separate mobile drawer the desktop project

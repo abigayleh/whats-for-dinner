@@ -73,7 +73,7 @@ test.describe('Saved Recipes filtering', () => {
     await page.selectTab('My Recipes');
     await expect(page.grid.cardByTitle('My Chilli')).toBeVisible();
 
-    await page.selectTab('My Recipes');
+    await page.toggleTab('My Recipes');
     expect(await page.isTabActive('My Recipes')).toBe(false);
     await page.grid.expectCount(0);
   });
