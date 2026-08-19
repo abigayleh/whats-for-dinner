@@ -76,6 +76,9 @@ export default function MealCalendarGrid({
               return (
                 <div
                   key={`${dayIndex}-${mealTypeLabel}`}
+                  data-testid="meal-cell"
+                  data-date={dateKey}
+                  data-meal={mealTypeLabel.toLowerCase()}
                   className={`${styles.mealCell} ${mealTypeClassMap[mealTypeLabel]} ${isPastDate ? styles.mealCellDisabled : ''}`}
                   onClick={() => handleCellActivate(meal, cellDate, dayIndex, mealTypeLabel, isPastDate)}
                   role="button"
