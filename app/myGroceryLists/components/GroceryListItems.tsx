@@ -261,7 +261,7 @@ export default function GroceryListItems({
           // The whole row is the drag grip. Interactive children stop the drag
           // listeners so editing text, ticking, and tapping buttons still work.
           return (
-            <div className={styles.itemRow} {...handleProps}>
+            <div className={styles.itemRow} data-testid="grocery-item" {...handleProps}>
               <Checkbox
                 className={styles.itemCheckbox}
                 checked={Boolean(item.checked)}
