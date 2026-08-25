@@ -46,7 +46,13 @@ const normalizeName = normalizeIngredientName;
 
 const cleanName = (name: string) => name.trim().replace(/\s+/g, ' ');
 
-const sentenceCase = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
+// Grocery items always read capitalized, whether they came from a recipe or were
+// typed by hand. Skips leading whitespace so a half-typed " milk" still capitalizes.
+export const capitalizeItemName = (name: string) => {
+  const start = name.search(/\S/);
+  if (start < 0) return name;
+  return name.slice(0, start) + name.charAt(start).toUpperCase() + name.slice(start + 1);
+};
 
 const singularizeUnit = (measurement: string) => UNIT_SINGULARS[measurement] || singularizeWord(measurement);
 
@@ -56,7 +62,7 @@ const displayUnit = (measurement: string, quantity: number) =>
   quantity > 1 ? measurement : singularizeUnit(measurement);
 
 function formatGroceryLine({ quantity, measurement, name }: ParsedGroceryLine): string {
-  const label = sentenceCase(cleanName(name));
+  const label = capitalizeItemName(cleanName(name));
   const quantityText = formatQuantityAsFraction(quantity, measurement);
   if (measurement === 'whole') return `${label} (${quantityText})`;
   return `${label} (${quantityText} ${displayUnit(measurement, quantity)})`;
@@ -67,7 +73,7 @@ export function ingredientToLine(ingredient: MergeableIngredient): string {
   if (!name) return '';
 
   const { quantity } = ingredient;
-  if (quantity === null || !Number.isFinite(quantity) || quantity <= 0) return sentenceCase(name);
+  if (quantity === null || !Number.isFinite(quantity) || quantity <= 0) return capitalizeItemName(name);
 
   return formatGroceryLine({ quantity, measurement: canonicalizeUnit(ingredient.unit), name });
 }

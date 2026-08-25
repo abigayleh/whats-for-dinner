@@ -9,6 +9,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../AuthContext';
 import { authedFetch } from '../utils/authedFetch';
+import { capitalizeItemName } from '../utils/groceryItemMerge';
 import type { GroceryListFormData } from './types';
 import { useMealPlanGenerator } from './hooks/useMealPlanGenerator';
 import MealPlanGenerateModal from './components/MealPlanGenerateModal';
@@ -67,7 +68,7 @@ export default function AddGroceryListPage() {
   });
 
   const handleAddItem = () => {
-    const nextItem = itemInput.trim();
+    const nextItem = capitalizeItemName(itemInput.trim());
     if (!nextItem) return;
     setValue('items', [...items, nextItem]);
     setCheckedItems((prev) => [...prev, false]);
@@ -84,7 +85,7 @@ export default function AddGroceryListPage() {
   };
 
   const handleEditItem = (itemIndex: number, nextValue: string) => {
-    const nextItems = items.map((item, index) => (index === itemIndex ? nextValue : item));
+    const nextItems = items.map((item, index) => (index === itemIndex ? capitalizeItemName(nextValue) : item));
     setValue('items', nextItems);
   };
 

@@ -104,7 +104,17 @@ describe('GroceryListItems', () => {
     await user.tab();
 
     await waitFor(() => expect(authedFetch).toHaveBeenCalled());
-    expect(lastPatchedItems()).toEqual([{ name: 'bread', checked: false }]);
+    expect(lastPatchedItems()).toEqual([{ name: 'Bread', checked: false }]);
+  });
+
+  it('capitalizes a typed item name as it is typed', async () => {
+    const user = userEvent.setup();
+    renderList([]);
+
+    const input = screen.getAllByRole('textbox')[0];
+    await user.type(input, 'oat milk');
+
+    expect(input).toHaveValue('Oat milk');
   });
 
   it('does not persist when a name is edited to blank (blank rows are skipped)', async () => {

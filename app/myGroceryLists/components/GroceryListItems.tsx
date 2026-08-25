@@ -9,6 +9,7 @@ import { useAutoGrowTextareas } from '../../hooks/useAutoGrowTextareas';
 import type { QuickAddItem } from '../../hooks/useQuickAddItems';
 import { isGroceryCategory } from '../../utils/groceryCategories';
 import {
+  capitalizeItemName,
   extractItemName,
   lineToIngredient,
   mergeIngredientsIntoItems,
@@ -179,7 +180,8 @@ export default function GroceryListItems({
   };
 
   const handleNameChange = (index: number, name: string) => {
-    setItems((prev) => prev.map((item, i) => (i === index ? { ...item, name } : item)));
+    const nextName = capitalizeItemName(name);
+    setItems((prev) => prev.map((item, i) => (i === index ? { ...item, name: nextName } : item)));
   };
 
   // Only persist when the name actually changed — a blur alone shouldn't fire a
