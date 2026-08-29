@@ -37,7 +37,8 @@
     margin-bottom: 6px;
   }
 
-  input {
+  input,
+  textarea {
     width: 100%;
     padding: 10px;
     border-radius: 10px;
@@ -48,6 +49,12 @@
       border-color: var(--brand);
       box-shadow: 0 0 0 3px rgba(54, 152, 99, 0.15);
     }
+  }
+
+  // Textareas default to a monospace font; inputs already inherit the page one.
+  textarea {
+    font: inherit;
+    resize: vertical;
   }
 
 }

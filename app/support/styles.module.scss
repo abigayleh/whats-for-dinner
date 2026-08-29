@@ -1,0 +1,6 @@
+// Off-screen rather than display:none — bots skip hidden fields, which defeats
+// the point of a honeypot.
+.honeypot {
+  position: absolute;
+  left: -9999px;
+}
