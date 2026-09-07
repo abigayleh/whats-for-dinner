@@ -5,6 +5,7 @@ import type {
   ResolvedFolderRecipe,
 } from '../types';
 import type { FolderSortOption } from '../../components/recipeFolders/types';
+import type { RecipeSortOption } from '../../components/recipeBrowser/resolveVisibleRecipes';
 
 export type { FolderSortOption };
 
@@ -17,11 +18,8 @@ export interface SavedRecipesHookState {
   deletingRecipeId: string | null;
   isDeleteOpen: boolean;
   recipePendingDelete: CustomRecipe | null;
-  isFolderEditOpen: boolean;
   isFolderDeleteOpen: boolean;
   folderPendingAction: FolderWithResolvedRecipes | null;
-  folderNameInput: string;
-  isSavingFolderEdit: boolean;
   isDeletingFolder: boolean;
   isCreateFolderOpen: boolean;
   newFolderName: string;
@@ -37,6 +35,7 @@ export interface SavedRecipesHookState {
   folderSearch: string;
   recipeSearch: string;
   folderSort: FolderSortOption;
+  recipeSort: RecipeSortOption;
   visibleFolders: FolderWithResolvedRecipes[];
   singleSelectionKey: string | null;
   activeFolder: FolderWithResolvedRecipes | null;
@@ -53,15 +52,14 @@ export interface SavedRecipesHookActions {
   setFolderSearch: (value: string) => void;
   setRecipeSearch: (value: string) => void;
   setFolderSort: (value: FolderSortOption) => void;
+  setRecipeSort: (value: RecipeSortOption) => void;
+  setSelectedFilterKeys: (keys: Set<string>) => void;
   toggleFilterKey: (key: string) => void;
   openCreateFolderModal: (parentId?: string) => void;
   openDeleteModal: (recipe: CustomRecipe) => void;
   closeDeleteModal: () => void;
   handleConfirmDelete: () => Promise<void>;
-  openFolderEditModal: (folder: FolderWithResolvedRecipes) => void;
-  closeFolderEditModal: () => void;
-  setFolderNameInput: (value: string) => void;
-  handleConfirmFolderEdit: () => Promise<void>;
+  renameFolder: (folderId: string, name: string) => Promise<boolean>;
   openFolderDeleteModal: (folder: FolderWithResolvedRecipes) => void;
   closeFolderDeleteModal: () => void;
   handleConfirmFolderDelete: () => Promise<void>;

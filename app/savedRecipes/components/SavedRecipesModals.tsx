@@ -42,41 +42,6 @@ export default function SavedRecipesModals({ viewModel }: SavedRecipesModalsProp
       </AppModal>
 
       <AppModal
-        open={viewModel.isFolderEditOpen}
-        onClose={viewModel.closeFolderEditModal}
-        busy={viewModel.isSavingFolderEdit}
-        width={MODAL_WIDTH}
-      >
-        <h3 className={styles.folderModalTitle}>Edit Folder</h3>
-        <p className={styles.folderModalText}>Choose a new name for this folder.</p>
-        <input
-          type="text"
-          value={viewModel.folderNameInput}
-          onChange={(event) => viewModel.setFolderNameInput(event.target.value)}
-          className={styles.folderNameInput}
-          placeholder="Folder name"
-        />
-        <div className={styles.folderModalActions}>
-          <button
-            type="button"
-            className={styles.folderModalCancelButton}
-            onClick={viewModel.closeFolderEditModal}
-            disabled={viewModel.isSavingFolderEdit}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className={styles.folderModalSaveButton}
-            onClick={viewModel.handleConfirmFolderEdit}
-            disabled={viewModel.isSavingFolderEdit}
-          >
-            {viewModel.isSavingFolderEdit ? 'Saving...' : 'Save'}
-          </button>
-        </div>
-      </AppModal>
-
-      <AppModal
         open={viewModel.isFolderDeleteOpen}
         onClose={viewModel.closeFolderDeleteModal}
         busy={viewModel.isDeletingFolder}

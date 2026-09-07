@@ -389,3 +389,493 @@
     padding: 12px;
   }
 }
+
+/* ---- Recipe library rail + toolbar (Saved Recipes) ------------------------
+   The chip-row classes above are still live: the Meal Planner picker renders
+   RecipeBrowserHeader/FolderTabsRow, which is unchanged. */
+
+.libraryShell {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+  width: min(1160px, calc(100% - 24px));
+  margin: 0 auto;
+}
+
+.libraryMain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rail {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+.railSearch {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.railSearchIcon {
+  position: absolute;
+  left: 10px;
+  color: var(--muted-soft);
+  pointer-events: none;
+}
+
+.railSearchInput {
+  width: 100%;
+  padding: 10px 12px 10px 36px;
+  border: 1px solid var(--line-input);
+  border-radius: 10px;
+  background: var(--surface-alt);
+}
+
+.railGroupTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px 6px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted-soft);
+}
+
+.railGroupHint {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--muted-soft);
+}
+
+.railList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.railEmpty {
+  margin: 4px 6px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.railNewFolder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 9px 10px;
+  border: 1px dashed var(--line-input);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mint-bg);
+    border-color: var(--mint-line);
+  }
+}
+
+/* One row shape for collections and folders, so the rail reads as a single object. */
+.treeRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 8px 7px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: left;
+
+  &:hover {
+    background: var(--mint-bg);
+  }
+}
+
+.railCollection {
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.treeRowActive {
+  background: var(--brand);
+  color: var(--surface);
+
+  &:hover {
+    background: var(--brand);
+  }
+
+  .treeIcon,
+  .treeCount,
+  .treeTwisty,
+  .treeIconButton {
+    color: rgba(255, 253, 248, 0.86);
+  }
+
+  .treeIconButton:hover {
+    background: rgba(255, 253, 248, 0.2);
+    color: var(--surface);
+  }
+}
+
+.treeTwisty {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+
+  svg {
+    transition: transform 0.16s ease;
+  }
+}
+
+.treeTwistyOpen svg {
+  transform: rotate(90deg);
+}
+
+.treeTwistySpacer {
+  flex: none;
+  width: 20px;
+}
+
+.treeSelectButton {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.treeIcon {
+  display: flex;
+  flex: none;
+  color: var(--brand);
+}
+
+.treeLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.treeCount {
+  flex: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.treeCountNested {
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
+/* Folder management sits on every row, not only the selected one. */
+.treeActions {
+  display: flex;
+  flex: none;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.treeRow:hover .treeActions,
+.treeRow:focus-within .treeActions,
+.treeRowActive .treeActions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .treeActions {
+    opacity: 1;
+  }
+}
+
+.treeIconButton {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(31, 92, 71, 0.12);
+    color: var(--brand-strong);
+  }
+}
+
+.treeIconButtonDanger:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.treeChildren {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 2px 14px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+}
+
+.treeRenameInput {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--brand-light);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+.toolbarTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.toolbarTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+  font-weight: 700;
+  color: var(--brand-strong);
+}
+
+.toolbarCount {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.toolbarControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.toolbarSort {
+  min-width: 150px;
+}
+
+.toolbarAddRecipe {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, var(--brand), var(--brand-strong));
+  color: var(--surface);
+  font-weight: 700;
+  font-size: 0.86rem;
+
+  &:hover {
+    filter: brightness(1.07);
+  }
+}
+
+.railToggle {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-input);
+  border-radius: 999px;
+  background: var(--surface-alt);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.filterBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.filterBarLabel {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted-soft);
+}
+
+.filterChipWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filterJoiner {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--muted-soft);
+}
+
+.filterChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px 5px 12px;
+  border: 1px solid var(--mint-line);
+  border-radius: 999px;
+  background: var(--mint-bg);
+  color: var(--brand-strong);
+  font-size: 0.83rem;
+  font-weight: 700;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.65;
+
+    &:hover {
+      opacity: 1;
+      background: rgba(18, 63, 50, 0.12);
+    }
+  }
+}
+
+.filterChipSearch {
+  border-color: var(--line-badge);
+  background: #fdf0e8;
+  color: var(--accent-strong);
+}
+
+.filterClearAll {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--danger);
+  }
+}
+
+.railScrim {
+  display: none;
+}
+
+@media (max-width: 980px) {
+  .libraryShell {
+    grid-template-columns: 1fr;
+  }
+
+  .rail {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 60;
+    width: min(320px, 86vw);
+    max-height: none;
+    border-radius: 0 16px 16px 0;
+    transform: translateX(-102%);
+    transition: transform 0.22s ease;
+  }
+
+  .railOpen {
+    transform: none;
+  }
+
+  .railScrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    border: 0;
+    padding: 0;
+    background: rgba(35, 30, 20, 0.38);
+  }
+
+  .railToggle {
+    display: inline-flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail {
+    transition: none;
+  }
+}

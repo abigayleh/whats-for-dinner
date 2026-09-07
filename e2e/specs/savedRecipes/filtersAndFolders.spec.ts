@@ -65,7 +65,7 @@ test.describe('Saved Recipes filtering', () => {
     await expect(page.grid.cardByTitle('Chickpea Coconut Curry')).toBeVisible();
   });
 
-  test('clicking the active tab off leaves an empty selection', async ({ app, user }) => {
+  test('clicking the active tab off falls back to All Recipes', async ({ app, user }) => {
     await seedMyRecipe(user.uid, 'My Chilli');
     const page = new SavedRecipesPage(app);
     await page.open();
@@ -73,9 +73,11 @@ test.describe('Saved Recipes filtering', () => {
     await page.selectTab('My Recipes');
     await expect(page.grid.cardByTitle('My Chilli')).toBeVisible();
 
+    // Deselecting the last filter used to leave an empty page produced by an ordinary click.
     await page.toggleTab('My Recipes');
     expect(await page.isTabActive('My Recipes')).toBe(false);
-    await page.grid.expectCount(0);
+    expect(await page.isTabActive('All Recipes')).toBe(true);
+    await expect(page.grid.cardByTitle('My Chilli')).toBeVisible();
   });
 
   test('a core tab and a folder combine as an intersection', async ({ app, user }) => {
@@ -92,7 +94,7 @@ test.describe('Saved Recipes filtering', () => {
     await page.selectTab('My Recipes');
     await expect(page.grid.cardByTitle('Only My Recipes')).toBeVisible();
 
-    await page.folderTab('Dinners').getByRole('button').first().click();
+    await page.selectFolder('Dinners');
     await expect(page.grid.cardByTitle('In Both')).toBeVisible();
     await expect(page.grid.cardByTitle('Only My Recipes')).toHaveCount(0);
   });

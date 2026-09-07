@@ -5,6 +5,7 @@ import type {
   ResolvedFolderRecipe,
 } from '../../savedRecipes/types';
 import type { FolderSortOption } from '../recipeFolders/types';
+import type { RecipeSortOption } from './resolveVisibleRecipes';
 
 // The browsing slice shared by the Saved Recipes page and the Meal Planner picker.
 // Saved Recipes' full view-model satisfies this structurally; the picker supplies only
@@ -19,9 +20,11 @@ export interface RecipeBrowserViewModel {
   folderSearch: string;
   recipeSearch: string;
   folderSort: FolderSortOption;
+  recipeSort: RecipeSortOption;
   setFolderSearch: (value: string) => void;
   setRecipeSearch: (value: string) => void;
   setFolderSort: (value: FolderSortOption) => void;
+  setRecipeSort: (value: RecipeSortOption) => void;
 
   selectedFilterKeys: Set<string>;
   toggleFilterKey: (key: string) => void;
@@ -35,16 +38,12 @@ export interface RecipeBrowserViewModel {
 
   // Present on Saved Recipes, omitted by the picker (which turns the matching config off).
   getUserRating?: (recipeId: string | number, isMyRecipe?: boolean) => number | undefined;
-  reorderFolders?: (nextOrder: FolderWithResolvedRecipes[]) => Promise<void>;
   reorderMyRecipesList?: (nextOrder: CustomRecipe[]) => Promise<void>;
   reorderFavoritesList?: (nextOrder: Recipe[]) => Promise<void>;
   reorderWantToTryList?: (nextOrder: Recipe[]) => Promise<void>;
   reorderActiveFolderRecipes?: (nextOrder: ResolvedFolderRecipe[]) => Promise<void>;
   handleRemoveFolderRecipe?: (folder: FolderWithResolvedRecipes, recipe: ResolvedFolderRecipe) => Promise<void>;
   removingFolderRecipeKey?: string | null;
-  openFolderEditModal?: (folder: FolderWithResolvedRecipes) => void;
-  openFolderDeleteModal?: (folder: FolderWithResolvedRecipes) => void;
-  openCreateFolderModal?: (parentId?: string) => void;
 }
 
 // What a picker card hands back when clicked. Minimal on purpose — every card source
@@ -58,12 +57,7 @@ export interface RecipeBrowserSelection {
 
 export interface RecipeBrowserHeaderProps {
   viewModel: RecipeBrowserViewModel;
-  // The "Saved Recipes" page title block — the picker has the modal's own title instead.
-  showPageHeader?: boolean;
-  // Create/edit/delete folder controls + the Add Recipe link.
-  showFolderCrud?: boolean;
   showSubfolders?: boolean;
-  enableReorder?: boolean;
 }
 
 export interface RecipeBrowserSectionProps {

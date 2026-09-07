@@ -31,11 +31,8 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
   const [deletingRecipeId, setDeletingRecipeId] = useState<string | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [recipePendingDelete, setRecipePendingDelete] = useState<CustomRecipe | null>(null);
-  const [isFolderEditOpen, setIsFolderEditOpen] = useState(false);
   const [isFolderDeleteOpen, setIsFolderDeleteOpen] = useState(false);
   const [folderPendingAction, setFolderPendingAction] = useState<FolderWithResolvedRecipes | null>(null);
-  const [folderNameInput, setFolderNameInput] = useState('');
-  const [isSavingFolderEdit, setIsSavingFolderEdit] = useState(false);
   const [isDeletingFolder, setIsDeletingFolder] = useState(false);
   const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false);
   const [createFolderParentId, setCreateFolderParentId] = useState<string | null>(null);
@@ -56,6 +53,8 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     setRecipeSearch,
     folderSort,
     setFolderSort,
+    recipeSort,
+    setRecipeSort,
     selectedFilterKeys,
     setSelectedFilterKeys,
     toggleFilterKey,
@@ -194,39 +193,16 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     }
   };
 
-  const openFolderEditModal = (folder: FolderWithResolvedRecipes) => {
-    setFolderPendingAction(folder);
-    setFolderNameInput(folder.name);
-    setIsFolderEditOpen(true);
-  };
-
-  const closeFolderEditModal = () => {
-    if (isSavingFolderEdit) return;
-    setIsFolderEditOpen(false);
-    setFolderPendingAction(null);
-    setFolderNameInput('');
-  };
-
-  const handleConfirmFolderEdit = async () => {
-    if (!folderPendingAction?.id) return;
-
-    const nextName = folderNameInput.trim();
-    if (!nextName || nextName === folderPendingAction.name) {
-      closeFolderEditModal();
-      return;
-    }
-
-    setIsSavingFolderEdit(true);
+  // Renamed inline in the rail rather than through a modal. On failure the row simply
+  // re-renders from the unchanged cache, so the old name comes back on its own.
+  const renameFolder = async (folderId: string, name: string) => {
     try {
-      await updateUserFolderName(folderPendingAction.id, nextName);
-      setIsFolderEditOpen(false);
-      setFolderPendingAction(null);
-      setFolderNameInput('');
+      await updateUserFolderName(folderId, name);
+      return true;
     } catch (error) {
       console.error('Error renaming folder:', error);
       showToast('Could not rename folder. Please try again.');
-    } finally {
-      setIsSavingFolderEdit(false);
+      return false;
     }
   };
 
@@ -371,11 +347,8 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     deletingRecipeId,
     isDeleteOpen,
     recipePendingDelete,
-    isFolderEditOpen,
     isFolderDeleteOpen,
     folderPendingAction,
-    folderNameInput,
-    isSavingFolderEdit,
     isDeletingFolder,
     isCreateFolderOpen,
     newFolderName,
@@ -385,12 +358,15 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     savingRecipeFolderId,
     removingFolderRecipeKey,
     selectedFilterKeys,
+    setSelectedFilterKeys,
     combinedFilterResults,
     allSavedResults,
     folderSearch,
     recipeSearch,
     setRecipeSearch,
     folderSort,
+    recipeSort,
+    setRecipeSort,
     visibleFolders,
     singleSelectionKey,
     activeFolder,
@@ -405,10 +381,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     openDeleteModal,
     closeDeleteModal,
     handleConfirmDelete,
-    openFolderEditModal,
-    closeFolderEditModal,
-    setFolderNameInput,
-    handleConfirmFolderEdit,
+    renameFolder,
     openFolderDeleteModal,
     closeFolderDeleteModal,
     handleConfirmFolderDelete,

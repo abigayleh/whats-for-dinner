@@ -9,6 +9,7 @@ import type {
 import type { FolderSortOption } from '../recipeFolders/types';
 import { useFolderSearch } from '../recipeFolders/useFolderSearch';
 import { mapCustomRecipeToRecipe, mapFolderRecipeToRecipe } from '../../savedRecipes/utils';
+import type { RecipeSortOption } from './resolveVisibleRecipes';
 
 const isFolderKey = (key: string) => key.startsWith('folder:');
 
@@ -54,6 +55,7 @@ export function useRecipeBrowser({
   const [folderSearch, setFolderSearch] = useState('');
   const [recipeSearch, setRecipeSearch] = useState('');
   const [folderSort, setFolderSort] = useState<FolderSortOption>('custom');
+  const [recipeSort, setRecipeSort] = useState<RecipeSortOption>('custom');
 
   // Only top-level folders get tabs in the main row; subfolders surface under their parent.
   const topLevelFolders = folders.filter((folder) => !folder.parentId);
@@ -153,6 +155,9 @@ export function useRecipeBrowser({
       const next = new Set(prev);
       if (next.has(key)) {
         next.delete(key);
+        // Deselecting your last filter used to leave an empty page produced by an
+        // ordinary click. Fall back to the All view instead.
+        if (next.size === 0) next.add(ALL_KEY);
       } else if (key === ALL_KEY) {
         // All Recipes is standalone — selecting it clears every other tab/folder.
         next.clear();
@@ -179,6 +184,8 @@ export function useRecipeBrowser({
     setRecipeSearch,
     folderSort,
     setFolderSort,
+    recipeSort,
+    setRecipeSort,
     selectedFilterKeys,
     setSelectedFilterKeys,
     toggleFilterKey,

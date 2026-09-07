@@ -24,21 +24,22 @@ export class SavedRecipesPage {
     return this.page.getByTestId('folder-tab').filter({ hasText: name });
   }
 
+  /** Rows carry counts now, so the name comes from the attribute rather than the text. */
   async folderOrder(): Promise<string[]> {
     return this.page.getByTestId('folder-tab').evaluateAll((els) =>
-      els.map((el) => el.textContent?.trim() ?? '')
+      els.map((el) => el.getAttribute('data-folder-name') ?? '')
     );
   }
 
   /**
-   * Tabs toggle, and the selection is persisted to sessionStorage per uid — so
-   * after a reload the tab may already be active and clicking would clear it.
+   * Rows toggle, and the selection is persisted to sessionStorage per uid — so
+   * after a reload the row may already be active and clicking would clear it.
    */
   async selectTab(name: CoreTab) {
     if (!(await this.isTabActive(name))) {
       await this.tab(name).click();
     }
-    await expect(this.tab(name)).toHaveClass(/sectionSwitchButtonActive/);
+    await expect(this.tab(name)).toHaveAttribute('aria-current', 'true');
   }
 
   /** Always clicks — use when the toggle itself is what is under test. */
@@ -47,8 +48,7 @@ export class SavedRecipesPage {
   }
 
   async isTabActive(name: CoreTab) {
-    const cls = (await this.tab(name).getAttribute('class')) ?? '';
-    return /sectionSwitchButtonActive/.test(cls);
+    return (await this.tab(name).getAttribute('aria-current')) === 'true';
   }
 
   get search() {
@@ -63,31 +63,28 @@ export class SavedRecipesPage {
     await expect(this.folderTab(name)).toBeVisible();
   }
 
-  /**
-   * Folder actions only render while that folder is the active selection, and the
-   * tab toggles — clicking an already-active folder deselects it and hides them.
-   */
+  /** The row toggles, so selecting an already-active folder would deselect it. */
   async selectFolder(name: string) {
-    const tab = this.folderTab(name);
-    const cls = (await tab.getAttribute('class')) ?? '';
-    if (!/sectionSwitchButtonActive/.test(cls)) {
-      await tab.getByRole('button').first().click();
+    const row = this.folderTab(name);
+    const select = row.getByRole('button', { name, exact: true });
+    if ((await select.getAttribute('aria-current')) !== 'true') {
+      await select.click();
     }
-    await expect(tab).toHaveClass(/sectionSwitchButtonActive/);
+    await expect(select).toHaveAttribute('aria-current', 'true');
   }
 
+  /** Renamed in place in the rail — no modal, commit with Enter. */
   async renameFolder(from: string, to: string) {
-    await this.selectFolder(from);
-    await this.page.getByLabel('Edit folder name').click();
-    await expect(this.page.getByRole('heading', { name: 'Edit Folder' })).toBeVisible();
-    await this.page.getByPlaceholder('Folder name').fill(to);
-    await this.page.getByRole('button', { name: 'Save', exact: true }).click();
+    await this.page.getByLabel(`Rename folder ${from}`).click();
+    const input = this.page.getByLabel(`Rename ${from}`);
+    await input.fill(to);
+    await input.press('Enter');
     await expect(this.folderTab(to)).toBeVisible();
   }
 
+  /** Available from any row, so there's no need to select the folder first. */
   async deleteFolder(name: string) {
-    await this.selectFolder(name);
-    await this.page.getByLabel('Delete folder').click();
+    await this.page.getByLabel(`Delete folder ${name}`).click();
     await expect(this.page.getByRole('heading', { name: 'Delete Folder?' })).toBeVisible();
     await this.page.getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(this.folderTab(name)).toHaveCount(0);

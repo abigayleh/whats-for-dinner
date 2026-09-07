@@ -8,7 +8,9 @@ import { GroceryListsPage } from '../../support/pages/groceryLists';
  * widths that the desktop project never touches.
  */
 
-const drawer = (page: Parameters<typeof gotoHydrated>[0]) => page.locator('aside');
+// Scoped by its close button: bare locator('aside') also matched the Saved Recipes rail.
+const drawer = (page: Parameters<typeof gotoHydrated>[0]) =>
+  page.locator('aside').filter({ has: page.getByLabel('Close navigation menu') });
 
 test.describe('Mobile navigation', () => {
   test('the drawer opens, navigates and closes', async ({ app }) => {
