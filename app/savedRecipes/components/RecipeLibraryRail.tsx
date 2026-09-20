@@ -115,6 +115,17 @@ export default function RecipeLibraryRail({ viewModel, isOpen, onClose }: Recipe
         return next;
       }),
     onSelect: (folder) => {
+      const folderId = String(folder.id || '');
+      const firstChild = childrenOf(folderId)[0];
+      if (firstChild) {
+        setExpanded((prev) => new Set(prev).add(folderId));
+        // A parent with nothing of its own would show an empty grid, so land on its first subfolder.
+        if (folder.resolvedRecipes.length === 0 && !selectedFilterKeys.has(folderKey(firstChild))) {
+          viewModel.toggleFilterKey(folderKey(firstChild));
+          onClose();
+          return;
+        }
+      }
       viewModel.toggleFilterKey(folderKey(folder));
       onClose();
     },

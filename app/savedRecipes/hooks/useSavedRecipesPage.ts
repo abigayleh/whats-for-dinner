@@ -71,6 +71,7 @@ export function useSavedRecipesPage(): SavedRecipesHookResult {
     wantToTry,
     folders,
     persistenceIdentity: user?.uid ?? null,
+    initialRecipeSort: 'shuffle',
     resolveInitialSelection: () => {
       if (typeof window === 'undefined') return null;
       const cacheKey = getFilterCacheKey();

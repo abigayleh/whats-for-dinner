@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { requireUser, unauthorized } from '../../lib/requireUser';
+import { resolveImageUrl } from '../../lib/resolveImageUrl';
 import { BlockedUrlError, fetchPublicText } from '../../lib/safeUrl';
 import { parseServingsFromYield, resolveCookTimeMinutes } from '../../utils/parseRecipeMeta';
 
@@ -669,6 +670,11 @@ function importFromExtractedText(ocrText: string, imageDataUrl = ''): RecipeImpo
 }
 
 async function importFromUrl(url: string): Promise<RecipeImportResult> {
+  const result = await importRecipeFromPage(url);
+  return { ...result, imageUrl: resolveImageUrl(result.imageUrl, url) };
+}
+
+async function importRecipeFromPage(url: string): Promise<RecipeImportResult> {
   let parsedUrl: URL;
   try {
     parsedUrl = new URL(url);
@@ -679,7 +685,7 @@ async function importFromUrl(url: string): Promise<RecipeImportResult> {
   const html = await fetchPublicText(parsedUrl.toString(), 'text/html,application/xhtml+xml');
   const parsedFromSchema = parseRecipeFromJsonLd(html);
   if (parsedFromSchema) {
-    return parsedFromSchema;
+    return { ...parsedFromSchema, imageUrl: parsedFromSchema.imageUrl || extractMetaContent(html, 'og:image') };
   }
 
   const titleFromMeta = extractMetaContent(html, 'og:title') || asNonEmptyString(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]);

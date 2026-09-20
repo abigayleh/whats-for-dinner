@@ -38,6 +38,7 @@ interface UseRecipeBrowserParams {
   resolveInitialSelection?: () => string[] | null;
   // Called by toggleFilterKey with the full next selection so callers can persist it.
   onSelectionPersist?: (keys: string[]) => void;
+  initialRecipeSort?: RecipeSortOption;
 }
 
 // The browsing state + derivations shared by Saved Recipes and the Meal Planner picker:
@@ -50,12 +51,13 @@ export function useRecipeBrowser({
   persistenceIdentity,
   resolveInitialSelection,
   onSelectionPersist,
+  initialRecipeSort = 'custom',
 }: UseRecipeBrowserParams) {
   const [selectedFilterKeys, setSelectedFilterKeys] = useState<Set<string>>(new Set());
   const [folderSearch, setFolderSearch] = useState('');
   const [recipeSearch, setRecipeSearch] = useState('');
   const [folderSort, setFolderSort] = useState<FolderSortOption>('custom');
-  const [recipeSort, setRecipeSort] = useState<RecipeSortOption>('custom');
+  const [recipeSort, setRecipeSort] = useState<RecipeSortOption>(initialRecipeSort);
 
   // Only top-level folders get tabs in the main row; subfolders surface under their parent.
   const topLevelFolders = folders.filter((folder) => !folder.parentId);

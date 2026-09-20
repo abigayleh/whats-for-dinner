@@ -12,6 +12,7 @@ import type { SavedRecipesHookResult } from '../hooks/types';
 import styles from '../styles.module.scss';
 
 const SORT_OPTIONS = [
+  { value: 'shuffle', label: 'Shuffle' },
   { value: 'custom', label: 'My order' },
   { value: 'az', label: 'A – Z' },
   { value: 'time', label: 'Quickest first' },

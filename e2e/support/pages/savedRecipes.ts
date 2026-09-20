@@ -16,6 +16,12 @@ export class SavedRecipesPage {
     await expect(this.tab('All Recipes')).toBeVisible();
   }
 
+  /** Saved Recipes opens shuffled; drag-reorder only works under "My order". */
+  async useMyOrder() {
+    await this.page.getByRole('button', { name: 'Sort recipes' }).click();
+    await this.page.getByRole('option', { name: 'My order' }).click();
+  }
+
   tab(name: CoreTab) {
     return this.page.getByRole('button', { name, exact: true });
   }

@@ -113,6 +113,7 @@ test.describe('Saved Recipes reordering', () => {
     const page = new SavedRecipesPage(app);
     await page.open();
     await page.selectTab('My Recipes');
+    await page.useMyOrder();
     await expect(page.grid.cards).toHaveCount(3);
     expect(await page.grid.titles()).toEqual(['Alpha', 'Beta', 'Gamma']);
 
@@ -123,6 +124,7 @@ test.describe('Saved Recipes reordering', () => {
 
     await page.open();
     await page.selectTab('My Recipes');
+    await page.useMyOrder();
     await expect.poll(async () => page.grid.titles()).toEqual(['Beta', 'Gamma', 'Alpha']);
   });
 
@@ -139,6 +141,7 @@ test.describe('Saved Recipes reordering', () => {
     const page = new SavedRecipesPage(app);
     await page.open();
     await page.selectTab('Favorites');
+    await page.useMyOrder();
     await expect(page.grid.cards).toHaveCount(3);
     const before = await page.grid.order();
 
@@ -153,6 +156,7 @@ test.describe('Saved Recipes reordering', () => {
 
     await page.open();
     await page.selectTab('Favorites');
+    await page.useMyOrder();
     await expect.poll(async () => page.grid.order()).toEqual(after);
   });
 });

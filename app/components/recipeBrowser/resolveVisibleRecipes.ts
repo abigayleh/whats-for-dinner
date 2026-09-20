@@ -7,7 +7,7 @@ import type {
 import { matchesRecipeSearch } from '../recipeFolders/useFolderSearch';
 import { mapCustomRecipeToRecipe } from '../../savedRecipes/utils';
 
-export type RecipeSortOption = 'custom' | 'az' | 'time' | 'rating';
+export type RecipeSortOption = 'custom' | 'shuffle' | 'az' | 'time' | 'rating';
 
 export type BrowserViewKind =
   | 'all'
@@ -51,6 +51,8 @@ export interface ResolveVisibleRecipesParams {
   combinedFilterResults: Recipe[];
   recipeSearch: string;
   recipeSort: RecipeSortOption;
+  // Defaults to one seed per page load, so the shuffle holds still until the next visit.
+  shuffleSeed?: number;
   getUserRating?: (recipeId: string | number, isMyRecipe?: boolean) => number | undefined;
 }
 
@@ -94,13 +96,25 @@ const folderCard = (recipe: ResolvedFolderRecipe): BrowserCard => ({
 const searchable = (search: string, title: string, ingredients?: string[]) =>
   matchesRecipeSearch(search, title, ingredients);
 
+const SESSION_SEED = Math.floor(Math.random() * 2 ** 31);
+
+// Seeded hash so a card keeps its slot across re-renders and cache updates.
+function shuffleRank(key: string, seed: number): number {
+  let hash = seed;
+  for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 2654435761);
+  return hash >>> 0;
+}
+
 function sortCards(
   cards: BrowserCard[],
   sort: RecipeSortOption,
+  shuffleSeed: number,
   getUserRating?: ResolveVisibleRecipesParams['getUserRating']
 ): BrowserCard[] {
   if (sort === 'custom') return cards;
   const sorted = [...cards];
+
+  if (sort === 'shuffle') return sorted.sort((a, b) => shuffleRank(a.key, shuffleSeed) - shuffleRank(b.key, shuffleSeed));
 
   if (sort === 'az') return sorted.sort((a, b) => a.title.localeCompare(b.title));
 
@@ -130,6 +144,7 @@ export function resolveVisibleRecipes({
   combinedFilterResults,
   recipeSearch,
   recipeSort,
+  shuffleSeed = SESSION_SEED,
   getUserRating,
 }: ResolveVisibleRecipesParams): ResolvedBrowserView {
   const searching = Boolean(recipeSearch.trim());
@@ -195,7 +210,7 @@ export function resolveVisibleRecipes({
 
   return {
     kind: view.kind,
-    cards: sortCards(view.cards, recipeSort, getUserRating),
+    cards: sortCards(view.cards, recipeSort, shuffleSeed, getUserRating),
     // Searching or sorting hides part of the list, or reorders it for display only —
     // either way the dragged position wouldn't be the position that gets saved.
     reorderable: view.reorderable && !searching && recipeSort === 'custom' && view.cards.length > 1,

@@ -144,4 +144,13 @@ describe('resolveVisibleRecipes', () => {
     expect(view.kind).toBe('none');
     expect(view.cards).toEqual([]);
   });
+
+  it('shuffles deterministically per seed without dropping cards', () => {
+    const allSavedResults = ['A', 'B', 'C', 'D', 'E', 'F'].map((t, i) => saved(String(i), t));
+    const run = (shuffleSeed: number) => titles(resolve({ allSavedResults, recipeSort: 'shuffle', shuffleSeed }));
+    expect(run(1)).toEqual(run(1));
+    expect(run(1)).not.toEqual(run(2));
+    expect([...run(1)].sort()).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+    expect(resolve({ allSavedResults, recipeSort: 'shuffle' }).reorderable).toBe(false);
+  });
 });
