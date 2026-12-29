@@ -353,6 +353,28 @@ export function useUserDataContext(user) {
     return { familyId: payload.familyId };
   };
 
+  // Join whichever family a 6-digit code belongs to. Like acceptInvitation, the
+  // move happens server-side (POST /api/family/join), which also limits guesses.
+  const joinFamilyByCode = async (code) => {
+    const currentUser = auth.currentUser;
+    if (!currentUser?.uid) {
+      throw new Error('User not authenticated');
+    }
+
+    const response = await authedFetch('/api/family/join', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(payload?.error || 'Could not join that family.');
+    }
+
+    await refreshGlobalUserContext(currentUser, payload.profile);
+    return { familyId: payload.familyId };
+  };
+
   // All invitations for the current user's family (used to show pending invites).
   const getFamilyInvitations = async () => {
     const profile = await getCurrentUserProfile();
@@ -369,6 +391,7 @@ export function useUserDataContext(user) {
     refreshGlobalUserContext,
     createUserProfile,
     acceptInvitation,
+    joinFamilyByCode,
     inviteFamilyMember,
     getFamilyInvitations,
     removeFamilyMember,

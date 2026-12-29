@@ -214,6 +214,21 @@
   border: 1px solid #ccefd9;
 }
 
+.familyCode {
+  margin-bottom: 6px;
+}
+
+.familyCodeValue {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 6px;
+}
+
+.familyCodeActions {
+  display: flex;
+  gap: 10px;
+}
+
 .pendingInvitesTitle {
   margin: 18px 0 8px;
   font-size: 13px;

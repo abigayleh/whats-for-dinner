@@ -9,6 +9,7 @@ import { useAuth } from '../AuthContext';
 import AppModal from '../../components/Modal/Modal';
 import styles from '../auth/styles.module.scss';
 import { authedFetch } from '../utils/authedFetch';
+import FamilyCodePanel from './FamilyCodePanel';
 
 type UserRecord = {
   id?: string;
@@ -120,6 +121,8 @@ export default function MyFamilyPage() {
   const [familyUsers, setFamilyUsers] = useState<UserRecord[]>([]);
   const [pendingInvitations, setPendingInvitations] = useState<PendingInvitation[]>([]);
   const [removingUserId, setRemovingUserId] = useState('');
+  // Bumped after joining another family so the member list reloads.
+  const [reloadKey, setReloadKey] = useState(0);
   // Invite state
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -180,7 +183,7 @@ export default function MyFamilyPage() {
     // Context helpers are recreated every render; depend only on `user` so the
     // family loads once per visit instead of re-firing in a loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [user, reloadKey]);
 
   const openInviteModal = () => {
     setError('');
@@ -469,6 +472,14 @@ export default function MyFamilyPage() {
               </>
             )}
           </div>
+        )}
+
+        {!loading && (
+          <FamilyCodePanel
+            key={reloadKey}
+            memberCount={familyUsers.length}
+            onJoined={() => setReloadKey((k) => k + 1)}
+          />
         )}
 
         <button
