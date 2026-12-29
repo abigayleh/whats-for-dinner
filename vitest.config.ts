@@ -4,7 +4,11 @@ import { configDefaults, defineConfig } from 'vitest/config';
 // Emulator-backed tests only pass when the Firestore/Auth emulators are up, so
 // they run via `npm test` (which sets VITEST_EMULATOR=1 inside emulators:exec).
 // A bare `npm run test:unit` skips them and runs the fast pure/hook/component set.
-const EMULATOR_TESTS = ['tests/familySharing.test.ts', 'tests/apiRouteAuth.test.ts'];
+const EMULATOR_TESTS = [
+  'tests/familySharing.test.ts',
+  'tests/familyCode.test.ts',
+  'tests/apiRouteAuth.test.ts',
+];
 const includeEmulator = process.env.VITEST_EMULATOR === '1';
 
 export default defineConfig({

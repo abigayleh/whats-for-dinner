@@ -175,4 +175,14 @@ describe('users / families / invitations (phase 3)', () => {
     await as('c@t.com');
     await denied(getDocs(query(collection(db, 'invitations'), where('familyId', '==', famAB))));
   });
+
+  it('family codes and join attempts are never client-readable or writable', async () => {
+    await adminDb.collection('familyCodes').doc('123456').set({ familyId: famAB });
+    await as('a@t.com');
+    await denied(getDoc(doc(db, 'familyCodes', '123456')));
+    await denied(getDocs(query(collection(db, 'familyCodes'), where('familyId', '==', famAB))));
+    await denied(setDoc(doc(db, 'familyCodes', '654321'), { familyId: famAB }));
+    await denied(getDoc(doc(db, 'joinAttempts', uA)));
+    await denied(setDoc(doc(db, 'joinAttempts', uA), { count: 0 }));
+  });
 });

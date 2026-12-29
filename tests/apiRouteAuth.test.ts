@@ -631,3 +631,25 @@ describe('invitations can only be minted for your own family', () => {
     expect(written?.invitationToken).toMatch(/^[0-9a-f-]{36}$/);
   });
 });
+
+// Six digits are guessable, so nothing about a family code may be reached
+// without a verified caller, and a malformed code never touches Firestore.
+describe('family code routes', () => {
+  it('reject unauthenticated callers', async () => {
+    const codeRoute = await import('../app/api/family/code/route');
+    const { POST: join } = await import('../app/api/family/join/route');
+    const get = new Request('http://localhost/api/family/code');
+
+    expect((await codeRoute.GET(get)).status).toBe(401);
+    expect((await codeRoute.POST(post('http://localhost/api/family/code', {}))).status).toBe(401);
+    expect((await join(post('http://localhost/api/family/join', { code: '123456' }))).status).toBe(401);
+  });
+
+  it('rejects a code that is not six digits before any lookup', async () => {
+    const { POST: join } = await import('../app/api/family/join/route');
+    const response = await join(post('http://localhost/api/family/join', { code: '12345' }, AUTH));
+
+    expect(response.status).toBe(400);
+    expect(userDocGet).not.toHaveBeenCalled();
+  });
+});
